@@ -1,0 +1,158 @@
+# Energy Shield
+
+[简体中文](README.md) | English
+
+<p align="center"><img src="docs/images/cover.png" width="220" alt="Energy Shield cover art"></p>
+
+Energy Shield is a protective curio that can be worn in a Curios slot. Once equipped, it projects a spherical barrier around the wearer that absorbs most incoming damage, deflects arrows, fireballs and shulker bullets, and recharges on its own after the wearer leaves combat. Its capacity, recovery behaviour, projectile costs and enchantment scaling are all configurable, and the item itself can be enchanted like regular equipment.
+
+The mod targets Minecraft 1.21.1 and NeoForge, and ships with complete English and Simplified Chinese text, instance-wide global rules separate from local display settings, and a three-dimensional shield effect that works alongside shaders.
+
+## In-Game Footage
+
+<p align="center"><img src="docs/images/hero-night.webp" width="820" alt="Energy Shield with the astronaut Wine Fox model under an aurora sky"></p>
+
+| Idle shield | Projectile impact |
+| --- | --- |
+| <img src="docs/images/idle-front.webp" width="420" alt="Idle shield seen from the front"> | <img src="docs/images/hit-projectile.webp" width="420" alt="Directional impact from a projectile"> |
+| **Elytra flight** | **Crawling** |
+| <img src="docs/images/pose-elytra.webp" width="420" alt="Shield during elytra flight"> | <img src="docs/images/pose-crawl.webp" width="420" alt="Shield while crawling"> |
+
+<p align="center"><img src="docs/images/break.gif" width="620" alt="Shield shatter animation"></p>
+
+| Shield HUD | Thunderstorm at night |
+| --- | --- |
+| <img src="docs/images/hud.webp" width="520" alt="Shield HUD during damage and recovery"> | <img src="docs/images/natural-rain.webp" width="420" alt="Shield and character in a thunderstorm"> |
+
+## Equipping and Appearance
+
+- The mod adds a dedicated Curios slot for players (slot identifier `curio`). Placing Energy Shield in that slot activates it; the item can also be equipped directly by right-clicking while held.
+- The item name is rendered in gold-orange, matching the end of the shield HUD gradient. Its tooltip lists the current shield value and effective capacity, the damage types it guards against, the out-of-combat recovery behaviour and the enchantment notice.
+- The item icon is composed of four independent 16×16 animated layers: a static border, a pulsing core, a light sweep and fragments. Their frame counts and frame timings are offset from one another.
+- The shield around the character is a Goldberg polyhedron with a default radius of 1.5 blocks and its centre placed at 54% of the wearer's height. The shield and its ground ring follow the wearer's body axes, so they stay aligned while standing, sneaking, riding, gliding with elytra, spinning with Riptide, swimming and crawling.
+- In first person, the lattice and soft glow remain visible around the edges of the screen; the lattice opacity can be lowered in the client settings.
+- The shield has distinct idle, recovery, impact, healing, shatter and fade states, each with its own shockwaves, sparks, dust, fragments and ground glow. Its sounds are layered from vanilla sound events and cover activation, reaching full charge, recovery pulses, impacts, healing, thorns, shattering and fading.
+
+## Protection Mechanics
+
+### Damage Absorption
+
+The shield absorbs the configured share of incoming damage, 100% by default; any remaining damage is dealt to the wearer as usual. Each absorbed hit grants brief invulnerability frames, 10 ticks by default or 0 to disable them, which helps against rapid multi-hit damage such as slimes.
+
+Shield consumption is calculated as follows:
+
+```text
+absorbed damage = incoming damage × absorption ratio
+reduction        = Protection level × 5% + matching specialised protection levels × 10%
+shield cost      = absorbed damage × (1 − reduction)
+```
+
+The reduction can exceed 100%, in which case the shield cost becomes negative and the difference heals the shield instead. Such a hit displays the healing effect and plays its corresponding sound. Melee, projectiles, explosions, fire, magic, falling and other common damage types are covered. Damage from `out_of_world` can also be absorbed, while `generic_kill` (for example `/kill`) bypasses the shield.
+
+### Projectile Deflection
+
+When deflection is enabled, incoming arrows, fireballs and shulker bullets are turned aside and play a directional impact effect. Each deflection consumes shield energy, either as a flat cost (5 points by default) or as a percentage of effective capacity (5% by default). Projectile Protection reduces deflection cost by 10% per level, and a negative result heals the shield. A deflection is not performed if the shield cannot pay the cost.
+
+### Thorns
+
+After the shield absorbs a melee hit, Thorns deals `absorbed damage × Thorns level × 15%` back to the attacker. No extra shield energy is consumed by default; enabling "Thorns costs shield energy" makes each reflection consume additional shield equal to the reflected damage. Thorns does not trigger on projectile damage or Thorns damage.
+
+## Recovery
+
+- **When recovery begins:** After the wearer stops taking hits or using the shield, a delay must pass before recovery starts. The default delay is 5 seconds after a hit or shield use, and 10 seconds after the shield breaks, with the break delay taking precedence. Taking another hit during the delay restarts the timer.
+- **Recovery modes:** Recovery can restore a percentage of effective capacity or a flat amount per second. The percent mode restores 1% of effective capacity per second by default, and the flat mode restores 1 point per second by default. Both settle in intervals of 0.5 seconds.
+- **Accelerating recovery:** Enabled by default. Recovery starts at the starting speed ratio and ramps up linearly over time until it reaches the cap. Defaults are a 0% starting ratio, +5% per second and a 400% cap; the ramp resets after a hit or a break.
+- **Efficiency:** In both recovery modes, base recovery is multiplied by `1 + Efficiency level × 10%`.
+
+## Enchantments
+
+Energy Shield can receive the following vanilla enchantments at an enchanting table or an anvil. Vanilla enchantments outside this list, including Mending, cannot be applied to the item. The vanilla exclusivity rules for protection enchantments are kept: Protection is mutually exclusive with Fire Protection, Blast Protection and Projectile Protection, while Feather Falling may coexist with the other protection enchantments.
+
+| Enchantment | Effect | Calculation | Default coefficient per level |
+| --- | --- | --- | --- |
+| Unbreaking | Raises effective shield capacity | `effective capacity = capacity ^ (1 + level × coefficient)` | 0.10 |
+| Protection | Reduces shield cost for all damage | +5% reduction per level | 0.05 |
+| Fire Protection | Reduces shield cost for fire damage | +10% reduction per level, matching fire damage only | 0.10 |
+| Blast Protection | Reduces shield cost for explosion damage | +10% reduction per level, matching explosion damage only | 0.10 |
+| Projectile Protection | Reduces shield cost for projectile damage and deflection cost | +10% reduction per level | 0.10 |
+| Feather Falling | Reduces shield cost for fall damage | +10% reduction per level, matching fall damage only | 0.10 |
+| Efficiency | Increases shield recovery | `recovery = base recovery × (1 + level × coefficient)` | 0.10 |
+| Thorns | Reflects part of absorbed melee damage | `reflected = absorbed damage × level × coefficient` | 0.15 |
+| Curse of Binding | Prevents removing the item once equipped | Vanilla behaviour | — |
+
+## Crafting Recipe
+
+Craft Energy Shield in a crafting table using the following 3×3 shaped recipe, yielding one item:
+
+| Turtle Scute | Shulker Shell | Turtle Scute |
+| --- | --- | --- |
+| Nautilus Shell | Shield | Nautilus Shell |
+| Armadillo Scute | Shulker Shell | Armadillo Scute |
+
+## Configuration
+
+Configuration is available through NeoForge's mod configuration screens, accessible from the title screen or the in-game pause menu. Settings are split into global rules and display options.
+
+### Global Rules
+
+The file is `config/energy_shield-common.toml`. It is an instance-level configuration shared by every world and save in the instance. In singleplayer and on a LAN host it can be edited from the title screen or in game; on a dedicated server the server's file is authoritative, and clients receive the current values on login and when the rules change so that tooltips show the correct capacity.
+
+| Group | Option | Default |
+| --- | --- | --- |
+| Basics | Shield capacity (points) | 100 |
+| Basics | Damage absorption (%) | 100 |
+| Basics | Invulnerability frames (ticks) | 10 |
+| Recovery | Recovery mode | Percent of capacity |
+| Recovery | Percent per second (%) | 1.0 |
+| Recovery | Points per second | 1.0 |
+| Recovery | Accelerating recovery | Enabled |
+| Recovery | Starting speed ratio (%) | 0.0 |
+| Recovery | Speed ramp per second (%) | 5.0 |
+| Recovery | Speed ratio cap (%) | 400.0 |
+| Recovery | Delay after hit (s) | 5.0 |
+| Recovery | Delay after break (s) | 10.0 |
+| Projectiles | Deflect projectiles | Enabled |
+| Projectiles | Deflection cost mode | Flat points |
+| Projectiles | Flat deflection cost | 5.0 |
+| Projectiles | Percent deflection cost (%) | 5.0 |
+| Enchantment scaling | Unbreaking exponent per level | 0.10 |
+| Enchantment scaling | Protection reduction per level | 0.05 |
+| Enchantment scaling | Specialised protection reduction per level | 0.10 |
+| Enchantment scaling | Efficiency recovery bonus per level | 0.10 |
+| Enchantment scaling | Thorns reflection per level | 0.15 |
+| Enchantment scaling | Thorns costs shield energy | Disabled |
+
+### Display Options
+
+The file is `config/energy_shield-client.toml`. These options apply only to the local client and do not affect server-side calculations.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| Shield scale | 1.5 | Radius multiplier of the shield sphere; 1.0 equals one block |
+| First-person lattice opacity (%) | 100 | Visibility of the lattice in first person |
+| Show shield effects | Enabled | Damage and values are still processed when disabled |
+| Show shield value | Enabled | Whether to show the shield value above the hotbar |
+| Shield sound volume (%) | 100 | Volume of shield sound effects; 0 mutes them |
+
+## Compatibility and Notes
+
+- **Requirements:** Minecraft 1.21.1, NeoForge 21.1 or newer, and Curios 9.5.1 through 9.x. Both client and server must install the mod.
+- **Multiplayer:** Damage absorption, recovery, deflection and enchantment settlement are handled on the server. Global rules follow the server configuration, while display options are chosen locally by each client.
+- **Shaders:** Shield effects are drawn in world space and work alongside common shader packs, but no shader mod is required.
+- **Enchantment limits:** Mending is not supported, and protection enchantments retain their vanilla exclusivity rules.
+- **Damage exceptions:** `generic_kill` damage such as `/kill` bypasses the shield, while `out_of_world` damage can be absorbed.
+
+## Building
+
+JDK 21 is required. Run the following from the project root:
+
+```bash
+./gradlew build
+```
+
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.2.5.jar`.
+
+## License and Author
+
+- Author: Ruivo
+- License: MIT, see [LICENSE](LICENSE)
