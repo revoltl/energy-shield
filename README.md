@@ -10,19 +10,21 @@
 
 ## 实机画面
 
-<p align="center"><img src="docs/images/hero-night.webp" width="820" alt="极光夜空下的能量护盾与宇航员酒狐"></p>
+<p align="center"><img src="docs/images/stage-orbit.gif" width="760" alt="舞台环绕镜头"></p>
 
-| 常驻形态 | 弹射物受击 |
+| 常驻护盾 | 弹射物受击 |
 | --- | --- |
-| <img src="docs/images/idle-front.webp" width="420" alt="常驻护盾正面"> | <img src="docs/images/hit-projectile.webp" width="420" alt="弹射物命中的方向性冲击"> |
-| **鞘翅滑翔** | **匍匐前进** |
-| <img src="docs/images/pose-elytra.webp" width="420" alt="鞘翅滑翔姿态下的护盾"> | <img src="docs/images/pose-crawl.webp" width="420" alt="匍匐姿态下的护盾"> |
+| <img src="docs/images/idle.gif" width="400" alt="常驻护盾"> | <img src="docs/images/arrow-hit.gif" width="400" alt="弹射物受击"> |
+| **鞘翅滑翔** | **游泳姿态** |
+| <img src="docs/images/elytra.gif" width="400" alt="鞘翅滑翔"> | <img src="docs/images/swim.gif" width="400" alt="游泳姿态"> |
 
-<p align="center"><img src="docs/images/break.gif" width="620" alt="护盾破碎动画"></p>
+<p align="center"><img src="docs/images/break.gif" width="600" alt="护盾破碎"></p>
 
-| 护盾数值提示 | 雷雨夜景 |
+| 护盾数值提示 | 恢复脉冲 |
 | --- | --- |
-| <img src="docs/images/hud.webp" width="520" alt="受击与恢复的护盾数值提示"> | <img src="docs/images/natural-rain.webp" width="420" alt="雷雨中的护盾与角色"> |
+| <img src="docs/images/hud-hit.gif" width="400" alt="护盾数值提示"> | <img src="docs/images/recharge.gif" width="400" alt="恢复脉冲"> |
+| **保护减耗治疗** | **雷雨夜景** |
+| <img src="docs/images/heal.gif" width="400" alt="保护减耗治疗"> | <img src="docs/images/natural-rain.gif" width="400" alt="雷雨夜景"> |
 
 ## 佩戴与外观
 

@@ -10,19 +10,21 @@ The mod targets Minecraft 1.21.1 and NeoForge, and ships with complete English a
 
 ## In-Game Footage
 
-<p align="center"><img src="docs/images/hero-night.webp" width="820" alt="Energy Shield with the astronaut Wine Fox model under an aurora sky"></p>
+<p align="center"><img src="docs/images/stage-orbit.gif" width="760" alt="Orbit shot on the stage"></p>
 
 | Idle shield | Projectile impact |
 | --- | --- |
-| <img src="docs/images/idle-front.webp" width="420" alt="Idle shield seen from the front"> | <img src="docs/images/hit-projectile.webp" width="420" alt="Directional impact from a projectile"> |
-| **Elytra flight** | **Crawling** |
-| <img src="docs/images/pose-elytra.webp" width="420" alt="Shield during elytra flight"> | <img src="docs/images/pose-crawl.webp" width="420" alt="Shield while crawling"> |
+| <img src="docs/images/idle.gif" width="400" alt="Idle shield"> | <img src="docs/images/arrow-hit.gif" width="400" alt="Projectile impact"> |
+| **Elytra flight** | **Swimming pose** |
+| <img src="docs/images/elytra.gif" width="400" alt="Elytra flight"> | <img src="docs/images/swim.gif" width="400" alt="Swimming pose"> |
 
-<p align="center"><img src="docs/images/break.gif" width="620" alt="Shield shatter animation"></p>
+<p align="center"><img src="docs/images/break.gif" width="600" alt="Shield shatter"></p>
 
-| Shield HUD | Thunderstorm at night |
+| Shield HUD | Recovery pulses |
 | --- | --- |
-| <img src="docs/images/hud.webp" width="520" alt="Shield HUD during damage and recovery"> | <img src="docs/images/natural-rain.webp" width="420" alt="Shield and character in a thunderstorm"> |
+| <img src="docs/images/en/hud-hit.gif" width="400" alt="Shield HUD"> | <img src="docs/images/en/recharge.gif" width="400" alt="Recovery pulses"> |
+| **Protection healing** | **Thunderstorm night** |
+| <img src="docs/images/heal.gif" width="400" alt="Protection healing"> | <img src="docs/images/natural-rain.gif" width="400" alt="Thunderstorm night"> |
 
 ## Equipping and Appearance
 
