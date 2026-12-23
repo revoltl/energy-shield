@@ -1,0 +1,32 @@
+package com.ruivo.energyshield.client;
+
+import com.ruivo.energyshield.EnergyShieldMod;
+import com.ruivo.energyshield.SyncedRules;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
+
+/** 客户端入口：配置页面注册、每刻状态推进与护盾特效绘制。只在客户端加载。 */
+public final class ShieldClient {
+    private ShieldClient() {}
+
+    public static void init(IEventBus modBus, ModContainer container) {
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        NeoForge.EVENT_BUS.addListener(ShieldClient::onTick);
+        NeoForge.EVENT_BUS.addListener(ShieldRenderer::onRender);
+        NeoForge.EVENT_BUS.addListener(ShieldClient::onLogout);
+    }
+
+    private static void onTick(ClientTickEvent.Post event) {
+        ShieldFxClient.tick();
+    }
+
+    private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        SyncedRules.clear();
+        ShieldFxClient.clear();
+    }
+}

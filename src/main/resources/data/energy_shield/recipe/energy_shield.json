@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "TST",
+    "NDN",
+    "ASA"
+  ],
+  "key": {
+    "T": {"item": "minecraft:turtle_scute"},
+    "S": {"item": "minecraft:shulker_shell"},
+    "N": {"item": "minecraft:nautilus_shell"},
+    "D": {"item": "minecraft:shield"},
+    "A": {"item": "minecraft:armadillo_scute"}
+  },
+  "result": {"id": "energy_shield:energy_shield", "count": 1}
+}

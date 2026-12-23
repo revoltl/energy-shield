@@ -1,0 +1,17 @@
+package com.ruivo.energyshield.network;
+
+import com.ruivo.energyshield.SyncedRules;
+import com.ruivo.energyshield.client.ShieldFxClient;
+
+/** 收到服务端的护盾特效消息后交给客户端表现层（单独一个类，服务端不会加载它）。 */
+final class ShieldFxNetClient {
+    private ShieldFxNetClient() {}
+
+    static void apply(ShieldFxNet.Msg msg) {
+        ShieldFxClient.handle(msg);
+    }
+
+    static void applyRules(ShieldFxNet.Rules rules) {
+        SyncedRules.apply(rules.capacity(), rules.unbreakingExponent());
+    }
+}

@@ -1,0 +1,1103 @@
+package com.ruivo.energyshield.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.ruivo.energyshield.ClientConfig;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.logging.LogUtils;
+import java.util.Arrays;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.slf4j.Logger;
+
+/**
+ * 能量护盾的四态特效，配色与图层取自参考特效（C60 五边形六边形错位护盾）：
+ * 青蓝为主壳色，橙金为能量点缀。对应关系如下。
+ * <ul>
+ *   <li>常驻：carbonShell 晶格、circuitRims 暖色电路边、carbonNodes 橙金节点、cellLight 蓝橙光晕、
+ *       joiningDust 漂浮尘埃、groundReflection 地面反光。</li>
+ *   <li>恢复：joiningDust 向心汇聚，晶格出现自下而上的奶金扫描带，地面反光增强。</li>
+ *   <li>受击：impactCore 暖白核心闪光、shockFront 冲击环、shockDust 冲击尘、impactShards 飞散碎片。</li>
+ *   <li>消失：碳壳面片碎裂、shockFront 水平冲击环、dissolveBits 青金消散粒子。</li>
+ * </ul>
+ * 球心位于佩戴者躯干中心，半径由客户端配置决定，足以包住玩家并留有边距。
+ * 第一人称时贴近相机的几何自动淡出，其余几何直接以加色混合写入顶点缓冲，单帧一次提交。
+ */
+final class ShieldRenderer {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final double TAU = Math.PI * 2.0;
+    private static final ShieldGeometry GEO = ShieldGeometry.build(2);
+    private static final double CENTRE_HEIGHT = 0.54;
+    private static final int EDGE_SEG = 3;
+    private static final int KIND_FILL = 0, KIND_EDGE = 1;
+    private static final float[][] CORNER = {{-1, -1}, {-1, 1}, {1, 1}, {1, -1}};
+
+    private ShieldRenderer() {}
+
+    /** 护盾半径由客户端配置的缩放倍率决定。 */
+    private static double baseRadius() {
+        return ClientConfig.SHIELD_SCALE.get();
+    }
+
+    /** 第一人称时晶格可见度的百分比系数。 */
+    private static double firstPersonOpacity() {
+        return Math.clamp(ClientConfig.FIRST_PERSON_OPACITY.get() / 100.0, 0.0, 1.0);
+    }
+
+    // ------------------------------------------------------------------ 顶点缓冲
+
+    private static final class Floats {
+        float[] a = new float[4096];
+        int n;
+
+        void clear() { n = 0; }
+
+        void add7(float x, float y, float z, float r, float g, float b, float al) {
+            if (n + 7 > a.length) a = Arrays.copyOf(a, Math.max(a.length * 2, n + 7));
+            a[n] = x; a[n + 1] = y; a[n + 2] = z; a[n + 3] = r; a[n + 4] = g; a[n + 5] = b; a[n + 6] = al;
+            n += 7;
+        }
+
+        void add9(float x, float y, float z, float u, float v, float r, float g, float b, float al) {
+            if (n + 9 > a.length) a = Arrays.copyOf(a, Math.max(a.length * 2, n + 9));
+            a[n] = x; a[n + 1] = y; a[n + 2] = z; a[n + 3] = u; a[n + 4] = v;
+            a[n + 5] = r; a[n + 6] = g; a[n + 7] = b; a[n + 8] = al;
+            n += 9;
+        }
+    }
+
+    private static final Floats TRIS = new Floats(), QUADS = new Floats(), SPRITES = new Floats();
+    /** 碎片类几何用普通透明混合，保证金色在明亮天空前仍然是金色。 */
+    private static final Floats FRAGS = new Floats(), SOLID_QUADS = new Floats();
+    private static final Matrix4f POSE = new Matrix4f();
+    private static final Vector3f TMP = new Vector3f(), RIGHT = new Vector3f(), UP = new Vector3f();
+    private static double CAM_X, CAM_Y, CAM_Z;
+    private static Quaternionf CAM_ROT = new Quaternionf();
+    private static TextureAtlasSprite SPR_FLASH, SPR_SPARK;
+    private static boolean WARNED;
+
+    // ------------------------------------------------------------------ 每帧入口
+
+    static void onRender(RenderLevelStageEvent event) {
+        if (!ClientConfig.SHOW_EFFECTS.get()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ShieldFxClient.INSTANCES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double now = mc.level.getGameTime() + partial;
+        Camera cam = event.getCamera();
+        Vec3 eye = cam.getPosition();
+        CAM_X = eye.x; CAM_Y = eye.y; CAM_Z = eye.z;
+        CAM_ROT = cam.rotation();
+        POSE.set(RenderSystem.getModelViewMatrix()).mul(event.getPoseStack().last().pose());
+        sprites(mc);
+        TRIS.clear();
+        QUADS.clear();
+        SPRITES.clear();
+        FRAGS.clear();
+        SOLID_QUADS.clear();
+        for (ShieldFxClient.Instance inst : ShieldFxClient.INSTANCES.values()) {
+            try {
+                drawInstance(inst, mc, partial, now);
+            } catch (RuntimeException ex) {
+                if (!WARNED) {
+                    WARNED = true;
+                    LOG.error("[energy_shield] 护盾特效绘制出错：{}", ex.toString());
+                }
+            }
+        }
+        if (TRIS.n == 0 && QUADS.n == 0 && SPRITES.n == 0 && FRAGS.n == 0 && SOLID_QUADS.n == 0) return;
+        Matrix4fStack mv = RenderSystem.getModelViewStack();
+        mv.pushMatrix();
+        mv.identity();
+        RenderSystem.applyModelViewMatrix();
+        try {
+            flush(POSE);
+        } finally {
+            mv.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    private static void sprites(Minecraft mc) {
+        TextureAtlas atlas = (TextureAtlas) mc.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES);
+        SPR_FLASH = atlas.getSprite(ResourceLocation.withDefaultNamespace("flash"));
+        SPR_SPARK = atlas.getSprite(ResourceLocation.withDefaultNamespace("spark_0"));
+        if (SPR_FLASH != null && SPR_FLASH.contents().name().equals(MissingTextureAtlasSprite.getLocation())) SPR_FLASH = null;
+        if (SPR_SPARK != null && SPR_SPARK.contents().name().equals(MissingTextureAtlasSprite.getLocation())) SPR_SPARK = null;
+    }
+
+    private static void flush(Matrix4f pose) {
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        try {
+            if (FRAGS.n > 0 || SOLID_QUADS.n > 0) {
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                if (FRAGS.n > 0) colored(pose, FRAGS, VertexFormat.Mode.TRIANGLES);
+                if (SOLID_QUADS.n > 0) colored(pose, SOLID_QUADS, VertexFormat.Mode.QUADS);
+            }
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+            if (TRIS.n > 0) colored(pose, TRIS, VertexFormat.Mode.TRIANGLES);
+            if (QUADS.n > 0) colored(pose, QUADS, VertexFormat.Mode.QUADS);
+            if (SPRITES.n > 0) textured(pose);
+        } finally {
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+            RenderSystem.enableCull();
+        }
+    }
+
+    private static void colored(Matrix4f pose, Floats f, VertexFormat.Mode mode) {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().begin(mode, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < f.n; i += 7) {
+            b.addVertex(pose, f.a[i], f.a[i + 1], f.a[i + 2]).setColor(f.a[i + 3], f.a[i + 4], f.a[i + 5], f.a[i + 6]);
+        }
+        MeshData mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    private static void textured(Matrix4f pose) {
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int i = 0; i < SPRITES.n; i += 9) {
+            b.addVertex(pose, SPRITES.a[i], SPRITES.a[i + 1], SPRITES.a[i + 2])
+                    .setUv(SPRITES.a[i + 3], SPRITES.a[i + 4])
+                    .setColor(SPRITES.a[i + 5], SPRITES.a[i + 6], SPRITES.a[i + 7], SPRITES.a[i + 8]);
+        }
+        MeshData mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    // ------------------------------------------------------------------ 实例
+
+    private static final class Ctx {
+        double px, py, pz;   // 球心世界坐标
+        double radius;
+        double t;            // 当前常驻或恢复状态已经持续的秒数
+        double fade;
+        boolean recharge;
+        boolean inside;      // 相机位于护盾球内（第一人称）
+        float cosY, sinY, cosX, sinX, cosZ, sinZ;
+        // 身体坐标系：右方向 ex、上方向 up、前方向 ez。装饰旋转先在身体局部坐标里完成，再乘这一组轴转到世界坐标。
+        float exX = 1f, exY = 0f, exZ = 0f;
+        float upX = 0f, upY = 1f, upZ = 0f;
+        float ezX = 0f, ezY = 0f, ezZ = 1f;
+        int hitCount;
+        final float[] hx = new float[4], hy = new float[4], hz = new float[4], hAge = new float[4], hPower = new float[4];
+        // 着色结果
+        float r, g, b, a;
+        double dist;
+        // 受击叠加：透明度增量、染色比例、染色目标
+        double hitAdd, hitWarm, hitR, hitG, hitB;
+    }
+
+    private static final Ctx CTX = new Ctx();
+    private static final float[] POSE_FRAME = new float[PlayerPoseFrame.SIZE];
+    private static final float[] DUST_W = new float[3];
+
+    private static void drawInstance(ShieldFxClient.Instance inst, Minecraft mc, float partial, double now) {
+        Entity e = inst.entity;
+        double px, py, pz;
+        float height;
+        if (e != null && e.level() == mc.level) {
+            px = Mth.lerp(partial, e.xo, e.getX());
+            py = Mth.lerp(partial, e.yo, e.getY());
+            pz = Mth.lerp(partial, e.zo, e.getZ());
+            height = e.getBbHeight();
+            inst.lastX = px;
+            inst.lastY = py;
+            inst.lastZ = pz;
+            inst.lastHeight = height;
+            PlayerPoseFrame.compute(e, partial, POSE_FRAME);
+            inst.exX = POSE_FRAME[3]; inst.exY = POSE_FRAME[4]; inst.exZ = POSE_FRAME[5];
+            inst.upX = POSE_FRAME[0]; inst.upY = POSE_FRAME[1]; inst.upZ = POSE_FRAME[2];
+            inst.ezX = POSE_FRAME[6]; inst.ezY = POSE_FRAME[7]; inst.ezZ = POSE_FRAME[8];
+        } else {
+            if (Double.isNaN(inst.lastX)) return;
+            px = inst.lastX;
+            py = inst.lastY;
+            pz = inst.lastZ;
+            height = inst.lastHeight;
+        }
+        if (inst.breaking) {
+            drawBreak(inst, px, py, pz, height, now);
+            return;
+        }
+        if (inst.state == ShieldFxClient.State.NONE) return;
+        double t = Math.max(0.0, (now - inst.stateStart) / 20.0);
+        double fade = smooth(0.0, 0.32, t);
+        if (fade <= 0.001) return;
+
+        Ctx c = CTX;
+        c.px = px;
+        c.py = py + height * CENTRE_HEIGHT;
+        c.pz = pz;
+        c.exX = inst.exX; c.exY = inst.exY; c.exZ = inst.exZ;
+        c.upX = inst.upX; c.upY = inst.upY; c.upZ = inst.upZ;
+        c.ezX = inst.ezX; c.ezY = inst.ezY; c.ezZ = inst.ezZ;
+        c.t = t;
+        c.fade = fade;
+        c.recharge = inst.state == ShieldFxClient.State.RECHARGE;
+
+        double spin, tiltX, tiltZ;
+        if (c.recharge) {
+            spin = -0.55 * t + 0.7;
+            tiltX = 0.42;
+            tiltZ = 0.24 + 0.05 * Math.sin(t * 1.3);
+        } else {
+            spin = 0.24 * t + 0.7;
+            tiltX = 0.42 + 0.07 * Math.sin(t * 0.55);
+            tiltZ = 0.24;
+        }
+        c.cosY = (float) Math.cos(spin); c.sinY = (float) Math.sin(spin);
+        c.cosX = (float) Math.cos(tiltX); c.sinX = (float) Math.sin(tiltX);
+        c.cosZ = (float) Math.cos(tiltZ); c.sinZ = (float) Math.sin(tiltZ);
+
+        double radius = baseRadius();
+        if (c.recharge) radius *= 1.0 - 0.016 * (0.5 + 0.5 * Math.sin(TAU * t / 1.1));
+        else radius *= 1.0 + 0.012 * Math.sin(TAU * t / 2.8);
+
+        c.hitCount = 0;
+        for (ShieldFxClient.Hit h : inst.hits) {
+            double age = (now - h.start()) / 20.0;
+            if (age < 0 || age >= ShieldFxClient.HIT_SECONDS || c.hitCount >= 4) continue;
+            c.hx[c.hitCount] = h.dx();
+            c.hy[c.hitCount] = h.dy();
+            c.hz[c.hitCount] = h.dz();
+            c.hAge[c.hitCount] = (float) age;
+            c.hPower[c.hitCount] = h.power();
+            radius += 0.07 * h.power() * Math.exp(-age / 0.07);
+            c.hitCount++;
+        }
+        c.radius = radius;
+        double dcx = CAM_X - c.px, dcy = CAM_Y - c.py, dcz = CAM_Z - c.pz;
+        c.inside = dcx * dcx + dcy * dcy + dcz * dcz < (radius - 0.02) * (radius - 0.02);
+
+        addGroundGlow(c, 1.0);
+        addFaces(c);
+        addEdges(c);
+        addNodes(c);
+        addCellLights(c);
+        if (c.recharge) addRechargeDust(c);
+        else addIdleDust(c);
+        addHitSprites(c);
+    }
+
+    // ------------------------------------------------------------------ 旋转、菲涅尔与受击
+
+    private static void rotate(Ctx c, float lx, float ly, float lz, float[] out) {
+        float x1 = lx * c.cosY + lz * c.sinY;
+        float z1 = -lx * c.sinY + lz * c.cosY;
+        float y2 = ly * c.cosX - z1 * c.sinX;
+        float z2 = ly * c.sinX + z1 * c.cosX;
+        float dx = x1 * c.cosZ - y2 * c.sinZ;
+        float dy = x1 * c.sinZ + y2 * c.cosZ;
+        out[0] = dx * c.exX + dy * c.upX + z2 * c.ezX;
+        out[1] = dx * c.exY + dy * c.upY + z2 * c.ezY;
+        out[2] = dx * c.exZ + dy * c.upZ + z2 * c.ezZ;
+    }
+
+    /** 把身体局部坐标直接转到世界方向（不再叠加装饰旋转），供尘埃等圆形分布使用。 */
+    private static void toWorld(Ctx c, float lx, float ly, float lz, float[] out) {
+        out[0] = lx * c.exX + ly * c.upX + lz * c.ezX;
+        out[1] = lx * c.exY + ly * c.upY + lz * c.ezY;
+        out[2] = lx * c.exZ + ly * c.upZ + lz * c.ezZ;
+    }
+
+    /** 菲涅尔项，0 表示正对视线，1 表示贴着轮廓；同时把顶点到相机的距离写入 c.dist。 */
+    private static double fresnel(Ctx c, float wx, float wy, float wz) {
+        double vx = CAM_X - (c.px + wx * c.radius);
+        double vy = CAM_Y - (c.py + wy * c.radius);
+        double vz = CAM_Z - (c.pz + wz * c.radius);
+        double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        c.dist = vl;
+        double facing = vl < 1e-6 ? 1.0 : Math.abs(wx * vx + wy * vy + wz * vz) / vl;
+        return Math.pow(1.0 - Math.min(1.0, facing), 2.15);
+    }
+
+    /**
+     * 汇总所有正在播放的受击冲击：c.hitAdd 为透明度增量，c.hitWarm 为染色比例，
+     * c.hitR/G/B 为染色目标（起始暖金，随时间冷却回青蓝）。
+     */
+    private static void hitBoost(Ctx c, float wx, float wy, float wz) {
+        c.hitAdd = 0.0;
+        c.hitWarm = 0.0;
+        c.hitR = 1.0; c.hitG = 0.90; c.hitB = 0.68;
+        double sum = 0.0, sr = 0.0, sg = 0.0, sb = 0.0, warm = 0.0;
+        for (int h = 0; h < c.hitCount; h++) {
+            double ht = c.hAge[h];
+            if (ht < 0 || ht >= ShieldFxClient.HIT_SECONDS) continue;
+            double left = 1.0 - ht / ShieldFxClient.HIT_SECONDS;
+            boolean vertical = c.hy[h] < -0.9f && Math.abs(c.hx[h]) < 0.05f && Math.abs(c.hz[h]) < 0.05f;
+            double ring, hot;
+            double flash = Math.exp(-ht / 0.16) * c.hPower[h] * 0.5;
+            if (vertical) {
+                // 无来源默认受击：冲击环沿身体上方向自脚侧升到头侧，站立时与世界竖直一致。
+                double upDot = wx * c.upX + wy * c.upY + wz * c.upZ;
+                double frontY = -0.95 + 2.05 * Math.min(1.0, ht / ShieldFxClient.HIT_SECONDS);
+                double dyw = upDot - frontY;
+                ring = Math.exp(-(dyw * dyw) / (0.24 * 0.24)) * c.hPower[h] * (0.45 + 0.55 * left);
+                double hdy = upDot + 0.55;
+                hot = Math.exp(-(hdy * hdy) / 0.09) * Math.exp(-ht / 0.13) * c.hPower[h];
+            } else {
+                double dt = wx * c.hx[h] + wy * c.hy[h] + wz * c.hz[h];
+                double ang = Math.acos(Math.clamp(dt, -1.0, 1.0));
+                double front = ht * 4.6;
+                double dr = (ang - front) / 0.22;
+                ring = Math.exp(-dr * dr) * c.hPower[h] * (0.35 + 0.65 * left);
+                hot = Math.exp(-ang * ang / 0.14) * Math.exp(-ht / 0.13) * c.hPower[h];
+            }
+            double cool = Math.min(1.0, ht / 0.42);
+            double ringR = 1.0 - 0.58 * cool, ringG = 0.78 + 0.07 * cool, ringB = 0.32 + 0.68 * cool;
+            double wHot = hot * 1.8 + flash * 0.95;
+            double wRing = ring * 1.2;
+            c.hitAdd += wRing + wHot * 0.95 + flash * 0.25;
+            sr += 1.0 * wHot + ringR * wRing;
+            sg += 0.90 * wHot + ringG * wRing;
+            sb += 0.70 * wHot + ringB * wRing;
+            sum += wHot + wRing;
+            warm += Math.min(1.0, hot * 1.15 + ring * 0.95 * (1.0 - 0.55 * cool) + flash * 0.75);
+        }
+        if (sum > 1e-5) {
+            c.hitR = sr / sum;
+            c.hitG = sg / sum;
+            c.hitB = sb / sum;
+        }
+        c.hitWarm = Math.min(1.0, warm);
+    }
+
+    private static double waveBand(Ctx c, float ly) {
+        double wave = -1.10 + 2.20 * fract(c.t / 1.1);
+        double dy = ly - wave;
+        double band = Math.exp(-(dy * dy) / (0.16 * 0.16));
+        double dy2 = dy + 0.30;
+        double band2 = Math.exp(-(dy2 * dy2) / (0.10 * 0.10)) * 0.45;
+        return Math.min(1.0, band + band2);
+    }
+
+    private static double waveAdd(Ctx c, float ly) {
+        if (!c.recharge) return 0.0;
+        double wave = -1.10 + 2.20 * fract(c.t / 1.1);
+        double dy = ly - wave;
+        double band = Math.exp(-(dy * dy) / (0.16 * 0.16));
+        double dy2 = dy + 0.30;
+        double band2 = Math.exp(-(dy2 * dy2) / (0.10 * 0.10)) * 0.45;
+        double trail = Math.exp(-(dy * dy) / (0.42 * 0.42)) * 0.28;
+        return band + band2 + trail;
+    }
+
+    // ------------------------------------------------------------------ 面片与棱线着色
+
+    /**
+     * FILL 或 EDGE 顶点的颜色与透明度，结果写入 c.r、c.g、c.b、c.a。
+     * warm 用于棱线的暖色电路描边（0 到 1）。
+     */
+    private static void shade(Ctx c, float lx, float ly, float lz, float wx, float wy, float wz, int kind, float warm) {
+        double fres = fresnel(c, wx, wy, wz);
+        hitBoost(c, wx, wy, wz);
+        double act = c.recharge ? 0.88 + 0.12 * Math.sin(TAU * c.t / 1.1) : 0.80 + 0.20 * Math.sin(TAU * c.t / 2.8);
+        double edgeA = (0.20 + 0.74 * fres) * act;
+        double faceA = (0.04 + 0.30 * fres) * act;
+        double lift = 0.26 * fres;
+
+        double r, g, b, alpha;
+        if (kind == KIND_FILL) {
+            r = 0.07 + (1.0 - 0.07) * lift * 0.55;
+            g = 0.47 + (1.0 - 0.47) * lift * 0.55;
+            b = 0.85 + (1.0 - 0.85) * lift * 0.55;
+            alpha = faceA;
+        } else {
+            r = 0.22; g = 0.80; b = 1.0;
+            r += (0.72 - r) * lift; g += (0.98 - g) * lift; b += (1.0 - b) * lift;
+            if (warm > 0f) {
+                // 参考 circuitRims 的暖白 #FFF0AE，沿部分棱线缓慢流动。
+                double wm = Math.min(1.0, warm * 0.80);
+                r += (1.0 - r) * wm; g += (0.82 - g) * wm; b += (0.44 - b) * wm;
+                edgeA += 0.20 * warm;
+            }
+            alpha = edgeA;
+        }
+
+        if (c.recharge) {
+            double wm = waveBand(c, ly);
+            double add = waveAdd(c, ly) * (kind == KIND_FILL ? 0.22 : 0.72);
+            alpha += add;
+            // 扫描带是奶金色，与青蓝壳面形成参考特效里的冷暖对比。
+            r += (1.0 - r) * wm; g += (0.93 - g) * wm; b += (0.70 - b) * wm;
+        }
+
+        if (c.hitAdd > 1e-4) {
+            alpha += c.hitAdd * (kind == KIND_FILL ? 0.62 : 1.0);
+            double hm = c.hitWarm;
+            r += (c.hitR - r) * hm;
+            g += (c.hitG - g) * hm;
+            b += (c.hitB - b) * hm;
+        }
+
+        c.r = (float) Math.clamp(r, 0.0, 1.0);
+        c.g = (float) Math.clamp(g, 0.0, 1.0);
+        c.b = (float) Math.clamp(b, 0.0, 1.0);
+        c.a = (float) Math.clamp(alpha * c.fade * nearFade(c.dist) * (c.inside ? firstPersonOpacity() : 1.0), 0.0, 1.0);
+    }
+
+    private static void addBall(Floats list, Ctx c, float wx, float wy, float wz, float r, float g, float b, float a) {
+        list.add7((float) (c.px + wx * c.radius - CAM_X), (float) (c.py + wy * c.radius - CAM_Y), (float) (c.pz + wz * c.radius - CAM_Z),
+                r, g, b, a);
+    }
+
+    // ------------------------------------------------------------------ 面片
+
+    private static final float[] MID_W = new float[18], COR_W = new float[18];
+    private static final float[] MID_C = new float[24], COR_C = new float[24];
+    private static final float[] W1 = new float[3], W2 = new float[3], W3 = new float[3];
+
+    private static float norm3(float x, float y, float z) {
+        float len = (float) Math.sqrt(x * x + y * y + z * z);
+        return len < 1e-8f ? 0f : 1f / len;
+    }
+
+    private static void addFaces(Ctx c) {
+        for (ShieldGeometry.Face f : GEO.faces) {
+            int k = f.sides;
+            float nx = f.normal[0], ny = f.normal[1], nz = f.normal[2];
+            rotate(c, nx, ny, nz, W1);
+            float wcx = W1[0], wcy = W1[1], wcz = W1[2];
+            shade(c, nx, ny, nz, wcx, wcy, wcz, KIND_FILL, 0f);
+            float cr = c.r, cg = c.g, cb = c.b, ca = c.a;
+
+            for (int i = 0; i < k; i++) {
+                float lx = f.corners[i * 3], ly = f.corners[i * 3 + 1], lz = f.corners[i * 3 + 2];
+                rotate(c, lx, ly, lz, W2);
+                float wx = W2[0], wy = W2[1], wz = W2[2];
+                COR_W[i * 3] = wx; COR_W[i * 3 + 1] = wy; COR_W[i * 3 + 2] = wz;
+                shade(c, lx, ly, lz, wx, wy, wz, KIND_FILL, 0f);
+                COR_C[i * 4] = c.r; COR_C[i * 4 + 1] = c.g; COR_C[i * 4 + 2] = c.b; COR_C[i * 4 + 3] = c.a;
+
+                float lm = norm3(nx + lx, ny + ly, nz + lz);
+                float mlx = (nx + lx) * lm, mly = (ny + ly) * lm, mlz = (nz + lz) * lm;
+                float wm = norm3(wcx + wx, wcy + wy, wcz + wz);
+                float wmx = (wcx + wx) * wm, wmy = (wcy + wy) * wm, wmz = (wcz + wz) * wm;
+                MID_W[i * 3] = wmx; MID_W[i * 3 + 1] = wmy; MID_W[i * 3 + 2] = wmz;
+                shade(c, mlx, mly, mlz, wmx, wmy, wmz, KIND_FILL, 0f);
+                MID_C[i * 4] = c.r; MID_C[i * 4 + 1] = c.g; MID_C[i * 4 + 2] = c.b; MID_C[i * 4 + 3] = c.a;
+            }
+
+            for (int i = 0; i < k; i++) {
+                int j = (i + 1) % k;
+                addBall(TRIS, c, wcx, wcy, wcz, cr, cg, cb, ca);
+                addBall(TRIS, c, MID_W[i * 3], MID_W[i * 3 + 1], MID_W[i * 3 + 2], MID_C[i * 4], MID_C[i * 4 + 1], MID_C[i * 4 + 2], MID_C[i * 4 + 3]);
+                addBall(TRIS, c, MID_W[j * 3], MID_W[j * 3 + 1], MID_W[j * 3 + 2], MID_C[j * 4], MID_C[j * 4 + 1], MID_C[j * 4 + 2], MID_C[j * 4 + 3]);
+                addBall(QUADS, c, MID_W[i * 3], MID_W[i * 3 + 1], MID_W[i * 3 + 2], MID_C[i * 4], MID_C[i * 4 + 1], MID_C[i * 4 + 2], MID_C[i * 4 + 3]);
+                addBall(QUADS, c, COR_W[i * 3], COR_W[i * 3 + 1], COR_W[i * 3 + 2], COR_C[i * 4], COR_C[i * 4 + 1], COR_C[i * 4 + 2], COR_C[i * 4 + 3]);
+                addBall(QUADS, c, COR_W[j * 3], COR_W[j * 3 + 1], COR_W[j * 3 + 2], COR_C[j * 4], COR_C[j * 4 + 1], COR_C[j * 4 + 2], COR_C[j * 4 + 3]);
+                addBall(QUADS, c, MID_W[j * 3], MID_W[j * 3 + 1], MID_W[j * 3 + 2], MID_C[j * 4], MID_C[j * 4 + 1], MID_C[j * 4 + 2], MID_C[j * 4 + 3]);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 棱线
+
+    private static final float[] EL0 = new float[3], EL1 = new float[3], EW0 = new float[3], EW1 = new float[3];
+    private static final float[] ES0 = new float[3], ES1 = new float[3];
+
+    private static void lerpUnit(float[] a, float[] b, float t, float[] out) {
+        float x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t;
+        float inv = norm3(x, y, z);
+        out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
+    }
+
+    private static void addEdges(Ctx c) {
+        double pulseT = TAU * c.t / (c.recharge ? 1.4 : 2.2);
+        for (ShieldGeometry.Edge e : GEO.edges) {
+            rotate(c, e.a[0], e.a[1], e.a[2], W1);
+            rotate(c, e.b[0], e.b[1], e.b[2], W2);
+            // 约三成棱线带暖色电路描边，像参考特效的 circuitRims 一样沿晶格缓慢明暗。
+            float warm = e.seed > 0.60f ? (float) (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(pulseT + e.seed * 43.0))) : 0f;
+            for (int s = 0; s < EDGE_SEG; s++) {
+                float t0 = s / (float) EDGE_SEG, t1 = (s + 1) / (float) EDGE_SEG;
+                lerpUnit(e.a, e.b, t0, EL0);
+                lerpUnit(e.a, e.b, t1, EL1);
+                lerpUnit(W1, W2, t0, EW0);
+                lerpUnit(W1, W2, t1, EW1);
+                float ax = (float) (c.px + EW0[0] * c.radius - CAM_X);
+                float ay = (float) (c.py + EW0[1] * c.radius - CAM_Y);
+                float az = (float) (c.pz + EW0[2] * c.radius - CAM_Z);
+                float bx = (float) (c.px + EW1[0] * c.radius - CAM_X);
+                float by = (float) (c.py + EW1[1] * c.radius - CAM_Y);
+                float bz = (float) (c.pz + EW1[2] * c.radius - CAM_Z);
+                float tx = bx - ax, ty = by - ay, tz = bz - az;
+                float ti = norm3(tx, ty, tz);
+                tx *= ti; ty *= ti; tz *= ti;
+                float s0x = ty * EW0[2] - tz * EW0[1], s0y = tz * EW0[0] - tx * EW0[2], s0z = tx * EW0[1] - ty * EW0[0];
+                float s0i = norm3(s0x, s0y, s0z);
+                ES0[0] = s0x * s0i; ES0[1] = s0y * s0i; ES0[2] = s0z * s0i;
+                float s1x = ty * EW1[2] - tz * EW1[1], s1y = tz * EW1[0] - tx * EW1[2], s1z = tx * EW1[1] - ty * EW1[0];
+                float s1i = norm3(s1x, s1y, s1z);
+                ES1[0] = s1x * s1i; ES1[1] = s1y * s1i; ES1[2] = s1z * s1i;
+
+                shade(c, EL0[0], EL0[1], EL0[2], EW0[0], EW0[1], EW0[2], KIND_EDGE, warm);
+                float r0 = c.r, g0 = c.g, b0 = c.b, a0 = c.a;
+                shade(c, EL1[0], EL1[1], EL1[2], EW1[0], EW1[1], EW1[2], KIND_EDGE, warm);
+                float r1 = c.r, g1 = c.g, b1 = c.b, a1 = c.a;
+                if (a0 < 0.004f && a1 < 0.004f) continue;
+
+                ribbon(ax, ay, az, bx, by, bz, 0.0085f, r0, g0, b0, a0, r1, g1, b1, a1);
+                ribbon(ax, ay, az, bx, by, bz, 0.026f, r0, g0, b0, a0 * 0.26f, r1, g1, b1, a1 * 0.26f);
+            }
+        }
+    }
+
+    private static void ribbon(float ax, float ay, float az, float bx, float by, float bz, float width,
+                               float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1) {
+        float w0x = ES0[0] * width, w0y = ES0[1] * width, w0z = ES0[2] * width;
+        float w1x = ES1[0] * width, w1y = ES1[1] * width, w1z = ES1[2] * width;
+        QUADS.add7(ax - w0x, ay - w0y, az - w0z, r0, g0, b0, a0);
+        QUADS.add7(ax + w0x, ay + w0y, az + w0z, r0, g0, b0, a0);
+        QUADS.add7(bx + w1x, by + w1y, bz + w1z, r1, g1, b1, a1);
+        QUADS.add7(bx - w1x, by - w1y, bz - w1z, r1, g1, b1, a1);
+    }
+
+    // ------------------------------------------------------------------ 节点与光晕
+
+    private static void addNodes(Ctx c) {
+        double act = c.recharge ? 0.90 + 0.10 * Math.sin(TAU * c.t / 1.1) : 0.80 + 0.20 * Math.sin(TAU * c.t / 2.8);
+        for (ShieldGeometry.Node nd : GEO.nodes) {
+            float[] p = nd.p;
+            rotate(c, p[0], p[1], p[2], W3);
+            double fres = fresnel(c, W3[0], W3[1], W3[2]);
+            hitBoost(c, W3[0], W3[1], W3[2]);
+            double tw = 0.55 + 0.45 * Math.sin(TAU * c.t / (1.7 + nd.seed * 0.9) + nd.seed * 37.0);
+            double baseA = (0.26 + 0.60 * fres) * act * tw;
+            if (c.recharge) baseA += waveAdd(c, p[1]) * 0.42;
+            double alpha = Math.min(1.0, (baseA + c.hitAdd * 1.25) * c.fade * nearFade(c.dist) * (c.inside ? firstPersonOpacity() : 1.0));
+            if (alpha < 0.02) continue;
+            // 参考 carbonNodes 的奶白到橙金渐变：约七成节点取暖色，其余保持青白。
+            float r, g, b;
+            boolean warmNode = nd.seed >= 0.22f;
+            if (warmNode) {
+                double mix = 0.40 + 0.45 * (0.5 + 0.5 * Math.sin(TAU * c.t / (2.0 + nd.seed * 1.6) + nd.seed * 19.0));
+                if (c.recharge) mix = Math.min(1.0, mix + 0.25);
+                r = 1.0f;
+                g = (float) (0.98 - 0.40 * mix);
+                b = (float) (0.80 - 0.70 * mix);
+            } else {
+                r = 0.62f; g = 0.94f; b = 1.0f;
+            }
+            if (c.hitWarm > 1e-3) {
+                double hm = c.hitWarm;
+                r += (float) ((c.hitR - r) * hm);
+                g += (float) ((c.hitG - g) * hm);
+                b += (float) ((c.hitB - b) * hm);
+            }
+            double wx = c.px + W3[0] * c.radius, wy = c.py + W3[1] * c.radius, wz = c.pz + W3[2] * c.radius;
+            float half = (float) ((c.recharge ? 0.060 : 0.068) * (0.75 + 0.5 * nd.seed));
+            addSprite(wx, wy, wz, half, half, r, g, b, (float) alpha, false);
+        }
+    }
+
+    /** 参考 cellLight：约 14 个大而柔的光晕，在蓝与橙之间缓慢偏色。 */
+    private static void addCellLights(Ctx c) {
+        // 第一人称时相机在球内，大尺寸柔光贴近镜头会铺满屏幕，故只从球外绘制。
+        if (c.inside) return;
+        double act = c.recharge ? 0.95 + 0.15 * Math.sin(TAU * c.t / 1.1) : 0.82 + 0.18 * Math.sin(TAU * c.t / 2.8);
+        for (int i = 0; i < GEO.nodes.length; i += 6) {
+            ShieldGeometry.Node nd = GEO.nodes[i];
+            float[] p = nd.p;
+            rotate(c, p[0], p[1], p[2], W3);
+            double fres = fresnel(c, W3[0], W3[1], W3[2]);
+            double pulse = 0.5 + 0.5 * Math.sin(TAU * c.t / (3.1 + nd.seed * 1.8) + nd.seed * 23.0);
+            double mix = 0.22 + 0.56 * pulse;
+            if (c.recharge) mix = Math.min(1.0, mix + 0.18);
+            float r = (float) (0.06 + (1.0 - 0.06) * mix);
+            float g = (float) (0.50 + (0.62 - 0.50) * mix);
+            float b = (float) (1.0 + (0.16 - 1.0) * mix);
+            double a = (0.055 + 0.070 * (1.0 - pulse)) * act * (0.55 + 0.45 * fres);
+            double wx = c.px + W3[0] * c.radius * 0.97, wy = c.py + W3[1] * c.radius * 0.97, wz = c.pz + W3[2] * c.radius * 0.97;
+            float half = (float) (c.radius * (0.26 + 0.05 * pulse));
+            addSprite(wx, wy, wz, half, half, r, g, b, (float) (a * c.fade), false);
+        }
+    }
+
+    // ------------------------------------------------------------------ 尘埃与地面反光
+
+    private static void addIdleDust(Ctx c) {
+        int count = 26;
+        double act = 0.80 + 0.20 * Math.sin(TAU * c.t / 2.8);
+        for (int i = 0; i < count; i++) {
+            float h1 = ShieldGeometry.hash(i, 201), h2 = ShieldGeometry.hash(i, 202);
+            float h3 = ShieldGeometry.hash(i, 203), h4 = ShieldGeometry.hash(i, 204);
+            double life = 2.6 + 1.8 * h1;
+            double ph = fract(c.t / life + h2);
+            double theta = TAU * h3 + c.t * (0.12 + 0.10 * h4);
+            double y = -0.9 + 1.8 * h4;
+            double ring = Math.sqrt(Math.max(0.0, 1.0 - y * y));
+            double rr = c.radius * (0.84 + 0.24 * ph);
+            float lx = (float) (Math.cos(theta) * ring * rr);
+            float ly = (float) (y * rr + (ph - 0.5) * 0.32);
+            float lz = (float) (Math.sin(theta) * ring * rr);
+            toWorld(c, lx, ly, lz, DUST_W);
+            double wx = c.px + DUST_W[0];
+            double wy = c.py + DUST_W[1];
+            double wz = c.pz + DUST_W[2];
+            double a = Math.pow(Math.sin(Math.PI * ph), 1.4) * 0.48 * act * c.fade;
+            float half = (float) (0.022 + 0.024 * h1);
+            boolean gold = h4 > 0.70f;
+            float r = gold ? 1.0f : 0.475f, g = gold ? 0.81f : 0.96f, b = gold ? 0.46f : 1.0f;
+            addSprite(wx, wy, wz, half, half, r, g, b, (float) a, (i & 3) == 0);
+        }
+    }
+
+    private static void addRechargeDust(Ctx c) {
+        int count = 38;
+        double life = 0.9;
+        for (int i = 0; i < count; i++) {
+            double ph = fract(c.t / life + (double) i / count);
+            float h1 = ShieldGeometry.hash(i, 301), h2 = ShieldGeometry.hash(i, 302), h3 = ShieldGeometry.hash(i, 303);
+            double cosP = 2.0 * h1 - 1.0;
+            double sinP = Math.sqrt(Math.max(0.0, 1.0 - cosP * cosP));
+            double th = TAU * h2 + c.t * 1.1 + ph * 2.2;
+            double dx = sinP * Math.cos(th), dy = cosP, dz = sinP * Math.sin(th);
+            double rad = c.radius * (1.55 - Math.pow(ph, 0.82) * 1.47);
+            toWorld(c, (float) (dx * rad), (float) (dy * rad), (float) (dz * rad), DUST_W);
+            double wx = c.px + DUST_W[0];
+            double wy = c.py + DUST_W[1];
+            double wz = c.pz + DUST_W[2];
+            double fadeIn = Math.min(1.0, ph / 0.12);
+            double a = fadeIn * Math.pow(1.0 - ph, 0.7) * 1.0 * c.fade;
+            float half = (float) (0.072 * (1.0 - 0.42 * ph));
+            boolean gold = h3 > 0.50;
+            float r = gold ? 1.0f : 0.48f, g = gold ? 0.82f : 0.96f, b = gold ? 0.48f : 1.0f;
+            addSprite(wx, wy, wz, half, half, r, g, b, (float) a, (i & 3) == 1);
+        }
+    }
+
+    /** 参考 groundReflection：脚底一侧的蓝青色反光池，带一圈暖金描边。环面垂直于身体上方向。 */
+    private static void addGroundGlow(Ctx c, double strength) {
+        if (strength <= 0.004 || c.fade <= 0.004) return;
+        double pulse = c.recharge ? 1.5 : 0.88 + 0.12 * Math.sin(TAU * c.t / 2.8);
+        float a = (float) (strength * pulse * c.fade);
+        if (a <= 0.004f) return;
+        // 站立时约等于原脚底高度，躺平或滑翔时跟着身体转，落在脚的一侧。
+        double off = c.radius * 0.634;
+        double gx = c.px - c.upX * off, gy = c.py - c.upY * off, gz = c.pz - c.upZ * off;
+        addRing(c, gx, gy, gz, c.radius * 0.52, c.radius * 0.52, 0.16f, 0.62f, 1.0f, a * 0.10f, 36);
+        addRing(c, gx + c.upX * 0.002, gy + c.upY * 0.002, gz + c.upZ * 0.002, c.radius * 0.82, c.radius * 0.34, 0.22f, 0.76f, 1.0f, a * 0.085f, 40);
+        addRing(c, gx + c.upX * 0.004, gy + c.upY * 0.004, gz + c.upZ * 0.004, c.radius * 1.02, c.radius * 0.055, 0.42f, 0.92f, 1.0f, a * 0.20f, 44);
+        addRing(c, gx + c.upX * 0.006, gy + c.upY * 0.006, gz + c.upZ * 0.006, c.radius * 0.72, c.radius * 0.035, 1.0f, 0.70f, 0.30f, a * 0.12f, 40);
+    }
+
+    // ------------------------------------------------------------------ 受击粒子与碎片
+
+    private static void addHitSprites(Ctx c) {
+        for (int hi = 0; hi < c.hitCount; hi++) {
+            double ht = c.hAge[hi];
+            if (ht < 0 || ht >= ShieldFxClient.HIT_SECONDS) continue;
+            float dx = c.hx[hi], dy = c.hy[hi], dz = c.hz[hi];
+            double power = c.hPower[hi];
+            boolean vertical = dy < -0.9f && Math.abs(dx) < 0.05f && Math.abs(dz) < 0.05f;
+            double ix, iy, iz;
+            if (vertical) {
+                // 核心落在脚一侧，站立时约在脚面上方，躺平或滑翔时跟着身体转。
+                double off = c.radius * 0.395;
+                ix = c.px - c.upX * off;
+                iy = c.py - c.upY * off;
+                iz = c.pz - c.upZ * off;
+            } else {
+                ix = c.px + dx * c.radius * 0.97;
+                iy = c.py + dy * c.radius * 0.97;
+                iz = c.pz + dz * c.radius * 0.97;
+            }
+            // 第一人称时镜头贴着球面，核心光团按比例缩小，避免铺满视野。
+            float sp = c.inside ? 0.38f : 1f;
+
+            // 冲击核心：暖白光团，参考 impactCore 的 #FFFCE6 到 #65EEFF。
+            if (ht < 0.34) {
+                double k = 1.0 - ht / 0.34;
+                double half = (0.62 + 0.52 * power) * (0.72 + 0.28 * k) * sp;
+                addSprite(ix, iy, iz, (float) half, (float) half, 1.0f, 0.98f, 0.86f, (float) Math.min(1.0, power * Math.pow(k, 1.2) * 1.3), false);
+            }
+            // 橙色外晕
+            if (ht < 0.52) {
+                double k = 1.0 - ht / 0.52;
+                double half = (0.95 + 0.65 * power) * (0.8 + 0.35 * (1.0 - k)) * sp;
+                addSprite(ix, iy, iz, (float) half, (float) half, 1.0f, 0.62f, 0.20f, (float) Math.min(0.85, power * 0.52 * Math.pow(k, 1.6)), false);
+            }
+
+            float ux = Math.abs(dy) < 0.9f ? 0f : 1f, uy = Math.abs(dy) < 0.9f ? 1f : 0f, uz = 0f;
+            float t1x = uy * dz - uz * dy, t1y = uz * dx - ux * dz, t1z = ux * dy - uy * dx;
+            float t1i = norm3(t1x, t1y, t1z);
+            t1x *= t1i; t1y *= t1i; t1z *= t1i;
+            float t2x = dy * t1z - dz * t1y, t2y = dz * t1x - dx * t1z, t2z = dx * t1y - dy * t1x;
+
+            // 飞散碎片：参考 impactShards，从青白迅速转成暖金。
+            for (int i = 0; i < 12; i++) {
+                double delay = 0.03 * ShieldGeometry.hash(i, 411);
+                double life = 0.42 + 0.26 * ShieldGeometry.hash(i, 412);
+                double u = ht - delay;
+                if (u < 0 || u > life) continue;
+                double wx, wy, wz;
+                if (vertical) {
+                    double ang0 = ShieldGeometry.hash(i, 413) * TAU;
+                    double dirX = Math.cos(ang0), dirZ = Math.sin(ang0);
+                    double speed = 1.2 + 1.8 * ShieldGeometry.hash(i, 415);
+                    double lift = 1.4 + 1.5 * ShieldGeometry.hash(i, 414);
+                    double radial = c.radius * 0.35 + speed * u;
+                    double base = c.radius * 0.50;
+                    double rdx = c.exX * dirX + c.ezX * dirZ;
+                    double rdy = c.exY * dirX + c.ezY * dirZ;
+                    double rdz = c.exZ * dirX + c.ezZ * dirZ;
+                    wx = c.px - c.upX * base + rdx * radial + c.upX * (lift * u);
+                    wy = c.py - c.upY * base + rdy * radial + c.upY * (lift * u) - 1.3 * u * u;
+                    wz = c.pz - c.upZ * base + rdz * radial + c.upZ * (lift * u);
+                } else {
+                    double a = ShieldGeometry.hash(i, 413) * 1.5 - 0.75, b2 = ShieldGeometry.hash(i, 414) * 1.5 - 0.75;
+                    double inv = 1.0 / Math.sqrt(1.0 + a * a + b2 * b2);
+                    double sx = (dx + t1x * a + t2x * b2) * inv, sy = (dy + t1y * a + t2y * b2) * inv, sz = (dz + t1z * a + t2z * b2) * inv;
+                    double speed = 2.0 + 2.3 * ShieldGeometry.hash(i, 415);
+                    double vx = sx * speed + dx * 0.8, vy = sy * speed + dy * 0.8, vz = sz * speed + dz * 0.8;
+                    wx = c.px + sx * c.radius * 0.98 + vx * u;
+                    wy = c.py + sy * c.radius * 0.98 + vy * u - 1.3 * u * u;
+                    wz = c.pz + sz * c.radius * 0.98 + vz * u;
+                }
+                double left = 1.0 - u / life;
+                float alpha = (float) Math.min(1.0, power * Math.pow(left, 1.1) * 1.15);
+                float hw = (float) ((0.062 + 0.045 * ShieldGeometry.hash(i, 416)) * (1.0 - 0.35 * u / life));
+                float hh = hw * (0.20f + 0.12f * ShieldGeometry.hash(i, 417));
+                float ang = (float) (ShieldGeometry.hash(i, 418) * TAU + u * 7.0);
+                double gold = Math.min(1.0, u / 0.14 + ShieldGeometry.hash(i, 419) * 0.35);
+                float r = (float) (0.80 + 0.20 * gold), g = (float) (0.97 - 0.25 * gold), b = (float) (1.0 - 0.80 * gold);
+                addShardQuad(wx, wy, wz, hw, hh, ang, r, g, b, alpha);
+            }
+
+            // 冲击尘：参考 shockDust 的白青到青蓝，混入暖金。
+            int count = 26;
+            for (int i = 0; i < count; i++) {
+                double delay = 0.05 * ShieldGeometry.hash(i, 401);
+                double life = 0.34 + 0.32 * ShieldGeometry.hash(i, 402);
+                double u = ht - delay;
+                if (u < 0 || u > life) continue;
+                double wx, wy, wz;
+                if (vertical) {
+                    double ang0 = ShieldGeometry.hash(i, 403) * TAU;
+                    double dirX = Math.cos(ang0), dirZ = Math.sin(ang0);
+                    double speed = 0.8 + 1.8 * ShieldGeometry.hash(i, 405);
+                    double lift = 1.0 + 2.0 * ShieldGeometry.hash(i, 406);
+                    double radial = c.radius * 0.3 + speed * u;
+                    double base = c.radius * 0.541;
+                    double rdx = c.exX * dirX + c.ezX * dirZ;
+                    double rdy = c.exY * dirX + c.ezY * dirZ;
+                    double rdz = c.exZ * dirX + c.ezZ * dirZ;
+                    wx = c.px - c.upX * base + rdx * radial + c.upX * (lift * u);
+                    wy = c.py - c.upY * base + rdy * radial + c.upY * (lift * u) - 2.1 * u * u;
+                    wz = c.pz - c.upZ * base + rdz * radial + c.upZ * (lift * u);
+                } else {
+                    double a = ShieldGeometry.hash(i, 403) * 1.6 - 0.8, b2 = ShieldGeometry.hash(i, 404) * 1.6 - 0.8;
+                    double inv = 1.0 / Math.sqrt(1.0 + a * a + b2 * b2);
+                    double sx = (dx + t1x * a + t2x * b2) * inv, sy = (dy + t1y * a + t2y * b2) * inv, sz = (dz + t1z * a + t2z * b2) * inv;
+                    double speed = 1.0 + 2.4 * ShieldGeometry.hash(i, 405);
+                    double jx = (ShieldGeometry.hash(i, 406) - 0.5) * 1.6, jy = (ShieldGeometry.hash(i, 407) - 0.5) * 1.6;
+                    double vx = sx * speed + t1x * jx + t2x * jy;
+                    double vy = sy * speed + t1y * jx + t2y * jy;
+                    double vz = sz * speed + t1z * jx + t2z * jy;
+                    wx = c.px + sx * c.radius + vx * u;
+                    wy = c.py + sy * c.radius + vy * u - 2.1 * u * u;
+                    wz = c.pz + sz * c.radius + vz * u;
+                }
+                double left = 1.0 - u / life;
+                float alpha = (float) Math.min(1.0, power * Math.pow(left, 1.3) * 1.05);
+                float half = (float) ((0.036 + 0.030 * ShieldGeometry.hash(i, 408)) * (1.0 - 0.35 * u / life));
+                double warmMix = Math.min(1.0, 1.0 - u / life * 0.9);
+                float r = (float) (0.55 + 0.45 * warmMix), g = (float) (0.90 - 0.06 * warmMix), b = (float) (1.0 - 0.52 * warmMix);
+                addSprite(wx, wy, wz, half, half, r, g, b, alpha, (i & 1) == 0);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 消失
+
+    private static final float[] BR_WC = new float[3], BR_CORNERS = new float[18];
+
+    private static void rotatePose(float cosY, float sinY, float cosX, float sinX, float cosZ, float sinZ,
+                                   float exX, float exY, float exZ, float upX, float upY, float upZ,
+                                   float ezX, float ezY, float ezZ, float lx, float ly, float lz, float[] out) {
+        float x1 = lx * cosY + lz * sinY;
+        float z1 = -lx * sinY + lz * cosY;
+        float y2 = ly * cosX - z1 * sinX;
+        float z2 = ly * sinX + z1 * cosX;
+        float dx = x1 * cosZ - y2 * sinZ;
+        float dy = x1 * sinZ + y2 * cosZ;
+        out[0] = dx * exX + dy * upX + z2 * ezX;
+        out[1] = dx * exY + dy * upY + z2 * ezY;
+        out[2] = dx * exZ + dy * upZ + z2 * ezZ;
+    }
+
+    private static void drawBreak(ShieldFxClient.Instance inst, double px, double py, double pz, float height, double now) {
+        double bt = (now - inst.breakStart) / 20.0;
+        if (bt < 0 || bt > ShieldFxClient.BREAK_SECONDS) return;
+        double cx = px, cy = py + height * CENTRE_HEIGHT, cz = pz;
+        float cosY = (float) Math.cos(1.15), sinY = (float) Math.sin(1.15);
+        float cosX = (float) Math.cos(0.42), sinX = (float) Math.sin(0.42);
+        float cosZ = (float) Math.cos(0.24), sinZ = (float) Math.sin(0.24);
+        double bdx = CAM_X - cx, bdy = CAM_Y - cy, bdz = CAM_Z - cz;
+        boolean inside = bdx * bdx + bdy * bdy + bdz * bdz < baseRadius() * baseRadius();
+        float sp = inside ? 0.40f : 1f;
+
+        // 地面反光随碎裂淡出，方向沿用碎裂瞬间记录的身体坐标系。
+        Ctx g = CTX;
+        g.px = cx; g.py = cy; g.pz = cz;
+        g.radius = baseRadius();
+        g.t = 0;
+        g.fade = 1.0;
+        g.recharge = false;
+        g.exX = inst.exX; g.exY = inst.exY; g.exZ = inst.exZ;
+        g.upX = inst.upX; g.upY = inst.upY; g.upZ = inst.upZ;
+        g.ezX = inst.ezX; g.ezY = inst.ezY; g.ezZ = inst.ezZ;
+        if (bt < 0.55) addGroundGlow(g, 1.0 - bt / 0.55);
+
+        // 碎片：每个五边形或六边形面片按各自的延迟脱离，先呈青白再转暖金，受重力下坠。
+        for (ShieldGeometry.Face f : GEO.faces) {
+            int k = f.sides;
+            double d0 = 0.005 + 0.075 * f.s1;
+            double u = bt - d0;
+            rotatePose(cosY, sinY, cosX, sinX, cosZ, sinZ,
+                    inst.exX, inst.exY, inst.exZ, inst.upX, inst.upY, inst.upZ, inst.ezX, inst.ezY, inst.ezZ,
+                    f.normal[0], f.normal[1], f.normal[2], BR_WC);
+            for (int i = 0; i < k; i++) {
+                rotatePose(cosY, sinY, cosX, sinX, cosZ, sinZ,
+                        inst.exX, inst.exY, inst.exZ, inst.upX, inst.upY, inst.upZ, inst.ezX, inst.ezY, inst.ezZ,
+                        f.corners[i * 3], f.corners[i * 3 + 1], f.corners[i * 3 + 2], W1);
+                BR_CORNERS[i * 3] = W1[0];
+                BR_CORNERS[i * 3 + 1] = W1[1];
+                BR_CORNERS[i * 3 + 2] = W1[2];
+            }
+            if (u < 0) {
+                double scale = baseRadius() * (1.0 + 0.10 * Math.min(1.0, bt / 0.10));
+                float a = (float) (0.72 + 0.14 * Math.min(1.0, bt / 0.08));
+                addShard(cx, cy, cz, BR_WC, BR_CORNERS, k, scale, 0, 0, 0, 0.72f, 0.95f, 1.0f, a, a * 0.62f);
+                continue;
+            }
+            double life = 0.75 + 0.25 * f.s2;
+            if (u > life) continue;
+            double speed = 0.8 + 1.8 * f.s2;
+            double vx = BR_WC[0] * speed + inst.breakDx * 0.7;
+            double vy = BR_WC[1] * speed + inst.breakDy * 0.7;
+            double vz = BR_WC[2] * speed + inst.breakDz * 0.7;
+            double ox = vx * u, oy = vy * u - 1.55 * u * u, oz = vz * u;
+            double scale = baseRadius() * (1.0 + 0.10 * Math.min(1.0, u / 0.12)) * (1.0 - 0.30 * Math.min(1.0, u / life));
+            double warm = Math.min(1.0, u / 0.20);
+            float r = (float) (0.55 + 0.45 * warm), g2 = (float) (0.95 - 0.27 * warm), b = (float) (1.0 - 0.80 * warm);
+            double fade = Math.pow(1.0 - u / life, 1.1);
+            addShard(cx, cy, cz, BR_WC, BR_CORNERS, k, scale, ox, oy, oz, r, g2, b, (float) (0.82 * fade), (float) (0.50 * fade));
+            if (f.s3 > 0.55 && u < 0.45) {
+                double s = 1.0 - u / 0.45;
+                addSprite(cx + BR_WC[0] * (scale + 0.05) + ox, cy + BR_WC[1] * (scale + 0.05) + oy, cz + BR_WC[2] * (scale + 0.05) + oz,
+                        (float) (0.11 * s + 0.03), (float) (0.11 * s + 0.03), r, g2, b, (float) (0.7 * s), false);
+            }
+        }
+
+        // 冲击环：青蓝主环加一圈稍晚的暖金细环，环面垂直于身体上方向（参考 shockFront #13BFFF 到 #BDFFFF）。
+        if (bt < 0.80) {
+            double k = 1.0 - bt / 0.80;
+            addRing(g, cx - inst.upX * 0.18, cy - inst.upY * 0.18, cz - inst.upZ * 0.18,
+                    baseRadius() * 0.80 + 3.3 * bt, 0.06 + 0.17 * bt, 0.45f, 0.92f, 1.0f, (float) (Math.pow(k, 1.6) * 0.75), 44);
+        }
+        if (bt > 0.06 && bt < 0.70) {
+            double b2 = bt - 0.06;
+            double k = 1.0 - b2 / 0.64;
+            addRing(g, cx - inst.upX * 0.17, cy - inst.upY * 0.17, cz - inst.upZ * 0.17,
+                    baseRadius() * 0.72 + 2.9 * b2, 0.035 + 0.07 * b2, 1.0f, 0.72f, 0.32f, (float) (Math.pow(k, 1.7) * 0.55), 40);
+        }
+        // 中心闪光：暖白主闪加橙色外晕
+        if (bt < 0.34) {
+            double k = 1.0 - bt / 0.34;
+            float half = (float) (0.85 + 1.3 * bt) * sp;
+            addSprite(cx, cy, cz, half, half, 0.88f, 0.97f, 1.0f, (float) (Math.pow(k, 1.5) * 0.78), false);
+        }
+        if (bt < 0.50) {
+            double k = 1.0 - bt / 0.50;
+            float half = (float) (1.2 + 1.8 * bt) * sp;
+            addSprite(cx, cy, cz, half, half, 1.0f, 0.62f, 0.22f, (float) (Math.pow(k, 1.8) * 0.50), false);
+        }
+        // 迸射的火花：青蓝与暖金各半，分布在身体坐标系里
+        int count = 46;
+        for (int i = 0; i < count; i++) {
+            double delay = 0.05 * ShieldGeometry.hash(i, 501);
+            double life = 0.5 + 0.55 * ShieldGeometry.hash(i, 502);
+            double u = bt - delay;
+            if (u < 0 || u > life) continue;
+            double cosP = 2.0 * ShieldGeometry.hash(i, 503) - 1.0;
+            double sinP = Math.sqrt(Math.max(0.0, 1.0 - cosP * cosP));
+            double th = TAU * ShieldGeometry.hash(i, 504);
+            double lx = sinP * Math.cos(th), ly = cosP, lz = sinP * Math.sin(th);
+            double dx = lx * inst.exX + ly * inst.upX + lz * inst.ezX;
+            double dy = lx * inst.exY + ly * inst.upY + lz * inst.ezY;
+            double dz = lx * inst.exZ + ly * inst.upZ + lz * inst.ezZ;
+            double speed = 1.1 + 2.7 * ShieldGeometry.hash(i, 505);
+            double bias = Math.max(0.0, dx * inst.breakDx + dy * inst.breakDy + dz * inst.breakDz) * 0.8;
+            double vx = dx * (speed + bias) + inst.breakDx * 0.5;
+            double vy = dy * (speed + bias) + inst.breakDy * 0.5;
+            double vz = dz * (speed + bias) + inst.breakDz * 0.5;
+            double wx = cx + dx * baseRadius() * 0.95 + vx * u;
+            double wy = cy + dy * baseRadius() * 0.95 + vy * u - 1.5 * u * u;
+            double wz = cz + dz * baseRadius() * 0.95 + vz * u;
+            double left = 1.0 - u / life;
+            float alpha = (float) (Math.pow(left, 1.3) * 0.95);
+            float half = (float) ((0.042 + 0.045 * ShieldGeometry.hash(i, 506)) * (1.0 - 0.3 * u / life));
+            float hue = ShieldGeometry.hash(i, 507);
+            float r = 0.50f + 0.50f * hue, g2 = 0.92f - 0.08f * hue, b = 1.0f - 0.52f * hue;
+            addSprite(wx, wy, wz, half, half, r, g2, b, alpha, (i & 1) == 0);
+        }
+        // 消散粒子：参考 dissolveBits，青蓝到暖金，从壳面沿身体上方向缓缓飘散。
+        int bits = 72;
+        for (int i = 0; i < bits; i++) {
+            double delay = 0.06 * ShieldGeometry.hash(i, 511);
+            double life = 0.75 + 0.45 * ShieldGeometry.hash(i, 512);
+            double u = bt - delay;
+            if (u < 0 || u > life) continue;
+            double cosP = 2.0 * ShieldGeometry.hash(i, 513) - 1.0;
+            double sinP = Math.sqrt(Math.max(0.0, 1.0 - cosP * cosP));
+            double th = TAU * ShieldGeometry.hash(i, 514);
+            double lx = sinP * Math.cos(th), ly = cosP, lz = sinP * Math.sin(th);
+            double dx = lx * inst.exX + ly * inst.upX + lz * inst.ezX;
+            double dy = lx * inst.exY + ly * inst.upY + lz * inst.ezY;
+            double dz = lx * inst.exZ + ly * inst.upZ + lz * inst.ezZ;
+            double out = 0.35 + 0.95 * ShieldGeometry.hash(i, 515);
+            double rise = 0.35 + 0.75 * ShieldGeometry.hash(i, 516);
+            double swirl = Math.sin(u * 2.4 + ShieldGeometry.hash(i, 517) * 6.0) * 0.16;
+            // 局部切向 (-lz, 0, lx) 转到世界坐标
+            double tx = -lz * inst.exX + lx * inst.ezX;
+            double ty = -lz * inst.exY + lx * inst.ezY;
+            double tz = -lz * inst.exZ + lx * inst.ezZ;
+            double wx = cx + dx * (baseRadius() * 0.96 + out * u) + swirl * tx + inst.upX * rise * u;
+            double wy = cy + dy * (baseRadius() * 0.96 + out * u * 0.5) + swirl * ty + inst.upY * rise * u;
+            double wz = cz + dz * (baseRadius() * 0.96 + out * u) + swirl * tz + inst.upZ * rise * u;
+            double k = u / life;
+            double env = Math.min(1.0, k / 0.15) * Math.pow(1.0 - k, 0.9);
+            float alpha = (float) (env * 0.95);
+            float half = (float) ((0.040 + 0.026 * ShieldGeometry.hash(i, 518)) * (1.0 - 0.35 * k));
+            float pull = ShieldGeometry.hash(i, 519);
+            float r = 0.48f + 0.52f * pull, g2 = 0.95f - 0.14f * pull, b = 1.0f - 0.68f * pull;
+            addSprite(wx, wy, wz, half, half, r, g2, b, alpha, (i % 3) == 0);
+        }
+    }
+
+    private static void addShard(double cx, double cy, double cz, float[] wc, float[] corners, int sides, double scale,
+                                 double ox, double oy, double oz, float r, float g, float b, float aCentre, float aRim) {
+        float ccx = (float) (cx + wc[0] * scale + ox - CAM_X);
+        float ccy = (float) (cy + wc[1] * scale + oy - CAM_Y);
+        float ccz = (float) (cz + wc[2] * scale + oz - CAM_Z);
+        float nf = (float) nearFade(Math.sqrt((double) ccx * ccx + (double) ccy * ccy + (double) ccz * ccz));
+        if (nf <= 0.004f) return;
+        aCentre *= nf;
+        aRim *= nf;
+        for (int i = 0; i < sides; i++) {
+            int j = (i + 1) % sides;
+            FRAGS.add7(ccx, ccy, ccz, r, g, b, aCentre);
+            FRAGS.add7((float) (cx + corners[i * 3] * scale + ox - CAM_X), (float) (cy + corners[i * 3 + 1] * scale + oy - CAM_Y),
+                    (float) (cz + corners[i * 3 + 2] * scale + oz - CAM_Z), r, g, b, aRim);
+            FRAGS.add7((float) (cx + corners[j * 3] * scale + ox - CAM_X), (float) (cy + corners[j * 3 + 1] * scale + oy - CAM_Y),
+                    (float) (cz + corners[j * 3 + 2] * scale + oz - CAM_Z), r, g, b, aRim);
+        }
+    }
+
+    /** 垂直于身体上方向的圆环或圆盘，平面由身体坐标系的右方向与前方向张成。 */
+    private static void addRing(Ctx c, double cx, double cy, double cz, double radius, double width,
+                                float r, float g, float b, float alpha, int segments) {
+        if (alpha <= 0.004f) return;
+        double bx = cx - CAM_X, by = cy - CAM_Y, bz = cz - CAM_Z;
+        float inner = (float) Math.max(0.0, radius - width), outer = (float) (radius + width);
+        if (outer <= 0f) return;
+        for (int i = 0; i < segments; i++) {
+            double a0 = TAU * i / segments, a1 = TAU * (i + 1) / segments;
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            double d0x = c0 * c.exX + s0 * c.ezX, d0y = c0 * c.exY + s0 * c.ezY, d0z = c0 * c.exZ + s0 * c.ezZ;
+            double d1x = c1 * c.exX + s1 * c.ezX, d1y = c1 * c.exY + s1 * c.ezY, d1z = c1 * c.exZ + s1 * c.ezZ;
+            QUADS.add7((float) (bx + d0x * inner), (float) (by + d0y * inner), (float) (bz + d0z * inner), r, g, b, alpha);
+            QUADS.add7((float) (bx + d0x * outer), (float) (by + d0y * outer), (float) (bz + d0z * outer), r, g, b, alpha);
+            QUADS.add7((float) (bx + d1x * outer), (float) (by + d1y * outer), (float) (bz + d1z * outer), r, g, b, alpha);
+            QUADS.add7((float) (bx + d1x * inner), (float) (by + d1y * inner), (float) (bz + d1z * inner), r, g, b, alpha);
+        }
+    }
+
+    // ------------------------------------------------------------------ 贴图粒子与碎片四边形
+
+    private static void addSprite(double wx, double wy, double wz, float halfW, float halfH, float r, float g, float b, float a, boolean spark) {
+        if (a <= 0.004f) return;
+        TextureAtlasSprite s = spark ? SPR_SPARK : SPR_FLASH;
+        if (s == null) return;
+        float rx = (float) (wx - CAM_X), ry = (float) (wy - CAM_Y), rz = (float) (wz - CAM_Z);
+        double dist = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        float fade = (float) (a * nearFade(dist));
+        if (fade <= 0.004f) return;
+        float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1();
+        for (int k = 0; k < 4; k++) {
+            TMP.set(CORNER[k][0] * halfW, CORNER[k][1] * halfH, 0f).rotate(CAM_ROT).add(rx, ry, rz);
+            float u = k < 2 ? u1 : u0;
+            float v = (k == 1 || k == 2) ? v0 : v1;
+            SPRITES.add9(TMP.x, TMP.y, TMP.z, u, v, r, g, b, fade);
+        }
+    }
+
+    /** 面向相机的无贴图彩色碎片四边形，绕视线旋转，用作受击飞屑。 */
+    private static void addShardQuad(double wx, double wy, double wz, float halfW, float halfH, float angle,
+                                     float r, float g, float b, float a) {
+        if (a <= 0.004f) return;
+        float rx = (float) (wx - CAM_X), ry = (float) (wy - CAM_Y), rz = (float) (wz - CAM_Z);
+        double dist = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        float fade = (float) (a * nearFade(dist));
+        if (fade <= 0.004f) return;
+        float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
+        RIGHT.set(1f, 0f, 0f).rotate(CAM_ROT);
+        UP.set(0f, 1f, 0f).rotate(CAM_ROT);
+        float ux = RIGHT.x * ca + UP.x * sa, uy = RIGHT.y * ca + UP.y * sa, uz = RIGHT.z * ca + UP.z * sa;
+        float vx = -RIGHT.x * sa + UP.x * ca, vy = -RIGHT.y * sa + UP.y * ca, vz = -RIGHT.z * sa + UP.z * ca;
+        float uwx = ux * halfW, uwy = uy * halfW, uwz = uz * halfW;
+        float vhx = vx * halfH, vhy = vy * halfH, vhz = vz * halfH;
+        SOLID_QUADS.add7(rx + uwx + vhx, ry + uwy + vhy, rz + uwz + vhz, r, g, b, fade);
+        SOLID_QUADS.add7(rx - uwx + vhx, ry - uwy + vhy, rz - uwz + vhz, r, g, b, fade);
+        SOLID_QUADS.add7(rx - uwx - vhx, ry - uwy - vhy, rz - uwz - vhz, r, g, b, fade);
+        SOLID_QUADS.add7(rx + uwx - vhx, ry + uwy - vhy, rz + uwz - vhz, r, g, b, fade);
+    }
+
+    // ------------------------------------------------------------------ 小工具
+
+    /** 贴近相机的几何淡出：第三人称相机在数格外不受影响，第一人称时贴脸的部分让开。 */
+    private static double nearFade(double dist) {
+        return smooth(0.72, 1.20, dist);
+    }
+
+    private static double fract(double x) {
+        return x - Math.floor(x);
+    }
+
+    private static double smooth(double edge0, double edge1, double x) {
+        double t = Math.clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+        return t * t * (3.0 - 2.0 * t);
+    }
+}

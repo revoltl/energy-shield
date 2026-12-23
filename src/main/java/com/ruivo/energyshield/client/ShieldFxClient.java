@@ -1,0 +1,198 @@
+package com.ruivo.energyshield.client;
+
+import com.ruivo.energyshield.ClientConfig;
+import com.ruivo.energyshield.network.ShieldFxNet;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * 客户端每个实体的护盾特效记录。服务端只发送状态切换、受击和破碎事件，
+ * 中间过程全部在这里按游戏刻推测绘制；音效也在收到这些事件时本地播放。
+ */
+public final class ShieldFxClient {
+    static final double HIT_SECONDS = 0.72;
+    static final double BREAK_SECONDS = 1.30;
+
+    enum State { NONE, IDLE, RECHARGE }
+
+    record Hit(float dx, float dy, float dz, float power, double start) {}
+
+    static final class Instance {
+        final int entityId;
+        State state = State.NONE;
+        double stateStart;
+        boolean breaking;
+        double breakStart;
+        float breakDx = 0f, breakDy = 0.3f, breakDz = 1f;
+        final List<Hit> hits = new ArrayList<>();
+        Entity entity;
+        double lastX = Double.NaN, lastY, lastZ;
+        float lastHeight = 1.8f;
+        /** 最近一次计算的身体坐标系：右方向、上方向、前方向，默认站立时与世界坐标一致。 */
+        float exX = 1f, exY = 0f, exZ = 0f;
+        float upX = 0f, upY = 1f, upZ = 0f;
+        float ezX = 0f, ezY = 0f, ezZ = 1f;
+        int missingTicks;
+        /** 最近一次 STATUS 给出的护盾比例，用于恢复脉冲的音高。 */
+        double chargeRatio = 1.0;
+        long lastPulseTick = Long.MIN_VALUE;
+
+        Instance(int entityId) {
+            this.entityId = entityId;
+        }
+    }
+
+    static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
+
+    private ShieldFxClient() {}
+
+    /** 服务端消息已切到客户端主线程，可以直接修改记录。 */
+    public static void handle(ShieldFxNet.Msg msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        double now = mc.level.getGameTime();
+        int id = msg.entityId();
+        switch (msg.kind()) {
+            case ShieldFxNet.STATUS -> {
+                Instance tracked = INSTANCES.get(id);
+                if (tracked != null && msg.y() > 0f) {
+                    tracked.chargeRatio = Mth.clamp(msg.x() / msg.y(), 0.0, 1.0);
+                }
+                if (mc.player != null && id == mc.player.getId()) {
+                    ShieldHud.update(msg.x(), msg.y());
+                }
+            }
+            case ShieldFxNet.IDLE -> {
+                Instance before = INSTANCES.get(id);
+                boolean refilled = before != null && before.state == State.RECHARGE && !before.breaking;
+                boolean alreadyIdle = before != null && before.state == State.IDLE && !before.breaking;
+                enterLoop(mc, id, State.IDLE, now);
+                if (refilled) ShieldSounds.full(id);
+                else if (!alreadyIdle) ShieldSounds.activation(id);
+            }
+            case ShieldFxNet.RECHARGE -> {
+                Instance before = INSTANCES.get(id);
+                boolean alreadyRecharging = before != null && before.state == State.RECHARGE && !before.breaking;
+                enterLoop(mc, id, State.RECHARGE, now);
+                if (!alreadyRecharging) ShieldSounds.rechargeStart(id);
+            }
+            case ShieldFxNet.HIT, ShieldFxNet.HEAL -> {
+                Instance inst = INSTANCES.get(id);
+                if (inst == null || inst.breaking || inst.state == State.NONE) return;
+                inst.hits.removeIf(h -> now - h.start > HIT_SECONDS * 20.0 + 2.0);
+                float power = Math.max(0.1f, msg.power());
+                if (inst.hits.size() < 4) {
+                    inst.hits.add(new Hit(msg.x(), msg.y(), msg.z(), power, now));
+                }
+                if (msg.kind() == ShieldFxNet.HEAL) ShieldSounds.heal(id, power);
+                else ShieldSounds.hit(id, power);
+            }
+            case ShieldFxNet.THORNS -> ShieldSounds.thorns(id);
+            case ShieldFxNet.BREAK, ShieldFxNet.FADE -> {
+                startBreak(mc, id, msg, now);
+                if (msg.kind() == ShieldFxNet.FADE) ShieldSounds.fade(id);
+                else ShieldSounds.shatter(id);
+            }
+            case ShieldFxNet.OFF -> INSTANCES.remove(id);
+            default -> { }
+        }
+    }
+
+    private static void enterLoop(Minecraft mc, int id, State state, double now) {
+        Instance inst = INSTANCES.get(id);
+        if (inst == null) {
+            inst = new Instance(id);
+            snapshot(mc, inst);
+            INSTANCES.put(id, inst);
+        }
+        if (inst.state != state || inst.breaking) {
+            inst.stateStart = now;
+            inst.lastPulseTick = Long.MIN_VALUE;
+        }
+        inst.state = state;
+        inst.breaking = false;
+        inst.missingTicks = 0;
+    }
+
+    private static void startBreak(Minecraft mc, int id, ShieldFxNet.Msg msg, double now) {
+        Instance inst = INSTANCES.get(id);
+        if (inst == null) {
+            inst = new Instance(id);
+            snapshot(mc, inst);
+            INSTANCES.put(id, inst);
+        }
+        inst.state = State.NONE;
+        inst.breaking = true;
+        inst.breakStart = now;
+        inst.hits.clear();
+        float len = (float) Math.sqrt(msg.x() * msg.x() + msg.y() * msg.y() + msg.z() * msg.z());
+        if (len > 1e-4f) {
+            inst.breakDx = msg.x() / len;
+            inst.breakDy = msg.y() / len;
+            inst.breakDz = msg.z() / len;
+        } else {
+            float fb = 1f / (float) Math.sqrt(1f + 0.09f);
+            inst.breakDx = 0f;
+            inst.breakDy = 0.3f * fb;
+            inst.breakDz = fb;
+        }
+    }
+
+    private static void snapshot(Minecraft mc, Instance inst) {
+        Entity e = mc.level == null ? null : mc.level.getEntity(inst.entityId);
+        if (e == null) return;
+        inst.entity = e;
+        inst.lastX = e.getX();
+        inst.lastY = e.getY();
+        inst.lastZ = e.getZ();
+        inst.lastHeight = e.getBbHeight();
+    }
+
+    static void tick() {
+        ShieldHud.tick();
+        if (INSTANCES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            INSTANCES.clear();
+            return;
+        }
+        long tick = mc.level.getGameTime();
+        double now = tick;
+        Iterator<Instance> it = INSTANCES.values().iterator();
+        while (it.hasNext()) {
+            Instance inst = it.next();
+            Entity e = mc.level.getEntity(inst.entityId);
+            if (e != null && !e.isRemoved()) {
+                inst.entity = e;
+                inst.missingTicks = 0;
+            } else {
+                inst.entity = null;
+                inst.missingTicks++;
+            }
+            inst.hits.removeIf(h -> now - h.start > HIT_SECONDS * 20.0 + 2.0);
+            // 恢复阶段每 0.5 秒结算时轻响一声紫水晶钟声，与回复节奏一致。
+            if (!inst.breaking && inst.state == State.RECHARGE && tick % 10 == 0 && inst.lastPulseTick != tick) {
+                inst.lastPulseTick = tick;
+                ShieldSounds.rechargePulse(inst.entityId, inst.chargeRatio);
+            }
+            if (inst.breaking) {
+                if (now - inst.breakStart > BREAK_SECONDS * 20.0 + 2.0) it.remove();
+            } else if (inst.state == State.NONE) {
+                it.remove();
+            } else if (inst.missingTicks > 100) {
+                it.remove();
+            }
+        }
+    }
+
+    static void clear() {
+        INSTANCES.clear();
+        ShieldHud.clear();
+    }
+}

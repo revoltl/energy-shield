@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Ruivo"
+description='''能量护盾：可在任意通用兼容的 Curios 饰品槽佩戴，吸收伤害、拦截弹射物，并在脱战后自动恢复。'''
+[[dependencies.${mod_id}]]
+modId="curios"
+type="required"
+versionRange="[9.5.1,10)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

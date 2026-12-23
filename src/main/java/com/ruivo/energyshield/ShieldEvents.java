@@ -1,0 +1,322 @@
+package com.ruivo.energyshield;
+
+import com.ruivo.energyshield.network.ShieldFxNet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Fireball;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
+
+/** 服务端的护盾结算，并把当前特效状态与数值提示通知给客户端。 */
+public final class ShieldEvents {
+    private enum Loop { IDLE, RECHARGE }
+
+    /** 每个佩戴者当前持续播放的特效状态；HIT 与 BREAK 是叠加在它上面的瞬时事件。 */
+    private static final Map<UUID, Loop> LOOPS = new HashMap<>();
+    /** 本次连续回复的开始时刻（游戏刻），用于计算加速度恢复。受击或破盾时清除。 */
+    private static final Map<UUID, Long> REGEN_START = new HashMap<>();
+    /** 护盾吸收伤害后给予佩戴者的无敌帧截止时刻（游戏刻），未到期时直接挡下来袭伤害。 */
+    private static final Map<UUID, Long> INVULNERABLE_UNTIL = new HashMap<>();
+    /**
+     * 无来源伤害的默认来袭方向。取正下方，让受击核心落在脚底，冲击环自下而上扫过头顶，
+     * 这样不受玩家或相机朝向影响，也表现伤害是从玩家自身出现的。
+     */
+    private static final Vec3 DEFAULT_IMPACT_DIRECTION = new Vec3(0.0, -1.0, 0.0);
+
+    private ShieldEvents() {}
+
+    private static ItemStack equipped(ServerPlayer player) {
+        return CuriosApi.getCuriosInventory(player)
+                .flatMap(inv -> inv.findFirstCurio(s -> s.is(EnergyShieldMod.SHIELD.get())))
+                .map(SlotResult::stack).orElse(ItemStack.EMPTY);
+    }
+
+    private static int rechargeDelayTicks() {
+        return (int) Math.max(0, Math.round(ShieldConfig.RECHARGE_DELAY_SECONDS.get() * 20.0));
+    }
+
+    private static int breakDelayTicks() {
+        return (int) Math.max(0, Math.round(ShieldConfig.BREAK_DELAY_SECONDS.get() * 20.0));
+    }
+
+    // ------------------------------------------------------------------ 伤害与弹射物
+
+    static void incoming(LivingIncomingDamageEvent event) {
+        // 虚空伤害（out_of_world）可以被护盾吸收；/kill 的 generic_kill 仍然直接生效。
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()
+                || event.getSource().is(DamageTypes.GENERIC_KILL)
+                || player.getAbilities().invulnerable || !(event.getAmount() > 0)) return;
+        long now = player.level().getGameTime();
+        Long until = INVULNERABLE_UNTIL.get(player.getUUID());
+        if (until != null && now < until && !event.getSource().is(DamageTypeTags.BYPASSES_COOLDOWN)) {
+            event.setCanceled(true);
+            return;
+        }
+        ItemStack stack = equipped(player);
+        if (stack.isEmpty()) return;
+        double available = ShieldStats.charge(stack);
+        double absorbed = Math.min(available, event.getAmount() * ShieldConfig.ABSORPTION_PERCENT.get() / 100.0);
+        if (!(absorbed > 0)) return;
+        DamageSource source = event.getSource();
+        Vec3 dir = impactDirection(player, source);
+        if (absorbed >= event.getAmount()) event.setCanceled(true);
+        else event.setAmount((float) (event.getAmount() - absorbed));
+
+        // 保护系：扣盾 = 吸收伤害 × (1 - 适用等级总和 × 系数)，结果为负时转为回复护盾。
+        double signedCost = absorbed * ShieldStats.protectionMultiplier(stack, source);
+
+        // 荆棘只反弹近战实体攻击，反射伤害不再触发另一件护盾的荆棘。
+        int iFrames = ShieldConfig.INVULNERABILITY_TICKS.get();
+        if (iFrames > 0) INVULNERABLE_UNTIL.put(player.getUUID(), now + iFrames);
+
+        LivingEntity thornsTarget = null;
+        double thornsDamage = 0.0;
+        double thornsRatio = ShieldStats.thornsRatio(stack);
+        if (thornsRatio > 0 && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypes.THORNS)
+                && source.getDirectEntity() instanceof LivingEntity attacker && attacker != player && attacker.isAlive()) {
+            thornsTarget = attacker;
+            thornsDamage = absorbed * thornsRatio;
+        }
+        byte hitKind = signedCost < 0 ? ShieldFxNet.HEAL : ShieldFxNet.HIT;
+        spend(player, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage);
+    }
+
+    static void impact(ProjectileImpactEvent event) {
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof ServerPlayer player) || !player.isAlive()
+                || player.isSpectator() || player.getAbilities().invulnerable || !ShieldConfig.REFLECT_PROJECTILES.get()) return;
+        Projectile shot = event.getProjectile();
+        // 不接管玩家自己投出的三叉戟和回旋箭矢。
+        if (shot.getOwner() == player || shot instanceof ThrownTrident
+                || !(shot instanceof AbstractArrow || shot instanceof Fireball || shot instanceof ShulkerBullet)) return;
+        ItemStack stack = equipped(player);
+        if (stack.isEmpty()) return;
+        double available = ShieldStats.charge(stack);
+        double baseCost = ShieldStats.reflectBaseCost(stack);
+        double signedCost = baseCost * ShieldStats.reflectCostMultiplier(stack);
+        if (available <= 0 || (signedCost > 0 && available < signedCost)) return;
+        if (!shot.deflect(ProjectileDeflection.REVERSE, player, player, true)) return;
+        shot.hurtMarked = true;
+        event.setCanceled(true);
+        Vec3 d = shot.position().add(0, shot.getBbHeight() * 0.5, 0).subtract(bodyCentre(player));
+        Vec3 dir = d.lengthSqr() < 1e-4 ? DEFAULT_IMPACT_DIRECTION : d.normalize();
+        spend(player, stack, signedCost, dir, Math.max(baseCost, 0.0), ShieldFxNet.HIT, null, 0.0);
+    }
+
+    private static Vec3 bodyCentre(ServerPlayer player) {
+        return new Vec3(player.getX(), player.getY() + player.getBbHeight() * 0.52, player.getZ());
+    }
+
+    /** 从佩戴者身体中心指向来袭方向的单位向量，用来决定受击特效的落点。 */
+    private static Vec3 impactDirection(ServerPlayer player, DamageSource source) {
+        Vec3 from = null;
+        Entity direct = source.getDirectEntity();
+        Entity owner = source.getEntity();
+        if (direct != null) from = direct.position().add(0, direct.getBbHeight() * 0.5, 0);
+        else if (owner != null) from = owner.position().add(0, owner.getBbHeight() * 0.5, 0);
+        else if (source.getSourcePosition() != null) from = source.getSourcePosition();
+        if (from == null) return DEFAULT_IMPACT_DIRECTION;
+        Vec3 d = from.subtract(bodyCentre(player));
+        return d.lengthSqr() < 1e-4 ? DEFAULT_IMPACT_DIRECTION : d.normalize();
+    }
+
+    // ------------------------------------------------------------------ 消耗、回复与反疗
+
+    /**
+     * signedCost 为正表示扣盾，为负表示回复护盾。fxAmount 只用于决定受击特效强度。
+     */
+    private static void spend(ServerPlayer player, ItemStack stack, double signedCost, Vec3 dir, double fxAmount, byte hitKind,
+                              LivingEntity thornsTarget, double thornsAmount) {
+        double current = ShieldStats.charge(stack);
+        double max = ShieldStats.capacity(stack);
+        double next;
+        boolean broken = false;
+        if (signedCost > 0) {
+            next = Math.max(0.0, current - signedCost);
+            broken = next <= 0.0;
+        } else {
+            next = Math.min(max, current - signedCost);
+        }
+        boolean full = next >= max;
+        long now = player.level().getGameTime();
+        int delay = broken ? breakDelayTicks() : rechargeDelayTicks();
+        double stored = Math.max(0.0, next);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            if (full) {
+                tag.remove(ShieldData.ENERGY);
+                tag.remove(ShieldData.READY);
+            } else {
+                tag.putDouble(ShieldData.ENERGY, stored);
+                tag.putLong(ShieldData.READY, now + delay);
+            }
+        });
+        REGEN_START.remove(player.getUUID());
+
+        if (broken) {
+            clearFx(player, ShieldFxNet.BREAK, dir);
+        } else {
+            // 刚挨打的一段时间不会自然回复，护盾切回常驻状态，再叠加受击特效与对应音效。
+            if (LOOPS.get(player.getUUID()) == Loop.RECHARGE) setLoop(player, Loop.IDLE);
+            float power = (float) Math.clamp(Math.abs(fxAmount) / Math.max(1.0, max * 0.4), 0.55, 1.0);
+            ShieldFxNet.send(player, hitKind, dir, power);
+        }
+
+        if (thornsTarget != null && thornsAmount > 0) {
+            boolean reflected = thornsTarget.hurt(player.damageSources().thorns(player), (float) thornsAmount);
+            if (reflected) {
+                ShieldFxNet.send(player, ShieldFxNet.THORNS, Vec3.ZERO, 1f);
+                if (ShieldConfig.THORNS_ENERGY_COST_ENABLED.get()) {
+                    double after = Math.max(0.0, ShieldStats.charge(stack) - thornsAmount);
+                    boolean nowBroken = after <= 0.0 && !broken;
+                    CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putDouble(ShieldData.ENERGY, after));
+                    if (nowBroken) {
+                        broken = true;
+                        clearFx(player, ShieldFxNet.BREAK, dir);
+                    }
+                }
+            }
+        }
+        sendStatus(player, stack, broken);
+    }
+
+    static void recharge(ServerPlayer player, ItemStack stack) {
+        long now = player.level().getGameTime();
+        if (now % 10 != 0 || !player.isAlive()) return;
+        double current = ShieldStats.charge(stack);
+        double max = ShieldStats.capacity(stack);
+        if (current >= max) {
+            REGEN_START.remove(player.getUUID());
+            setLoop(player, Loop.IDLE);
+            return;
+        }
+        if (current > 0 && !LOOPS.containsKey(player.getUUID())) setLoop(player, Loop.IDLE);
+        if (now < ShieldData.readyAt(stack)) return;
+
+        double perSecond = ShieldConfig.REGEN_MODE.get() == ShieldConfig.RegenMode.PERCENT
+                ? max * ShieldConfig.REGEN_PERCENT_PER_SECOND.get() / 100.0
+                : ShieldConfig.REGEN_FLAT_PER_SECOND.get();
+        perSecond *= ShieldStats.efficiencyMultiplier(stack);
+        if (perSecond <= 0) return;
+
+        long start = REGEN_START.computeIfAbsent(player.getUUID(), k -> now);
+        double factor = 1.0;
+        if (ShieldConfig.ACCELERATION_ENABLED.get()) {
+            double elapsed = (now - start) / 20.0;
+            double speedPercent = ShieldConfig.ACCELERATION_START_PERCENT.get()
+                    + ShieldConfig.ACCELERATION_RAMP_PER_SECOND.get() * elapsed;
+            speedPercent = Math.min(speedPercent, ShieldConfig.ACCELERATION_MAX_PERCENT.get());
+            factor = Math.max(0.0, speedPercent / 100.0);
+        }
+        double updated = Math.min(max, current + perSecond * factor / 2.0);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.remove(ShieldData.READY);
+            if (updated >= max) tag.remove(ShieldData.ENERGY);
+            else tag.putDouble(ShieldData.ENERGY, updated);
+        });
+        if (updated >= max) {
+            REGEN_START.remove(player.getUUID());
+            setLoop(player, Loop.IDLE);
+        } else {
+            setLoop(player, Loop.RECHARGE);
+        }
+        // 每次恢复结算都同步一次数值，客户端才能逐段播放连续回升。
+        sendStatus(player, stack, false);
+    }
+
+    // ------------------------------------------------------------------ 佩戴生命周期
+
+    static void equip(ServerPlayer player, ItemStack stack) {
+        REGEN_START.remove(player.getUUID());
+        INVULNERABLE_UNTIL.remove(player.getUUID());
+        if (ShieldStats.charge(stack) > 0) setLoop(player, Loop.IDLE);
+        else clearFx(player, ShieldFxNet.OFF, Vec3.ZERO);
+        sendStatus(player, stack, false);
+    }
+
+    static void unequip(ServerPlayer player) {
+        REGEN_START.remove(player.getUUID());
+        INVULNERABLE_UNTIL.remove(player.getUUID());
+        clearFx(player, ShieldFxNet.FADE, new Vec3(0, 0.25, 1).normalize());
+    }
+
+    static void death(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            REGEN_START.remove(player.getUUID());
+            INVULNERABLE_UNTIL.remove(player.getUUID());
+            clearFx(player, ShieldFxNet.FADE, new Vec3(0, 0.35, 1).normalize());
+        }
+    }
+
+    static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        LOOPS.remove(event.getEntity().getUUID());
+        REGEN_START.remove(event.getEntity().getUUID());
+        INVULNERABLE_UNTIL.remove(event.getEntity().getUUID());
+    }
+
+    /** 玩家登录时把规则里物品提示需要的数值发给客户端，多人游戏中提示以服主配置为准。 */
+    static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ShieldFxNet.sendRules(player, ShieldConfig.CAPACITY.get(), ShieldConfig.UNBREAKING_EXPONENT_PER_LEVEL.get());
+        }
+    }
+
+    /** 规则配置重新加载后，把新的上限数值同步给在线玩家；事件可能来自文件监听线程，转到服务端线程发送。 */
+    static void configReload(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() != ShieldConfig.SPEC) return;
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        server.execute(() -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                ShieldFxNet.sendRules(player, ShieldConfig.CAPACITY.get(), ShieldConfig.UNBREAKING_EXPONENT_PER_LEVEL.get());
+            }
+        });
+    }
+
+    static void serverStopped(ServerStoppedEvent event) {
+        LOOPS.clear();
+        REGEN_START.clear();
+        INVULNERABLE_UNTIL.clear();
+    }
+
+    // ------------------------------------------------------------------ 特效状态与提示
+
+    private static void setLoop(ServerPlayer player, Loop loop) {
+        if (LOOPS.get(player.getUUID()) == loop) return;
+        LOOPS.put(player.getUUID(), loop);
+        ShieldFxNet.send(player, loop == Loop.IDLE ? ShieldFxNet.IDLE : ShieldFxNet.RECHARGE, Vec3.ZERO, 0);
+    }
+
+    private static void clearFx(ServerPlayer player, byte kind, Vec3 dir) {
+        Loop previous = LOOPS.remove(player.getUUID());
+        if (previous != null) ShieldFxNet.send(player, kind, dir, 0);
+    }
+
+    private static void sendStatus(ServerPlayer player, ItemStack stack, boolean broken) {
+        ShieldFxNet.sendStatus(player, ShieldStats.charge(stack), ShieldStats.capacity(stack), broken);
+    }
+}
