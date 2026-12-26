@@ -28,7 +28,10 @@ public final class ShieldStats {
 
     /** 本模组的饰品可以接受的原版附魔白名单。 */
     public static boolean supports(Holder<Enchantment> enchantment) {
-        return enchantment.is(Enchantments.UNBREAKING) || enchantment.is(Enchantments.PROTECTION)
+        return enchantment.is(Enchantments.PUNCH) || enchantment.is(Enchantments.RIPTIDE)
+                || enchantment.is(Enchantments.FIRE_ASPECT) || enchantment.is(Enchantments.WIND_BURST)
+                || enchantment.is(Enchantments.CHANNELING) || enchantment.is(Enchantments.FROST_WALKER)
+                || enchantment.is(Enchantments.UNBREAKING) || enchantment.is(Enchantments.PROTECTION)
                 || enchantment.is(Enchantments.FIRE_PROTECTION) || enchantment.is(Enchantments.BLAST_PROTECTION)
                 || enchantment.is(Enchantments.PROJECTILE_PROTECTION) || enchantment.is(Enchantments.FEATHER_FALLING)
                 || enchantment.is(Enchantments.EFFICIENCY) || enchantment.is(Enchantments.THORNS)

@@ -1,0 +1,569 @@
+{
+  "anchor": "stage",
+  "duration": 7.4,
+  "format": "prism-field-1",
+  "id": "fx320ca9cb5d213412b2c9",
+  "layers": [
+    {
+      "colors": [
+        "#16D9FF",
+        "#FFAF32"
+      ],
+      "count": 540,
+      "id": "carbonShell",
+      "kind": "quad",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)+lon+(.62-1.14*p)*(1-lock)",
+        "ax": "cb*xa-sb*b*ra",
+        "ay": "sb*xa+cb*b*ra",
+        "az": "-c*sa*ra+ca*ta",
+        "b": "sqrt(max(0,1-c*c))",
+        "bx": "cb*xb-sb*b*rb",
+        "by": "sb*xb+cb*b*rb",
+        "bz": "-c*sa*rb+ca*tb",
+        "c": "g*mix(mix(.18759247,.79465447,lt(j,60)),mix(.4472136,1,o),p)",
+        "ca": "cos(a)",
+        "cb": "cos(w)",
+        "dep": "-.066*wall*lock",
+        "dist": "2.14557+.05692*p+(.035+.055*sin(2.7*t+1.8*c))*(2*p-1)-(.61-.44*p)*(1-lock)-.16*hit+.115*echo",
+        "dot": "min(1,max(-1,.4472136*c+.89442719*b*cos(lon)))",
+        "dt": "t-3.35-.46*atan2(sqrt(max(0,1-dot*dot)),dot)",
+        "e": "tau*j/m+mix(pi/6,pi*(.5+g*(o-.5)),p)+(.72-1.35*p)*(1-lock)",
+        "echo": "smooth(.02,.28,dt)*(1-smooth(.28,.62,dt))",
+        "film": "lt(group,1)",
+        "front": "smooth(-.48,.26,.15*ny-nz)",
+        "g": "1-2*floor(v/90)",
+        "group": "floor(i/180)",
+        "hit": "smooth(-.13,0,dt)*(1-smooth(0,.28,dt))",
+        "inner": ".919*(1-film)+.046*wall",
+        "j": "v-90*floor(v/90)",
+        "lock": "smooth(0,.88,stage)*(1-smooth(5.8,6.75,stage))",
+        "lon": "tau*(floor((j-5*p)/m)+.5*(1-p)+.25*(1-g))/5",
+        "m": "6-p",
+        "nx": "b*ca*cb-c*sb",
+        "ny": "b*ca*sb+c*cb",
+        "nz": "b*sa",
+        "o": "lt(j,5)",
+        "outer": ".965-.046*film",
+        "p": "lt(j,30)",
+        "ra": "rad*cos(e)",
+        "rad": "(.94632-.14133*p)*(.19+.81*lock)*(1-.06*hit)",
+        "rb": "rad*cos(e+tau/m)",
+        "sa": "sin(a)",
+        "sb": "sin(w)",
+        "stage": "t-.23*(1+c)-.19*p",
+        "ta": "rad*sin(e)",
+        "tb": "rad*sin(e+tau/m)",
+        "v": "i-180*group",
+        "w": ".32+.16*sin(.95*t)",
+        "wall": "lt(1,group)",
+        "xa": "-c*ca*ra-sa*ta",
+        "xb": "-c*ca*rb-sa*tb"
+      },
+      "name": "三十二面晶格护甲",
+      "points": [
+        [
+          "outer*ax+dep*nx",
+          "outer*ay+dep*ny",
+          "outer*az+dep*nz"
+        ],
+        [
+          "outer*bx+dep*nx",
+          "outer*by+dep*ny",
+          "outer*bz+dep*nz"
+        ],
+        [
+          "inner*bx",
+          "inner*by",
+          "inner*bz"
+        ],
+        [
+          "inner*ax",
+          "inner*ay",
+          "inner*az"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "lock*(.23+.77*front)*min(1,mix(mix(.88,.35,wall),.115+.105*p,film)+hit*(.14+.28*film)+.065*echo)",
+        "mix": "p",
+        "x": "dist*nx",
+        "y": "2.6+dist*ny",
+        "z": "dist*nz"
+      }
+    },
+    {
+      "colors": [
+        "#108CFF",
+        "#FF8619"
+      ],
+      "count": 32,
+      "id": "cellLight",
+      "kind": "halo",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)+lon+(.62-1.14*p)*(1-lock)",
+        "b": "sqrt(max(0,1-c*c))",
+        "c": "g*mix(mix(.18759247,.79465447,lt(j,11)),mix(.4472136,1,o),p)",
+        "dist": "2.10557+.05692*p+(.035+.055*sin(2.7*t+1.8*c))*(2*p-1)-(.61-.44*p)*(1-lock)-.16*hit+.115*echo",
+        "dot": "min(1,max(-1,.4472136*c+.89442719*b*cos(lon)))",
+        "dt": "t-3.35-.46*atan2(sqrt(max(0,1-dot*dot)),dot)",
+        "echo": "smooth(.02,.28,dt)*(1-smooth(.28,.62,dt))",
+        "front": "smooth(-.48,.26,.15*ny-nz)",
+        "g": "1-2*floor(i/16)",
+        "hit": "smooth(-.13,0,dt)*(1-smooth(0,.28,dt))",
+        "j": "i-16*floor(i/16)",
+        "lock": "smooth(0,.88,stage)*(1-smooth(5.8,6.75,stage))",
+        "lon": "tau*(j-1+.5*(1-p)+.25*(1-g))/5",
+        "nx": "b*cos(a)*cos(w)-c*sin(w)",
+        "ny": "b*cos(a)*sin(w)+c*cos(w)",
+        "nz": "b*sin(a)",
+        "o": "lt(j,1)",
+        "p": "lt(j,6)",
+        "stage": "t-.23*(1+c)-.19*p",
+        "w": ".32+.16*sin(.95*t)"
+      },
+      "name": "冰蓝琥珀晶面辉光",
+      "step": 1,
+      "value": {
+        "alpha": "lock*(.3+.7*front)*(.145+.042*p+.035*sin(t*3.8+lon)+.47*hit+.14*echo)",
+        "mix": "p",
+        "size": "(1.92-.31*p)*(.28+.72*lock)",
+        "x": "dist*nx",
+        "y": "2.6+dist*ny",
+        "z": "dist*nz"
+      }
+    },
+    {
+      "colors": [
+        "#79F5FF",
+        "#FFCE75"
+      ],
+      "count": 240,
+      "id": "joiningDust",
+      "kind": "point",
+      "let": {
+        "a": "tau*r+.39*(t-3.35)",
+        "ang": "a+(1-lock)*(1.6-3.2*k)",
+        "b": "sqrt(1-c*c)",
+        "c": "2*s-1",
+        "dist": "2.39+(1-lock)*(.35+1.18*h)+.09*sin(life*tau)",
+        "fade": "smooth(0,.55,t)*(1-smooth(6.8,7.4,t))",
+        "life": "frac(k+.39*t)",
+        "lock": "smooth(0,1.1,stage)*(1-smooth(5.83,6.78,stage))",
+        "stage": "t-.24*(1+c)-.32*h"
+      },
+      "name": "旋聚成盾的离子微尘",
+      "step": 1,
+      "value": {
+        "alpha": "fade*(.15+.8*(1-lock))*sin(pi*life)",
+        "mix": "lt(h,.24)",
+        "size": ".016+.028*h",
+        "x": "dist*b*cos(ang)",
+        "y": "max(.05,2.6+dist*c)",
+        "z": "dist*b*sin(ang)"
+      }
+    },
+    {
+      "colors": [
+        "#B8FAFF",
+        "#FFF0AE"
+      ],
+      "count": 540,
+      "id": "circuitRims",
+      "kind": "quad",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)+lon+(.62-1.14*p)*(1-lock)",
+        "ax": "cb*xa-sb*b*ra",
+        "ay": "sb*xa+cb*b*ra",
+        "az": "-c*sa*ra+ca*ta",
+        "b": "sqrt(max(0,1-c*c))",
+        "bx": "cb*xb-sb*b*rb",
+        "by": "sb*xb+cb*b*rb",
+        "bz": "-c*sa*rb+ca*tb",
+        "c": "g*mix(mix(.18759247,.79465447,lt(j,60)),mix(.4472136,1,o),p)",
+        "ca": "cos(a)",
+        "cb": "cos(w)",
+        "dist": "2.15057+.05692*p+(.035+.055*sin(2.7*t+1.8*c))*(2*p-1)-(.61-.44*p)*(1-lock)-.16*hit+.115*echo",
+        "dot": "min(1,max(-1,.4472136*c+.89442719*b*cos(lon)))",
+        "dt": "t-3.35-.46*atan2(sqrt(max(0,1-dot*dot)),dot)",
+        "e": "tau*j/m+mix(pi/6,pi*(.5+g*(o-.5)),p)+(.72-1.35*p)*(1-lock)",
+        "echo": "smooth(.02,.28,dt)*(1-smooth(.28,.62,dt))",
+        "front": "smooth(-.48,.26,.15*ny-nz)",
+        "g": "1-2*floor(v/90)",
+        "group": "floor(i/180)",
+        "hi": ".96-.15*line-.046*tab",
+        "hit": "smooth(-.13,0,dt)*(1-smooth(0,.28,dt))",
+        "j": "v-90*floor(v/90)",
+        "line": "lt(group,1)",
+        "lo": ".928-.132*line-.105*tab",
+        "lock": "smooth(0,.88,stage)*(1-smooth(5.8,6.75,stage))",
+        "lon": "tau*(floor((j-5*p)/m)+.5*(1-p)+.25*(1-g))/5",
+        "m": "6-p",
+        "mid": "mix(.5,run,1-line-tab)",
+        "nx": "b*ca*cb-c*sb",
+        "ny": "b*ca*sb+c*cb",
+        "nz": "b*sa",
+        "o": "lt(j,5)",
+        "p": "lt(j,30)",
+        "ra": "rad*cos(e)",
+        "rad": "(.94632-.14133*p)*(.19+.81*lock)*(1-.06*hit)",
+        "rb": "rad*cos(e+tau/m)",
+        "run": "frac(.68*t+.5*p+.12*c+.08*lon)",
+        "sa": "sin(a)",
+        "sb": "sin(w)",
+        "stage": "t-.23*(1+c)-.19*p",
+        "ta": "rad*sin(e)",
+        "tab": "lt(1,group)",
+        "tb": "rad*sin(e+tau/m)",
+        "v": "i-180*group",
+        "w": ".32+.16*sin(.95*t)",
+        "wa": "line*.5+tab*.098+(1-line-tab)*.123*sin(pi*run)",
+        "wb": "wa-.051*tab",
+        "xa": "-c*ca*ra-sa*ta",
+        "xb": "-c*ca*rb-sa*tb"
+      },
+      "name": "晶面内刻线与滑动锁扣",
+      "points": [
+        [
+          "hi*mix(ax,bx,mid-wa)",
+          "hi*mix(ay,by,mid-wa)",
+          "hi*mix(az,bz,mid-wa)"
+        ],
+        [
+          "hi*mix(ax,bx,mid+wa)",
+          "hi*mix(ay,by,mid+wa)",
+          "hi*mix(az,bz,mid+wa)"
+        ],
+        [
+          "lo*mix(ax,bx,mid+wb)",
+          "lo*mix(ay,by,mid+wb)",
+          "lo*mix(az,bz,mid+wb)"
+        ],
+        [
+          "lo*mix(ax,bx,mid-wb)",
+          "lo*mix(ay,by,mid-wb)",
+          "lo*mix(az,bz,mid-wb)"
+        ]
+      ],
+      "step": 2,
+      "value": {
+        "alpha": "lock*(.13+.87*front)*min(1,.94-.67*line-.31*tab+.5*hit+.19*echo)",
+        "mix": "p",
+        "x": "dist*nx",
+        "y": "2.6+dist*ny",
+        "z": "dist*nz"
+      }
+    },
+    {
+      "colors": [
+        "#FFFBCD",
+        "#FF9D23"
+      ],
+      "count": 120,
+      "id": "carbonNodes",
+      "kind": "halo",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)+lon-.52*(1-lock)",
+        "b": "sqrt(max(0,1-c*c))",
+        "c": "g*mix(.4472136,1,o)",
+        "dist": "2.21449+.035+.055*sin(2.7*t+1.8*c)-.17*(1-lock)-.16*hit+.115*echo",
+        "dot": "min(1,max(-1,.4472136*c+.89442719*b*cos(lon)))",
+        "dt": "t-3.35-.46*atan2(sqrt(max(0,1-dot*dot)),dot)",
+        "e": "tau*j/5+pi*(.5+g*(o-.5))-.63*(1-lock)",
+        "echo": "smooth(.02,.28,dt)*(1-smooth(.28,.62,dt))",
+        "front": "smooth(-.4,.4,-zz)",
+        "g": "1-2*floor(v/30)",
+        "group": "floor(i/60)",
+        "hit": "smooth(-.13,0,dt)*(1-smooth(0,.28,dt))",
+        "j": "v-30*floor(v/30)",
+        "l": "b*dist-c*rad*cos(e)",
+        "lock": "smooth(0,.88,stage)*(1-smooth(5.8,6.75,stage))",
+        "lon": "tau*(floor((j-5)/5)+.25*(1-g))/5",
+        "o": "lt(j,5)",
+        "rad": ".7744*(.19+.81*lock)*(1-.06*hit)",
+        "stage": "t-.23*(1+c)-.19",
+        "v": "i-60*group",
+        "w": ".32+.16*sin(.95*t)",
+        "xx": "l*cos(a)-rad*sin(e)*sin(a)",
+        "yy": "c*dist+b*rad*cos(e)",
+        "zz": "l*sin(a)+rad*sin(e)*cos(a)"
+      },
+      "name": "六十个碳节点辉芒",
+      "step": 2,
+      "value": {
+        "alpha": "lock*(.28+.72*front)*mix(.98,.35,group)*(.86+.14*sin(4*t+lon+e))",
+        "mix": "group",
+        "size": "mix(.087,.28,group)*(1+.45*hit+.09*sin(t*5+v))",
+        "x": "xx*cos(w)-yy*sin(w)",
+        "y": "2.6+xx*sin(w)+yy*cos(w)",
+        "z": "zz"
+      }
+    },
+    {
+      "colors": [
+        "#26C9FF",
+        "#A6FFFF"
+      ],
+      "count": 120,
+      "id": "hexEdgeGlow",
+      "kind": "halo",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)+lon+.62*(1-lock)",
+        "b": "sqrt(1-c*c)",
+        "c": "g*mix(.18759247,.79465447,lt(j,30))",
+        "dist": "2.15357-.035-.055*sin(2.7*t+1.8*c)-.61*(1-lock)-.16*hit+.115*echo",
+        "dot": "min(1,max(-1,.4472136*c+.89442719*b*cos(lon)))",
+        "dt": "t-3.35-.46*atan2(sqrt(max(0,1-dot*dot)),dot)",
+        "e": "tau*j/6+pi/3+.72*(1-lock)",
+        "echo": "smooth(.02,.28,dt)*(1-smooth(.28,.62,dt))",
+        "g": "1-2*floor(i/60)",
+        "hit": "smooth(-.13,0,dt)*(1-smooth(0,.28,dt))",
+        "j": "i-60*floor(i/60)",
+        "l": "b*dist-c*rad*cos(e)",
+        "lock": "smooth(0,.88,stage)*(1-smooth(5.8,6.75,stage))",
+        "lon": "tau*(floor(j/6)+.5+.25*(1-g))/5",
+        "rad": ".773*(.19+.81*lock)*(1-.06*hit)",
+        "stage": "t-.23*(1+c)",
+        "w": ".32+.16*sin(.95*t)",
+        "xx": "l*cos(a)-rad*sin(e)*sin(a)",
+        "yy": "c*dist+b*rad*cos(e)",
+        "zz": "l*sin(a)+rad*sin(e)*cos(a)"
+      },
+      "name": "六角导流边缘蓝辉",
+      "step": 2,
+      "value": {
+        "alpha": "lock*(.28+.72*smooth(-.5,.6,-zz))*(.19+.05*sin(4*t+e)+.32*hit)",
+        "mix": "hit",
+        "size": ".32+.13*hit",
+        "x": "xx*cos(w)-yy*sin(w)",
+        "y": "2.6+xx*sin(w)+yy*cos(w)",
+        "z": "zz"
+      }
+    },
+    {
+      "colors": [
+        "#FFFCE6",
+        "#65EEFF"
+      ],
+      "count": 18,
+      "id": "impactCore",
+      "kind": "halo",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)",
+        "ang": "tau*r",
+        "dist": "2.13+.24*life+.09*h",
+        "dt": "t-3.35",
+        "flash": "smooth(-.1,0,dt)*(1-smooth(0,.47,dt))",
+        "l": ".8944272*dist-.4472136*rad*cos(ang)",
+        "life": "sat((dt+.1)/.57)",
+        "rad": "(.04+.46*life)*sqrt(s)",
+        "w": ".32+.16*sin(.95*t)",
+        "xx": "l*cos(a)-rad*sin(ang)*sin(a)",
+        "yy": ".4472136*dist+.8944272*rad*cos(ang)",
+        "zz": "l*sin(a)+rad*sin(ang)*cos(a)"
+      },
+      "name": "正面受击聚闪",
+      "step": 3,
+      "value": {
+        "alpha": "flash*(.16+.25*(1-k))",
+        "mix": "k",
+        "size": "(.38+1.02*k)*(1-.36*life)",
+        "x": "xx*cos(w)-yy*sin(w)",
+        "y": "2.6+xx*sin(w)+yy*cos(w)",
+        "z": "zz"
+      }
+    },
+    {
+      "colors": [
+        "#BDFFFF",
+        "#13BFFF"
+      ],
+      "count": 360,
+      "id": "shockFront",
+      "kind": "halo",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)",
+        "ang": "tau*j/180+.52*t",
+        "deep": "dist*cos(phi)",
+        "dist": "2.445+.025*group+.012*sin(6*ang-5*t)",
+        "dt": "t-3.35-.075*group",
+        "fade": "smooth(0,.13,dt)*(1-smooth(1.23,1.44513,dt))",
+        "group": "floor(i/180)",
+        "j": "i-180*group",
+        "l": ".8944272*deep-.4472136*wide*cos(ang)",
+        "life": "sat(dt/1.44513)",
+        "phi": "pi*life",
+        "w": ".32+.16*sin(.95*t)",
+        "wide": "dist*sin(phi)",
+        "xx": "l*cos(a)-wide*sin(ang)*sin(a)",
+        "yy": ".4472136*deep+.8944272*wide*cos(ang)",
+        "zz": "l*sin(a)+wide*sin(ang)*cos(a)"
+      },
+      "name": "球面环形传导波锋",
+      "step": 3,
+      "value": {
+        "alpha": "fade*mix(.67,.22,group)*(.43+.57*sin(phi))*(.64+.36*smooth(-1,1,-zz))",
+        "mix": "group",
+        "size": "mix(.095,.235,group)*(.65+.35*sin(phi))",
+        "x": "xx*cos(w)-yy*sin(w)",
+        "y": "2.6+xx*sin(w)+yy*cos(w)",
+        "z": "zz"
+      }
+    },
+    {
+      "colors": [
+        "#DFFFFF",
+        "#27CDFF"
+      ],
+      "count": 260,
+      "id": "shockDust",
+      "kind": "point",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)",
+        "ang": "tau*r+.32*t",
+        "deep": "dist*cos(phi)",
+        "dist": "2.43+.15*s*sin(phi)",
+        "dt": "t-3.35-.27*h",
+        "l": ".8944272*deep-.4472136*wide*cos(ang)",
+        "life": "sat(dt/1.44513)",
+        "phi": "pi*life",
+        "w": ".32+.16*sin(.95*t)",
+        "wide": "dist*sin(phi)",
+        "xx": "l*cos(a)-wide*sin(ang)*sin(a)",
+        "yy": ".4472136*deep+.8944272*wide*cos(ang)",
+        "zz": "l*sin(a)+wide*sin(ang)*cos(a)"
+      },
+      "name": "防御波离子尾迹",
+      "step": 3,
+      "value": {
+        "alpha": "sin(pi*life)*(.38+.58*s)*(.45+.55*abs(sin(12*t+r*tau)))",
+        "mix": "h",
+        "size": ".018+.032*k",
+        "x": "xx*cos(w)-yy*sin(w)",
+        "y": "2.6+xx*sin(w)+yy*cos(w)",
+        "z": "zz"
+      }
+    },
+    {
+      "colors": [
+        "#DBFFFF",
+        "#FFCC59"
+      ],
+      "count": 64,
+      "id": "impactShards",
+      "kind": "quad",
+      "let": {
+        "a": "-pi*.5+.39*(t-3.35)",
+        "ang": "tau*r",
+        "dist": "2.23+life*(.2+.72*h)",
+        "dt": "t-3.35-.085*h",
+        "dx": "-.4472136*cos(ang)*cos(a)-sin(ang)*sin(a)",
+        "dy": ".8944272*cos(ang)",
+        "dz": "-.4472136*cos(ang)*sin(a)+sin(ang)*cos(a)",
+        "l": ".8944272*dist-.4472136*rad*cos(ang)",
+        "len": "(.065+.14*k)*(1-.58*life)",
+        "life": "sat(dt/(.48+.48*k))",
+        "lx": "len*(dx*cos(w)-dy*sin(w))",
+        "ly": "len*(dx*sin(w)+dy*cos(w))",
+        "lz": "len*dz",
+        "rad": ".11+life*(.63+1.18*s)",
+        "w": ".32+.16*sin(.95*t)",
+        "wid": "(.011+.023*h)*(1-.65*life)",
+        "wx": "wid*cos(ang+w)",
+        "wy": "-wid*sin(ang+w)",
+        "xx": "l*cos(a)-rad*sin(ang)*sin(a)",
+        "yy": ".4472136*dist+.8944272*rad*cos(ang)",
+        "zz": "l*sin(a)+rad*sin(ang)*cos(a)"
+      },
+      "name": "卸力飞散晶光碎屑",
+      "points": [
+        [
+          "lx",
+          "ly",
+          "lz"
+        ],
+        [
+          "wx",
+          "wy",
+          0
+        ],
+        [
+          "-lx*.7",
+          "-ly*.7",
+          "-lz*.7"
+        ],
+        [
+          "-wx",
+          "-wy",
+          0
+        ]
+      ],
+      "step": 3,
+      "value": {
+        "alpha": "smooth(0,.045,dt)*(1-smooth(.12,1,life))",
+        "mix": "lt(k,.32)",
+        "x": "xx*cos(w)-yy*sin(w)",
+        "y": "2.6+xx*sin(w)+yy*cos(w)-.62*life*life",
+        "z": "zz"
+      }
+    },
+    {
+      "colors": [
+        "#087CDE",
+        "#48EAFF"
+      ],
+      "count": 72,
+      "ground": true,
+      "id": "groundReflection",
+      "kind": "halo",
+      "let": {
+        "a": "tau*q+.22*t",
+        "life": "smooth(.15,1.2,t)*(1-smooth(5.95,7.15,t))",
+        "pulse": "exp(-abs(t-4.27)*5)",
+        "rad": ".76+.42*r+.07*sin(3*t+a*5)"
+      },
+      "name": "盾底冷光映照",
+      "step": 4,
+      "value": {
+        "alpha": "life*(.047+.035*k+.065*pulse)",
+        "mix": "h",
+        "size": ".46+.42*s",
+        "x": "rad*cos(a)",
+        "y": ".055+.025*h",
+        "z": "rad*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#7BEFFF",
+        "#FFD17D"
+      ],
+      "count": 180,
+      "id": "dissolveBits",
+      "kind": "point",
+      "let": {
+        "a": "tau*r+.39*(t-3.35)+life*(.3+.6*h)",
+        "b": "sqrt(1-c*c)",
+        "begin": "5.91+.66*s",
+        "c": "2*k-1",
+        "life": "sat((t-begin)/(7.4-begin))",
+        "rad": "2.31+life*(.25+.74*h)"
+      },
+      "name": "解锁漂离的晶格光点",
+      "step": 4,
+      "value": {
+        "alpha": "sin(pi*life)*(.52+.46*r)",
+        "mix": "lt(s,.3)",
+        "size": "(.024+.035*h)*(1-.55*life)",
+        "x": "rad*b*cos(a)",
+        "y": "max(.06,2.6+rad*c+life*(.3+.8*s))",
+        "z": "rad*b*sin(a)"
+      }
+    }
+  ],
+  "prompt": "C60的五边形与六边形错位护盾特效",
+  "seed": 192649391,
+  "selected": "auto",
+  "target": "java-26.4-fabric",
+  "title": "C60的五边形与六边形错位护盾特"
+}
