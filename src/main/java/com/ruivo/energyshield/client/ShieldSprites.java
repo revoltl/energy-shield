@@ -46,16 +46,43 @@ final class ShieldSprites implements SpriteSource {
                     for (int x = 0; x < image.getWidth(); x++) {
                         int abgr = image.getPixelRGBA(x, y);
                         if ((abgr >>> 24) == 0) continue;
-                        int luma = (54*(abgr & 255) + 183*((abgr >> 8) & 255) + 19*((abgr >> 16) & 255)) >> 8;
-                        int rgb = luma < 92 ? mix(palette.shadow, palette.base, luma / 92f)
-                                : luma < 175 ? mix(palette.base, palette.accent, (luma-92)/83f)
-                                : mix(palette.accent, palette.highlight, (luma-175)/80f);
+                        int rgb = gradient(palette, abgr);
                         image.setPixelRGBA(x, y, (abgr & 0xff000000) | (Integer.reverseBytes(rgb) >>> 8));
                     }
                 }
                 return sprite;
             });
         }
+    }
+
+    // Preserve the base animation's warm/cool regions independently from pixel brightness.
+    private static int gradient(ShieldSpecialization palette, int abgr) {
+        int r = abgr & 255, g = (abgr >>> 8) & 255, b = (abgr >>> 16) & 255;
+        int warm = switch (palette) {
+            case IMPACT -> 0xFF7309;
+            case TIDE -> 0x00F578;
+            case FLAME -> 0xFF1C25;
+            case STORM -> 0xF152FF;
+            case LIGHTNING -> 0x2250FF;
+            case FROST -> 0xF5FFFF;
+            default -> palette.accent;
+        };
+        int cool = switch (palette) {
+            case IMPACT -> 0xFFF546;
+            case TIDE -> 0x008CFF;
+            case FLAME -> 0xFFB20D;
+            case STORM -> 0x6231FF;
+            case LIGHTNING -> 0x00EEFF;
+            case FROST -> 0x42B6FF;
+            default -> palette.base;
+        };
+        float side = Math.clamp(.5f + (r-b)/210f, 0f, 1f);
+        int hue = mix(cool, warm, side*side*(3-2*side));
+        int peak = Math.max(r, Math.max(g,b));
+        float brightness = Math.clamp((peak-30)/195f, 0f, 1f);
+        int shaded = mix(0x080B22, hue, brightness);
+        float gleam = Math.clamp((Math.min(r,Math.min(g,b))-85)/165f, 0f, 1f);
+        return mix(shaded, 0xFFFFFF, gleam);
     }
 
     private static int mix(int a, int b, float t) {

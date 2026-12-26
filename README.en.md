@@ -76,19 +76,19 @@ After the shield absorbs a melee hit, Thorns deals `absorbed damage × Thorns le
 | **Flame** | **Lightning** | **Frost** |
 | ![Flame](docs/specializations/flame.png) | ![Lightning](docs/specializations/lightning.png) | ![Frost](docs/specializations/frost.png) |
 
-Equip a charged shield in Curios. Moves cost no additional energy. Breaking the shield, removing it or gliding stops propulsion. Movement uses your bound keys and supports diagonals.
+Equip a charged shield in Curios. Moves cost no additional energy. Breaking or removing the shield stops propulsion. While gliding, double-tap to boost with Punch or, in exposed rain, Riptide. The impulse preserves momentum and leaves steering to the elytra. Movement uses your bound keys and supports diagonals.
 
 | Enchantment | Controls | Scaling at level L |
 | --- | --- | --- |
 | Punch | Double-tap a direction within seven ticks, even in midair. The first hit refunds half the one-second cooldown. | Aim for 2 + 2L blocks and deal 1 + 3L damage. |
 | Riptide | Swim to propel yourself along your view direction. Double-tap in exposed rain to launch every 0.6 seconds. | About 6 + 6L blocks/s in water and 4 + 4L blocks per rain launch at normal levels. |
-| Wind Burst | Release and press jump again in midair, once per landing. Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
+| Wind Burst | Release and press jump in midair for one extra jump per level. Land to refill. Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
 
 The Energy Shield creative tab and JEI list a plain shield and six variants at vanilla maximum levels. They share one item ID. Their names, icons and fields follow their enchantments. A grindstone restores the plain appearance once the specialization is removed. Custom names take precedence.
 
 Specializations are mutually exclusive on shields. For command-made combinations, the first matching entry wins in this order — Punch, Riptide, Fire Aspect, Wind Burst, Channeling, Frost Walker. Other enchantments stay on the stack. Ordinary protection rules are unchanged.
 
-Air jumps and stomps reset the current fall distance. Stomps do not restore the air jump. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
+Air jumps and stomps reset the current fall distance. Stomps do not refill jumps. Air jumps and stomps are disabled while gliding. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
 
 Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker add a flame crown, electrical arcs and ice crystals respectively. These three forms currently have visual effects only.
 
@@ -178,7 +178,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.2.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.3.jar`.
 
 ## License and Author
 
