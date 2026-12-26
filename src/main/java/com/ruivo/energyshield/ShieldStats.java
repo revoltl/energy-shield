@@ -33,7 +33,7 @@ public final class ShieldStats {
                 || enchantment.is(Enchantments.FIRE_PROTECTION) || enchantment.is(Enchantments.BLAST_PROTECTION)
                 || enchantment.is(Enchantments.PROJECTILE_PROTECTION) || enchantment.is(Enchantments.FEATHER_FALLING)
                 || enchantment.is(Enchantments.EFFICIENCY) || enchantment.is(Enchantments.THORNS)
-                || enchantment.is(Enchantments.BINDING_CURSE);
+                || enchantment.is(Enchantments.INFINITY) || enchantment.is(Enchantments.BINDING_CURSE);
     }
 
     /** 有效护盾上限：护盾上限 ^ (1 + 耐久等级 × 指数增量)。 */

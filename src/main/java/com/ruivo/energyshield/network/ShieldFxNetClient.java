@@ -11,6 +11,11 @@ final class ShieldFxNetClient {
         ShieldFxClient.handle(msg);
     }
 
+    static void activate(net.minecraft.world.item.ItemStack stack) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null) mc.gameRenderer.displayItemActivation(stack);
+    }
+
     static void applyRules(ShieldFxNet.Rules rules) {
         SyncedRules.apply(rules.capacity(), rules.unbreakingExponent());
     }

@@ -2,6 +2,8 @@ package com.ruivo.energyshield.network;
 
 import com.ruivo.energyshield.EnergyShieldMod;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -40,9 +42,29 @@ public final class ShieldFxNet {
         @Override public Type<Dash> type() { return TYPE; }
     }
 
-    public static final byte SURGE = 9, DASH = 10, STOMP = 11;
+    public static final byte SURGE = 9, DASH = 10, STOMP = 11, JUMP_VELOCITY = 12, COLLISION = 13, SAVE = 14;
+
+    // Send the exact equipped stack only to its owner, never to observers.
+    public record Activation(ItemStack stack) implements CustomPacketPayload {
+        static final Type<Activation> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EnergyShieldMod.MOD_ID, "activation"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Activation> CODEC =
+                ItemStack.STREAM_CODEC.map(Activation::new, Activation::stack);
+        @Override public Type<Activation> type() { return TYPE; }
+    }
+
+    public static void activate(ServerPlayer player, ItemStack stack) {
+        PacketDistributor.sendToPlayer(player, new Activation(stack.copy()));
+        send(player, SAVE, Vec3.ZERO, 1);
+    }
+
+    public static void jumpVelocity(ServerPlayer player, double y) {
+        PacketDistributor.sendToPlayer(player, new Msg(player.getId(), JUMP_VELOCITY, 0, (float)y, 0, 0));
+    }
 
     private static void onRegister(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(Activation.TYPE, Activation.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (FMLEnvironment.dist.isClient()) ShieldFxNetClient.activate(msg.stack());
+        }));
         event.registrar("1").playToServer(Dash.TYPE, Dash.CODEC, (msg, ctx) ->
                 ctx.enqueueWork(() -> com.ruivo.energyshield.SpecialMoves.request((ServerPlayer) ctx.player(), msg.keys())));
         event.registrar("1").optional().playToClient(type, CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {

@@ -30,7 +30,6 @@ public final class EnergyShieldMod {
         tabs.register("shields", () -> net.minecraft.world.item.CreativeModeTab.builder()
                 .title(net.minecraft.network.chat.Component.translatable("item.energy_shield.energy_shield"))
                 .icon(() -> SHIELD.get().getDefaultInstance())
-                .withTabsBefore(CreativeModeTabs.COMBAT)
                 .displayItems((parameters, output) -> {
                     output.accept(SHIELD.get());
                     for (var type : ShieldSpecialization.values()) {
@@ -47,7 +46,8 @@ public final class EnergyShieldMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::impact);
         NeoForge.EVENT_BUS.addListener(ShieldEvents::login);
-        NeoForge.EVENT_BUS.addListener(ShieldEvents::death);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ShieldEvents::lethal);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldEvents::death);
         NeoForge.EVENT_BUS.addListener(ShieldEvents::logout);
         NeoForge.EVENT_BUS.addListener(ShieldEvents::serverStopped);
         if (FMLEnvironment.dist.isClient()) ShieldClient.init(modBus, container);

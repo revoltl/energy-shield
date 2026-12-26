@@ -9,6 +9,9 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue SHIELD_SCALE = B.comment("护盾球半径的倍率，1.0 为 1 格。")
             .translation("energy_shield.configuration.shieldScale")
             .defineInRange("shieldScale", 1.5, 0.4, 4.0);
+    public static final ModConfigSpec.BooleanValue HIDE_FIRST_PERSON = B.comment("第一人称时不显示自己的护盾和护盾特效，保留数值提示和音效。")
+            .translation("energy_shield.configuration.hideFirstPerson")
+            .define("hideFirstPerson", false);
     public static final ModConfigSpec.DoubleValue FIRST_PERSON_OPACITY = B.comment("第一人称时护盾晶格的可见度（%）。觉得挡视野可以调低。")
             .translation("energy_shield.configuration.firstPersonOpacity")
             .defineInRange("firstPersonOpacity", 100.0, 0.0, 100.0);

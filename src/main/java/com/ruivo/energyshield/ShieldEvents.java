@@ -4,6 +4,10 @@ import com.ruivo.energyshield.network.ShieldFxNet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,10 +71,13 @@ public final class ShieldEvents {
     // ------------------------------------------------------------------ 伤害与弹射物
 
     static void incoming(LivingIncomingDamageEvent event) {
-        // 虚空伤害（out_of_world）可以被护盾吸收；/kill 的 generic_kill 仍然直接生效。
-        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()
-                || event.getSource().is(DamageTypes.GENERIC_KILL)
-                || player.getAbilities().invulnerable || !(event.getAmount() > 0)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()
+                || player.isSpectator() || !(event.getAmount() > 0)) return;
+        if (event.getSource().is(DamageTypes.GENERIC_KILL)) {
+            if (save(player, equipped(player), player.getHealth())) event.setCanceled(true);
+            return;
+        }
+        if (player.getAbilities().invulnerable) return;
         long now = player.level().getGameTime();
         Long until = INVULNERABLE_UNTIL.get(player.getUUID());
         if (until != null && now < until && !event.getSource().is(DamageTypeTags.BYPASSES_COOLDOWN)) {
@@ -103,7 +110,43 @@ public final class ShieldEvents {
             thornsDamage = absorbed * thornsRatio;
         }
         byte hitKind = signedCost < 0 ? ShieldFxNet.HEAL : ShieldFxNet.HIT;
-        spend(player, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage);
+        // Keep the pre-hit balance until armor and resistance have reduced the overflowing hit.
+        if (!event.isCanceled() && available > player.getHealth() && ShieldStats.level(stack, Enchantments.INFINITY) > 0) {
+            PENDING.put(event.getContainer(), new Payment(stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage));
+        } else spend(player, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage);
+    }
+
+    private record Payment(ItemStack stack, double cost, Vec3 dir, double absorbed, byte kind,
+                           LivingEntity target, double reflected) {}
+    private static final Map<DamageContainer, Payment> PENDING = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Float> BEFORE_DEATH = new WeakHashMap<>();
+
+    // Some integrations call setHealth(0) then die() without creating a damage container.
+    public static void healthChange(ServerPlayer player, float next) {
+        if (next > 0) BEFORE_DEATH.remove(player);
+        else if (player.getHealth() > 0) BEFORE_DEATH.put(player, player.getHealth());
+    }
+
+    static void lethal(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Payment payment = PENDING.remove(event.getContainer());
+        float hp = player.getHealth();
+        if (event.getNewDamage() >= hp + player.getAbsorptionAmount()
+                && save(player, equipped(player), hp)) {
+            event.setNewDamage(0);
+            return;
+        }
+        if (payment != null) spend(player, payment.stack, payment.cost, payment.dir, payment.absorbed,
+                payment.kind, payment.target, payment.reflected);
+    }
+
+    private static boolean save(ServerPlayer player, ItemStack stack, float hp) {
+        if (player.isSpectator() || !(hp > 0) || stack.isEmpty() || ShieldStats.level(stack, Enchantments.INFINITY) == 0
+                || !(ShieldStats.charge(stack) > hp)) return false;
+        if (player.getHealth() <= 0) player.setHealth(hp);
+        spend(player, stack, hp, DEFAULT_IMPACT_DIRECTION, hp, ShieldFxNet.HIT, null, 0);
+        ShieldFxNet.activate(player, stack);
+        return true;
     }
 
     static void impact(ProjectileImpactEvent event) {
@@ -266,6 +309,12 @@ public final class ShieldEvents {
 
     static void death(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            Float previous = BEFORE_DEATH.remove(player);
+            float hp = player.getHealth() > 0 ? player.getHealth() : previous == null ? 0 : previous;
+            if (save(player, equipped(player), hp)) {
+                event.setCanceled(true);
+                return;
+            }
             REGEN_START.remove(player.getUUID());
             INVULNERABLE_UNTIL.remove(player.getUUID());
             clearFx(player, ShieldFxNet.FADE, new Vec3(0, 0.35, 1).normalize());
@@ -299,6 +348,8 @@ public final class ShieldEvents {
     }
 
     static void serverStopped(ServerStoppedEvent event) {
+        PENDING.clear();
+        BEFORE_DEATH.clear();
         SpecialMoves.clear();
         LOOPS.clear();
         REGEN_START.clear();

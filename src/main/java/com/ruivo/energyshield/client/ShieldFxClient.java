@@ -58,12 +58,42 @@ public final class ShieldFxClient {
     private ShieldFxClient() {}
 
     /** 服务端消息已切到客户端主线程，可以直接修改记录。 */
+    static boolean hidden(Minecraft mc, int entityId) {
+        return ClientConfig.HIDE_FIRST_PERSON.get() && mc.options.getCameraType().isFirstPerson()
+                && mc.player != null && entityId == mc.player.getId();
+    }
+
     public static void handle(ShieldFxNet.Msg msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         double now = mc.level.getGameTime();
         int id = msg.entityId();
         switch (msg.kind()) {
+            case ShieldFxNet.SAVE -> {
+                Entity wearer = mc.level.getEntity(id);
+                if (wearer == null) return;
+                mc.particleEngine.createTrackingEmitter(wearer, net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, 30);
+                mc.level.playLocalSound(wearer.getX(), wearer.getY(), wearer.getZ(),
+                        net.minecraft.sounds.SoundEvents.TOTEM_USE, wearer.getSoundSource(),
+                        ClientConfig.SOUND_VOLUME.get().floatValue(), 1, false);
+            }
+            case ShieldFxNet.COLLISION -> {
+                Entity wearer = mc.level.getEntity(id);
+                if (wearer == null || !ClientConfig.SHOW_EFFECTS.get() || hidden(mc, id)) return;
+                var center = wearer.position().add(msg.x(), msg.y(), msg.z());
+                var random = mc.level.random;
+                for (int i = 0; i < 16; i++) {
+                    mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.CRIT, center.x, center.y, center.z,
+                            random.nextGaussian()*.22, random.nextGaussian()*.22, random.nextGaussian()*.22);
+                }
+            }
+            case ShieldFxNet.JUMP_VELOCITY -> {
+                if (mc.player != null && mc.player.getId() == id) {
+                    var velocity = mc.player.getDeltaMovement();
+                    mc.player.setDeltaMovement(velocity.x, msg.y(), velocity.z);
+                    mc.player.resetFallDistance();
+                }
+            }
             case ShieldFxNet.SURGE, ShieldFxNet.DASH, ShieldFxNet.STOMP -> {
                 if (msg.power() <= 0) {
                     Instance current = INSTANCES.get(id);

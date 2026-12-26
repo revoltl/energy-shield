@@ -75,6 +75,8 @@
   "energy_shield.configuration.thornsEnergyCostEnabled.tooltip": "开启后每次反弹会按反弹量额外消耗护盾。",
   "energy_shield.configuration.shieldScale": "护盾缩放大小",
   "energy_shield.configuration.shieldScale.tooltip": "护盾球半径的倍率，1.0 为 1 格。只影响本机画面。",
+  "energy_shield.configuration.hideFirstPerson": "第一人称时不显示护盾",
+  "energy_shield.configuration.hideFirstPerson.tooltip": "隐藏自己的护盾和特效，保留其他玩家的护盾、数值提示和音效。",
   "energy_shield.configuration.firstPersonOpacity": "第一人称晶格可见度（%）",
   "energy_shield.configuration.firstPersonOpacity.tooltip": "第一人称时护盾晶格的不透明度，觉得挡视野可以调低。",
   "energy_shield.configuration.showEffects": "显示护盾特效",

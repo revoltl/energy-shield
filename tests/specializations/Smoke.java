@@ -2,7 +2,7 @@ package com.ruivo.energyshield;
 
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import top.theillusivec4.curios.api.CuriosApi;
 
 final class Smoke {
@@ -14,7 +14,15 @@ final class Smoke {
         var server = event.getServer();
         try {
             var w = server.overworld();
-            var p = FakePlayerFactory.getMinecraft(w);
+            // The standard FakePlayer ignores every damage source and has an empty die().
+            var p = new FakePlayer(w, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"ShieldTest")) {
+                @Override public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+                    return false;
+                }
+                @Override public void die(net.minecraft.world.damagesource.DamageSource source) {
+                    net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this,source);
+                }
+            };
             p.setPos(0, 200, 0);
             var stack = EnergyShieldMod.SHIELD.get().getDefaultInstance();
             for (var k : java.util.List.of(Enchantments.PUNCH,Enchantments.RIPTIDE,Enchantments.WIND_BURST,
@@ -177,6 +185,39 @@ final class Smoke {
             SpecialMoves.tick(tick);
             SpecialMoves.request(p,1);
             check(p.getDeltaMovement().length()==0,"broken shield");
+            stack = ShieldSpecialization.NORMAL.example(w.registryAccess());
+            var infinity = w.registryAccess().holderOrThrow(Enchantments.INFINITY);
+            check(stack.supportsEnchantment(infinity), "infinity allowed");
+            stack.enchant(infinity, 1);
+            check(!stack.hasFoil() && ShieldSpecialization.resolve(stack)==ShieldSpecialization.NORMAL, "plain enchanted shield no foil");
+            inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
+            p.setSwimming(false);
+            p.getAbilities().invulnerable=false;
+            p.setHealth(12);
+            stack = ShieldEvents.equipped(p);
+            p.kill();
+            check(p.isAlive() && p.getHealth()==12 && ShieldStats.charge(stack)==88, "kill saves 12 hp, costs 12: "+p.getHealth()+" / "+ShieldStats.charge(stack));
+            p.kill();
+            check(p.getHealth()==12 && ShieldStats.charge(stack)==76 && p.getActiveEffects().isEmpty(), "repeat kill, no buffs");
+            p.setHealth(0);
+            p.die(p.damageSources().generic());
+            check(p.getHealth()==12 && ShieldStats.charge(stack)==64,"direct death");
+            p.invulnerableTime=0;
+            // This fake player is still spawn-protected. Void damage bypasses that protection.
+            p.hurt(p.damageSources().fellOutOfWorld(),1000);
+            check(p.getHealth()==12 && ShieldStats.charge(stack)==52,"lethal overflow costs once: "+p.getHealth()+" / "+ShieldStats.charge(stack));
+            p.invulnerableTime=0;
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
+            p.hurt(p.damageSources().fellOutOfWorld(),4);
+            check(p.getHealth()==12 && ShieldStats.charge(stack)==48,"ordinary shield absorption");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,stack, tag -> tag.putDouble(ShieldData.ENERGY,12));
+            var kill = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p,
+                    new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().genericKill(), Float.MAX_VALUE));
+            ShieldEvents.incoming(kill);
+            check(!kill.isCanceled() && ShieldStats.charge(stack)==12, "strict threshold");
+            p.invulnerableTime=0;
+            p.kill();
+            check(!p.isAlive(), "equal charge cannot stop kill");
             System.out.println("SMOKE COMPLETE");
         } catch(Throwable ex) { ex.printStackTrace(); }
         finally { server.halt(false); }

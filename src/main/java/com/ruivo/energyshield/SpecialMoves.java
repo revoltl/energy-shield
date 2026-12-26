@@ -2,7 +2,6 @@ package com.ruivo.energyshield;
 
 import com.ruivo.energyshield.network.ShieldFxNet;
 import java.util.*;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -112,8 +111,10 @@ public final class SpecialMoves {
         m.last = p.position();
         p.resetFallDistance();
         var v = p.getDeltaMovement();
-        p.setDeltaMovement(v.x, Math.max(v.y, scaledSpeed(.45 + .06 * level)), v.z);
-        p.hurtMarked = true;
+        double y = Math.max(v.y, scaledSpeed(.45 + .06 * level));
+        p.setDeltaMovement(v.x, y, v.z);
+        // Player motion is simulated locally. A full velocity packet would erase sprint momentum.
+        ShieldFxNet.jumpVelocity(p, y);
         ShieldFxNet.send(p, ShieldFxNet.STOMP, Vec3.ZERO, 1.5f);
         p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_THROW, SoundSource.PLAYERS, .7f, 1.3f);
     }
@@ -248,7 +249,7 @@ public final class SpecialMoves {
             if (impact) {
                 e.knockback(.3 * (1 + dash), -direction.x, -direction.z);
                 if (!refunded) { ready -= 10; refunded = true; }
-                p.serverLevel().sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(.5), e.getZ(), 16, .3,.3,.3,.22);
+                ShieldFxNet.send(p, ShieldFxNet.COLLISION, e.getBoundingBox().getCenter().subtract(p.position()), 1);
                 ShieldFxNet.send(p, ShieldFxNet.HIT, direction, 1);
             }
         }
@@ -278,8 +279,9 @@ public final class SpecialMoves {
         if (!p.isShiftKeyDown()) {
             double height = (level+1)*(level+2)*.5 + 2;
             Vec3 v = p.getDeltaMovement();
-            p.setDeltaMovement(v.x, scaledSpeed(Math.sqrt(.16*height) + .014*height - .04), v.z);
-            p.hurtMarked = true;
+            double y = scaledSpeed(Math.sqrt(.16*height) + .014*height - .04);
+            p.setDeltaMovement(v.x, y, v.z);
+            ShieldFxNet.jumpVelocity(p, y);
         }
         ShieldFxNet.send(p, ShieldFxNet.STOMP, center.subtract(p.position()), (float)radius);
         p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1, 1);

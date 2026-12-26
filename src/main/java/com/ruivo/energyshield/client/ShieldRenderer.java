@@ -116,6 +116,7 @@ final class ShieldRenderer {
         FRAGS.clear();
         SOLID_QUADS.clear();
         for (ShieldFxClient.Instance inst : ShieldFxClient.INSTANCES.values()) {
+            if (ShieldFxClient.hidden(mc, inst.entityId)) continue;
             try {
                 drawInstance(inst, mc, partial, now);
             } catch (RuntimeException ex) {
@@ -199,6 +200,9 @@ final class ShieldRenderer {
 
     private static final class Ctx {
         double px, py, pz;   // 球心世界坐标
+        double worldX(double x, double y, double z) { return px + x*exX + y*upX + z*ezX; }
+        double worldY(double x, double y, double z) { return py + x*exY + y*upY + z*ezY; }
+        double worldZ(double x, double y, double z) { return pz + x*exZ + y*upZ + z*ezZ; }
         double radius;
         double t;            // 当前常驻或恢复状态已经持续的秒数
         double fade;
@@ -266,26 +270,27 @@ final class ShieldRenderer {
         float red = fire ? 1 : ice ? .58f : .27f;
         float green = fire ? .28f : ice ? .95f : .48f;
         float blue = fire ? .025f : 1;
-        addRing(c,c.px,c.py-r*.65,c.pz,r*(.93+.08*Math.sin(t*4)),.022,red,green,blue,.5f*opacity,64);
+        addRing(c,c.px-c.upX*r*.65,c.py-c.upY*r*.65,c.pz-c.upZ*r*.65,r*(.93+.08*Math.sin(t*4)),.022,red,green,blue,.5f*opacity,64);
         for (int i=0; i<36; i++) {
             double seed = ShieldGeometry.hash(i,503);
             double age = fract(t*(fire ? .85 : .32) + seed*13);
             double y = (ice ? 1-2*age : 2*age-1);
             double radius = r*Math.sqrt(Math.max(0,1-y*y)) + .06 + seed*.17;
             double a = TAU*seed + t*(fire ? .38 : -.28) + .17*Math.sin(9*age+i);
-            double x = c.px+radius*Math.cos(a), z = c.pz+radius*Math.sin(a);
+            double lx = radius*Math.cos(a), lz = radius*Math.sin(a);
+            double x = c.worldX(lx,y*r,lz), wy = c.worldY(lx,y*r,lz), z = c.worldZ(lx,y*r,lz);
             float alpha = (float)(Math.sin(Math.PI*age)*opacity);
-            addSprite(x,c.py+y*r,z,.035f,.055f,red,green,blue,alpha,true);
+            addSprite(x,wy,z,.035f,.055f,red,green,blue,alpha,true);
             if (ice && i%3==0) {
                 // Six-point crystal glints fall on the cold current.
-                for (int k=0; k<3; k++) addShardQuad(x,c.py+y*r,z,.011f,.078f,
+                for (int k=0; k<3; k++) addShardQuad(x,wy,z,.011f,.078f,
                         (float)(t*.45+k*Math.PI/3),.76f,1,1,.93f*alpha);
             }
             if (fire && i<24) {
                 double angle = TAU*i/24+t*.32;
                 double h = r*(.19+.25*seed+.08*Math.sin(t*9+i)) + pulse*.48;
-                double baseY = c.py + r*(.28+.12*Math.sin(i*4+t*3));
-                double bx = c.px + r*.93*Math.cos(angle), bz = c.pz+r*.93*Math.sin(angle);
+                double baseY = r*(.28+.12*Math.sin(i*4+t*3));
+                double bx = r*.93*Math.cos(angle), bz = r*.93*Math.sin(angle);
                 double dx = .095*Math.sin(angle), dz = -.095*Math.cos(angle);
                 double flicker = t*8+i*3;
                 for (int k=0; k<7; k++) {
@@ -295,13 +300,13 @@ final class ShieldRenderer {
                     double w0 = (1-u)*(.66+.23*Math.sin(7*u)), w1 = (1-v)*(.66+.23*Math.sin(7*v));
                     float glow = opacity*(1-u)*.86f;
                     for (int side=-1; side<=1; side+=2) {
-                        flameVertex(bx,baseY,bz,dx,dz,h,u,a0,glow);
-                        flameVertex(bx,baseY,bz,dx,dz,h,u,a0+w0*side,0);
-                        flameVertex(bx,baseY,bz,dx,dz,h,v,a1+w1*side,0);
-                        flameVertex(bx,baseY,bz,dx,dz,h,v,a1,opacity*(1-v)*.86f);
+                        flameVertex(c,bx,baseY,bz,dx,dz,h,u,a0,glow);
+                        flameVertex(c,bx,baseY,bz,dx,dz,h,u,a0+w0*side,0);
+                        flameVertex(c,bx,baseY,bz,dx,dz,h,v,a1+w1*side,0);
+                        flameVertex(c,bx,baseY,bz,dx,dz,h,v,a1,opacity*(1-v)*.86f);
                     }
                 }
-                addSprite(bx,baseY+.08,bz,.14f,.22f,1,.26f,.02f,.27f*opacity,false);
+                addSprite(c.worldX(bx,baseY+.08,bz),c.worldY(bx,baseY+.08,bz),c.worldZ(bx,baseY+.08,bz),.14f,.22f,1,.26f,.02f,.27f*opacity,false);
             }
         }
         if (fire || ice) return;
@@ -316,16 +321,16 @@ final class ShieldRenderer {
                 double wobble = ShieldGeometry.hash(k+i*17, (int)(t*15))-.5;
                 double y = .54*Math.sin(start+k*.16) + wobble*.24;
                 double radius = (r+.035)*Math.sqrt(1-y*y);
-                double x = c.px+radius*Math.cos(angle), z = c.pz+radius*Math.sin(angle);
-                double wy = c.py+y*r;
+                double lx = radius*Math.cos(angle), lz = radius*Math.sin(angle);
+                double x = c.worldX(lx,y*r,lz), wy = c.worldY(lx,y*r,lz), z = c.worldZ(lx,y*r,lz);
                 if (k>0) {
                     for (int j=0; j<2; j++) {
                         double w = j==0 ? .046 : .013;
                         float a = alpha*(j==0 ? .35f : 1), cr = j==0 ? .13f : .83f, cg = j==0 ? .32f : 1;
-                        QUADS.add7((float)(x0-CAM_X),(float)(y0-w-CAM_Y),(float)(z0-CAM_Z),cr,cg,1,a);
-                        QUADS.add7((float)(x0-CAM_X),(float)(y0+w-CAM_Y),(float)(z0-CAM_Z),cr,cg,1,a);
-                        QUADS.add7((float)(x-CAM_X),(float)(wy+w-CAM_Y),(float)(z-CAM_Z),cr,cg,1,a);
-                        QUADS.add7((float)(x-CAM_X),(float)(wy-w-CAM_Y),(float)(z-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x0-w*c.upX-CAM_X),(float)(y0-w*c.upY-CAM_Y),(float)(z0-w*c.upZ-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x0+w*c.upX-CAM_X),(float)(y0+w*c.upY-CAM_Y),(float)(z0+w*c.upZ-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x+w*c.upX-CAM_X),(float)(wy+w*c.upY-CAM_Y),(float)(z+w*c.upZ-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x-w*c.upX-CAM_X),(float)(wy-w*c.upY-CAM_Y),(float)(z-w*c.upZ-CAM_Z),cr,cg,1,a);
                     }
                 }
                 if (k%4==0) addSprite(x,wy,z,.12f,.12f,.23f,.55f,1,alpha,false);
@@ -334,9 +339,12 @@ final class ShieldRenderer {
         }
     }
 
-    private static void flameVertex(double x, double y, double z, double dx, double dz,
+    private static void flameVertex(Ctx c, double x, double y, double z, double dx, double dz,
                                     double h, float u, double bend, float alpha) {
-        QUADS.add7((float)(x-dx*bend-CAM_X), (float)(y+h*u-CAM_Y), (float)(z-dz*bend-CAM_Z),
+        x -= dx*bend;
+        y += h*u;
+        z -= dz*bend;
+        QUADS.add7((float)(c.worldX(x,y,z)-CAM_X), (float)(c.worldY(x,y,z)-CAM_Y), (float)(c.worldZ(x,y,z)-CAM_Z),
                 1, .86f-.74f*u, .22f*(1-u), alpha);
     }
 

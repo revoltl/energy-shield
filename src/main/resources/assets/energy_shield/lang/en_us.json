@@ -75,6 +75,8 @@
   "energy_shield.configuration.thornsEnergyCostEnabled.tooltip": "When on, each reflection also consumes shield energy equal to the reflected amount.",
   "energy_shield.configuration.shieldScale": "Shield scale",
   "energy_shield.configuration.shieldScale.tooltip": "Radius multiplier of the shield sphere, 1.0 is one block. Local to this client.",
+  "energy_shield.configuration.hideFirstPerson": "Hide shield in first person",
+  "energy_shield.configuration.hideFirstPerson.tooltip": "Hide your own shield and its effects. Other players’ shields, the HUD and sounds remain visible or audible.",
   "energy_shield.configuration.firstPersonOpacity": "First-person lattice opacity (%)",
   "energy_shield.configuration.firstPersonOpacity.tooltip": "Opacity of the lattice in first person; lower it if it blocks your view.",
   "energy_shield.configuration.showEffects": "Show shield effects",

@@ -43,8 +43,7 @@ public final class ShieldItem extends Item implements ICurioItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        // Keep the animated sweep visible. Explicit component overrides still win in ItemStack.
-        return ShieldSpecialization.resolve(stack) == ShieldSpecialization.NORMAL && super.isFoil(stack);
+        return false;
     }
 
     @Override
