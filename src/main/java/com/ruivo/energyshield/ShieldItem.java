@@ -11,6 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
@@ -88,5 +89,14 @@ public final class ShieldItem extends Item implements ICurioItem {
         lines.add(Component.translatable("tooltip.energy_shield.defend").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.energy_shield.recover").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.energy_shield.enchant").withStyle(ChatFormatting.GRAY));
+        int punch = ShieldStats.level(stack, Enchantments.PUNCH);
+        int tide = ShieldStats.level(stack, Enchantments.RIPTIDE);
+        int storm = ShieldStats.level(stack, Enchantments.WIND_BURST);
+        if (punch > 0) lines.add(Component.translatable("tooltip.energy_shield.punch",
+                2 + 2*punch, 1 + 3*punch).withStyle(ChatFormatting.GOLD));
+        if (tide > 0) lines.add(Component.translatable("tooltip.energy_shield.tide",
+                4 + 4*tide).withStyle(ChatFormatting.AQUA));
+        if (storm > 0) lines.add(Component.translatable("tooltip.energy_shield.storm",
+                2 + storm).withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 }

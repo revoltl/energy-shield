@@ -26,6 +26,8 @@ public final class EnergyShieldMod {
     public EnergyShieldMod(IEventBus modBus, ModContainer container) {
         ShieldFxNet.register(modBus);
         ITEMS.register(modBus);
+        NeoForge.EVENT_BUS.addListener(SpecialMoves::tick);
+        NeoForge.EVENT_BUS.addListener(SpecialMoves::knockback);
         container.registerConfig(ModConfig.Type.COMMON, ShieldConfig.SPEC, ShieldConfig.FILE_NAME);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modBus.addListener(EnergyShieldMod::creative);

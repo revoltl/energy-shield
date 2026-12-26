@@ -1,0 +1,71 @@
+package com.ruivo.energyshield.client;
+
+import com.ruivo.energyshield.network.ShieldFxNet;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.enchantment.Enchantments;
+import com.ruivo.energyshield.ShieldStats;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+final class MoveInput {
+    private static int held;
+    private static final int[] taps = new int[4];
+
+    static void reset() {
+        held = 0;
+        java.util.Arrays.fill(taps, 0);
+    }
+
+    static int style(net.minecraft.world.entity.player.Player p) {
+        return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
+                .flatMap(inv -> inv.findFirstCurio(s -> s.is(com.ruivo.energyshield.EnergyShieldMod.SHIELD.get())))
+                .map(slot -> {
+                    var stack = slot.stack();
+                    int bits = 0;
+                    if (ShieldStats.level(stack, Enchantments.PUNCH) > 0) bits |= 1;
+                    if (ShieldStats.level(stack, Enchantments.RIPTIDE) > 0) bits |= 2;
+                    if (ShieldStats.level(stack, Enchantments.WIND_BURST) > 0) bits |= 4;
+                    return bits;
+                }).orElse(0);
+    }
+
+    static void rotate(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
+        var p = event.getEntity();
+        var inst = ShieldFxClient.INSTANCES.get(p.getId());
+        if (inst == null || inst.breaking || inst.move != ShieldFxNet.SURGE || p.isAutoSpinAttack()) return;
+        double t = p.level().getGameTime() + event.getPartialTick();
+        if (t >= inst.until) return;
+        var pose = event.getPoseStack();
+        var axis = inst.axis;
+        double h = p.getBbHeight() * .5;
+        pose.translate(0, h, 0);
+        pose.mulPose(new org.joml.Quaternionf().rotationAxis((float)(t * 1.05),
+                (float)axis.x, (float)axis.y, (float)axis.z));
+        if (!p.isSwimming()) {
+            pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 1, 0,
+                    (float)axis.x, (float)axis.y, (float)axis.z));
+        }
+        pose.translate(0, -h, 0);
+    }
+
+    static void tick() {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || !mc.isWindowActive() || !mc.player.isAlive()) {
+            reset();
+            return;
+        }
+        var o = mc.options;
+        int keys = (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
+                | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0);
+        boolean trigger = false;
+        for (int i = 0; i < 4; i++) {
+            if ((keys & ~held & (1 << i)) != 0) {
+                if (taps[i] > 0) {
+                    trigger = true;
+                    taps[i] = 0;
+                } else taps[i] = 7;
+            } else if (taps[i] > 0) taps[i]--;
+        }
+        held = keys;
+        if (trigger && (style(mc.player) & 3) != 0) PacketDistributor.sendToServer(new ShieldFxNet.Dash(keys));
+    }
+}

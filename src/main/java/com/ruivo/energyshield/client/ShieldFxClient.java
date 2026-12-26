@@ -25,6 +25,11 @@ public final class ShieldFxClient {
 
     static final class Instance {
         final int entityId;
+        int style;
+        byte move;
+        double until, burstAt = -1000, burstRadius;
+        net.minecraft.world.phys.Vec3 axis = net.minecraft.world.phys.Vec3.ZERO;
+        net.minecraft.world.phys.Vec3 origin = net.minecraft.world.phys.Vec3.ZERO;
         State state = State.NONE;
         double stateStart;
         boolean breaking;
@@ -59,6 +64,23 @@ public final class ShieldFxClient {
         double now = mc.level.getGameTime();
         int id = msg.entityId();
         switch (msg.kind()) {
+            case ShieldFxNet.SURGE, ShieldFxNet.DASH, ShieldFxNet.STOMP -> {
+                if (!INSTANCES.containsKey(id)) enterLoop(mc, id, State.IDLE, now);
+                Instance inst = INSTANCES.get(id);
+                var v = new net.minecraft.world.phys.Vec3(msg.x(), msg.y(), msg.z());
+                if (msg.kind() == ShieldFxNet.STOMP) {
+                    Entity e = mc.level.getEntity(id);
+                    if (e == null) return;
+                    inst.origin = e.position().add(v);
+                    inst.burstAt = now;
+                    inst.burstRadius = msg.power();
+                    inst.until = 0;
+                } else {
+                    inst.move = msg.kind();
+                    inst.axis = v;
+                    inst.until = now + msg.power();
+                }
+            }
             case ShieldFxNet.STATUS -> {
                 Instance tracked = INSTANCES.get(id);
                 if (tracked != null && msg.y() > 0f) {
@@ -170,6 +192,9 @@ public final class ShieldFxClient {
             Entity e = mc.level.getEntity(inst.entityId);
             if (e != null && !e.isRemoved()) {
                 inst.entity = e;
+                if (e instanceof net.minecraft.world.entity.player.Player p && (tick % 5 == 0 || inst.style == 0)) {
+                    inst.style = MoveInput.style(p);
+                }
                 inst.missingTicks = 0;
             } else {
                 inst.entity = null;

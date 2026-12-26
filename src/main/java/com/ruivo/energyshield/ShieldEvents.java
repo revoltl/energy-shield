@@ -50,7 +50,7 @@ public final class ShieldEvents {
 
     private ShieldEvents() {}
 
-    private static ItemStack equipped(ServerPlayer player) {
+    static ItemStack equipped(ServerPlayer player) {
         return CuriosApi.getCuriosInventory(player)
                 .flatMap(inv -> inv.findFirstCurio(s -> s.is(EnergyShieldMod.SHIELD.get())))
                 .map(SlotResult::stack).orElse(ItemStack.EMPTY);
@@ -273,6 +273,7 @@ public final class ShieldEvents {
     }
 
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        SpecialMoves.remove(event.getEntity().getUUID());
         LOOPS.remove(event.getEntity().getUUID());
         REGEN_START.remove(event.getEntity().getUUID());
         INVULNERABLE_UNTIL.remove(event.getEntity().getUUID());
@@ -298,6 +299,7 @@ public final class ShieldEvents {
     }
 
     static void serverStopped(ServerStoppedEvent event) {
+        SpecialMoves.clear();
         LOOPS.clear();
         REGEN_START.clear();
         INVULNERABLE_UNTIL.clear();
@@ -312,6 +314,7 @@ public final class ShieldEvents {
     }
 
     private static void clearFx(ServerPlayer player, byte kind, Vec3 dir) {
+        SpecialMoves.stop(player);
         Loop previous = LOOPS.remove(player.getUUID());
         if (previous != null) ShieldFxNet.send(player, kind, dir, 0);
     }

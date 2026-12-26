@@ -31,7 +31,18 @@ public final class ShieldFxNet {
         modBus.addListener(ShieldFxNet::onRegister);
     }
 
+    public record Dash(int keys) implements CustomPacketPayload {
+        static final Type<Dash> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EnergyShieldMod.MOD_ID, "dash"));
+        static final StreamCodec<FriendlyByteBuf, Dash> CODEC =
+                StreamCodec.of((buf, msg) -> buf.writeByte(msg.keys), buf -> new Dash(buf.readUnsignedByte()));
+        @Override public Type<Dash> type() { return TYPE; }
+    }
+
+    public static final byte SURGE = 9, DASH = 10, STOMP = 11;
+
     private static void onRegister(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(Dash.TYPE, Dash.CODEC, (msg, ctx) ->
+                ctx.enqueueWork(() -> com.ruivo.energyshield.SpecialMoves.request((ServerPlayer) ctx.player(), msg.keys())));
         event.registrar("1").optional().playToClient(type, CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (FMLEnvironment.dist.isClient()) ShieldFxNetClient.apply(msg);
         }));

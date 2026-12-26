@@ -1,0 +1,221 @@
+package com.ruivo.energyshield;
+
+import com.ruivo.energyshield.network.ShieldFxNet;
+import java.util.*;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** Only the server decides which move is legal and which targets were crossed. */
+public final class SpecialMoves {
+    private static final Map<UUID, SpecialMoves> ACTIVE = new HashMap<>();
+    private final Map<Integer, Long> hits = new HashMap<>();
+    private Vec3 last, direction;
+    private double remaining, speed;
+    private float fall;
+    private long ready, nextBounce, lastTick, expires;
+    private byte mode;
+    private boolean refunded, swimming;
+    private Object world;
+
+    static void clear() { ACTIVE.clear(); }
+    static void remove(UUID id) { ACTIVE.remove(id); }
+
+    static void stop(ServerPlayer p) {
+        var m = ACTIVE.get(p.getUUID());
+        if (m != null) {
+            m.mode = 0;
+            m.last = null;
+            m.fall = 0;
+            m.hits.clear();
+        }
+    }
+
+    private static boolean usable(ServerPlayer p, ItemStack s) {
+        return !s.isEmpty() && p.isAlive() && !p.isSpectator() && !p.isPassenger()
+                && !p.isSleeping() && !p.isFallFlying() && !p.getAbilities().flying
+                && ShieldStats.charge(s) > 0;
+    }
+
+    static void knockback(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            var m = ACTIVE.get(p.getUUID());
+            if (m != null && m.mode == ShieldFxNet.DASH) event.setCanceled(true);
+        }
+    }
+
+    public static void request(ServerPlayer p, int keys) {
+        int forward = (keys & 1) - ((keys >> 1) & 1);
+        int left = ((keys >> 2) & 1) - ((keys >> 3) & 1);
+        if (keys > 15 || (forward == 0 && left == 0)) return;
+        long now = p.level().getGameTime();
+        var m = ACTIVE.get(p.getUUID());
+        if (m == null || now < m.ready || m.mode != 0) return;
+        var stack = ShieldEvents.equipped(p);
+        if (!usable(p, stack)) return;
+        int tide = ShieldStats.level(stack, Enchantments.RIPTIDE);
+        if (tide > 0 && p.isInWater() && p.isSwimming()) return;
+        boolean rain = tide > 0 && p.level().isRainingAt(p.blockPosition().above());
+        int level = rain ? tide : ShieldStats.level(stack, Enchantments.PUNCH);
+        if (level == 0) return;
+        Vec3 ahead = Vec3.directionFromRotation(rain ? p.getXRot() : 0, p.getYRot());
+        Vec3 side = Vec3.directionFromRotation(0, p.getYRot() - 90);
+        m.direction = ahead.scale(forward).add(side.scale(left)).normalize();
+        m.remaining = (rain ? 4 : 2) * (level + 1);
+        m.speed = Math.min(3.8, m.remaining / (rain ? 7 : 5));
+        m.expires = now + 4 + (long)Math.ceil(m.remaining / m.speed);
+        m.ready = now + (rain ? 12 : 20);
+        m.refunded = false;
+        m.swimming = false;
+        m.last = p.position();
+        m.begin(p, rain ? ShieldFxNet.SURGE : ShieldFxNet.DASH);
+        m.push(p);
+    }
+
+    private void begin(ServerPlayer p, byte kind) {
+        mode = kind;
+        hits.clear();
+        ShieldFxNet.send(p, kind, direction, swimming ? 6 : (float)(remaining / speed + 2));
+        p.level().playSound(null, p.blockPosition(), kind == ShieldFxNet.DASH ?
+                SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.TRIDENT_RIPTIDE_2.value(),
+                SoundSource.PLAYERS, .8f, 1.15f);
+    }
+
+    private void push(ServerPlayer p) {
+        Vec3 v = direction.scale(Math.min(speed, remaining));
+        if (mode == ShieldFxNet.DASH) v = new Vec3(v.x, p.getDeltaMovement().y, v.z);
+        else p.resetFallDistance();
+        p.setDeltaMovement(v);
+        p.hurtMarked = true;
+    }
+
+    static void tick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        UUID id = p.getUUID();
+        ItemStack stack = ShieldEvents.equipped(p);
+        long now = p.level().getGameTime();
+        if (!usable(p, stack)) {
+            var old = ACTIVE.get(id);
+            if (old != null) {
+                stop(p);
+                if (now >= Math.max(old.ready, old.nextBounce)) remove(id);
+            }
+            return;
+        }
+        int dash = ShieldStats.level(stack, Enchantments.PUNCH);
+        int tide = ShieldStats.level(stack, Enchantments.RIPTIDE);
+        int storm = ShieldStats.level(stack, Enchantments.WIND_BURST);
+        if (dash + tide + storm == 0) { stop(p); return; }
+        var m = ACTIVE.computeIfAbsent(id, k -> new SpecialMoves());
+        if (m.world != p.level().dimension() || now != m.lastTick + 1
+                || m.last != null && p.position().distanceToSqr(m.last) > 100) stop(p);
+        m.world = p.level().dimension();
+        m.lastTick = now;
+        if (m.last == null) m.last = p.position();
+        m.update(p, now, dash, tide, storm);
+        m.last = p.position();
+        m.fall = storm > 0 ? p.fallDistance : 0;
+    }
+
+    private void update(ServerPlayer p, long now, int dash, int tide, int storm) {
+        Vec3 delta = p.position().subtract(last);
+        boolean water = tide > 0 && p.isInWater() && p.isSwimming();
+        if (mode == ShieldFxNet.DASH && dash == 0 || mode == ShieldFxNet.SURGE && tide == 0) mode = 0;
+        if (storm > 0 && now >= nextBounce && delta.y < 0 && !p.isInWater()
+                && Math.max(p.fallDistance, fall - delta.y) > 1.5 && stomp(p, storm, now, delta)) {
+            mode = 0;
+            return;
+        }
+        if (mode != 0 && delta.lengthSqr() > .001) strike(p, now, delta, dash);
+        if (water) {
+            direction = p.getLookAngle();
+            remaining = speed = Math.min(3.8, .3 * (1 + tide));
+            if (!swimming || mode != ShieldFxNet.SURGE) {
+                swimming = true;
+                begin(p, ShieldFxNet.SURGE);
+            } else if (now % 4 == 0) ShieldFxNet.send(p, mode, direction, 6);
+            push(p);
+        } else if (mode != 0) {
+            remaining -= Math.max(0, delta.dot(direction));
+            if (swimming || now >= expires || remaining < .12 || p.horizontalCollision
+                    || direction.y > 0 && p.verticalCollision && !p.onGround()) {
+                if (!swimming) {
+                    Vec3 v = p.getDeltaMovement();
+                    p.setDeltaMovement(0, mode == ShieldFxNet.DASH ? v.y : 0, 0);
+                    p.hurtMarked = true;
+                }
+                mode = 0;
+            } else push(p);
+        }
+    }
+
+    private static boolean target(ServerPlayer p, LivingEntity e) {
+        if (e == p || !e.isAlive() || e.isSpectator() || !e.isAttackable() || p.isAlliedTo(e)
+                || e instanceof TamableAnimal pet && pet.isTame() || !p.hasLineOfSight(e)) return false;
+        if (e instanceof Player other) return !other.isCreative() && p.canHarmPlayer(other);
+        return e instanceof Enemy || e instanceof Mob mob && mob.getTarget() == p;
+    }
+
+    private void strike(ServerPlayer p, long now, Vec3 delta, int dash) {
+        var box = p.getBoundingBox().expandTowards(delta.reverse()).inflate(.25);
+        hits.values().removeIf(t -> t <= now);
+        for (var e : p.level().getEntitiesOfClass(LivingEntity.class, box, x -> target(p, x))) {
+            AABB expanded = e.getBoundingBox().inflate(.55, p.getBbHeight() / 2 + .2, .55);
+            Vec3 end = p.getBoundingBox().getCenter(), start = end.subtract(delta);
+            if (!expanded.contains(start) && expanded.clip(start, end).isEmpty()) continue;
+            if (hits.putIfAbsent(e.getId(), swimming ? now + 12 : expires + 1) != null) continue;
+            boolean impact = mode == ShieldFxNet.DASH;
+            if (!e.hurt(p.damageSources().playerAttack(p), impact ? 1 + 3 * dash : 6)) continue;
+            if (impact) {
+                e.knockback(.3 * (1 + dash), -direction.x, -direction.z);
+                if (!refunded) { ready -= 10; refunded = true; }
+                p.serverLevel().sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(.5), e.getZ(), 16, .3,.3,.3,.22);
+                ShieldFxNet.send(p, ShieldFxNet.HIT, direction, 1);
+            }
+        }
+    }
+
+    private boolean stomp(ServerPlayer p, int level, long now, Vec3 delta) {
+        LivingEntity victim = null;
+        double top = -Double.MAX_VALUE;
+        var area = p.getBoundingBox().expandTowards(delta.reverse()).inflate(.15);
+        for (var e : p.level().getEntitiesOfClass(LivingEntity.class, area, x -> target(p, x))) {
+            AABB b = e.getBoundingBox();
+            if (b.maxY > last.y + .1 || b.maxY < p.getY() - .1 || b.maxY <= top) continue;
+            Vec3 cross = last.add(delta.scale(Math.clamp((b.maxY - last.y) / delta.y, 0, 1)));
+            if (b.inflate(.4).contains(cross.x, b.maxY, cross.z)) { victim = e; top = b.maxY; }
+        }
+        if (victim == null) return false;
+        double drop = Math.max(p.fallDistance, fall - delta.y);
+        victim.hurt(p.damageSources().playerAttack(p), (float)Math.min(8 + 8*level, 2 + 2*level + drop*(1+level)/4));
+        double radius = 2 + level;
+        Vec3 center = new Vec3(p.getX(), top, p.getZ());
+        for (var e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
+                x -> x.distanceToSqr(p) <= radius*radius && target(p, x))) {
+            e.knockback(.7 + .2*level, p.getX()-e.getX(), p.getZ()-e.getZ());
+        }
+        nextBounce = now + 7;
+        p.resetFallDistance();
+        if (!p.isShiftKeyDown()) {
+            double height = (level+1)*(level+2)*.5 + 2;
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(v.x, Math.min(3.8, Math.sqrt(.16*height) + .014*height - .04), v.z);
+            p.hurtMarked = true;
+        }
+        ShieldFxNet.send(p, ShieldFxNet.STOMP, center.subtract(p.position()), (float)radius);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1, 1);
+        return true;
+    }
+}

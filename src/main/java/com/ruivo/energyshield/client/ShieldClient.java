@@ -18,14 +18,17 @@ public final class ShieldClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         NeoForge.EVENT_BUS.addListener(ShieldClient::onTick);
         NeoForge.EVENT_BUS.addListener(ShieldRenderer::onRender);
+        NeoForge.EVENT_BUS.addListener(MoveInput::rotate);
         NeoForge.EVENT_BUS.addListener(ShieldClient::onLogout);
     }
 
     private static void onTick(ClientTickEvent.Post event) {
         ShieldFxClient.tick();
+        MoveInput.tick();
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        MoveInput.reset();
         SyncedRules.clear();
         ShieldFxClient.clear();
     }
