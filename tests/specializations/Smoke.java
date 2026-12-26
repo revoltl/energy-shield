@@ -28,6 +28,12 @@ final class Smoke {
             for (var type : ShieldSpecialization.values()) {
                 var example = type.example(w.registryAccess());
                 check(ShieldSpecialization.resolve(example) == type, "variant " + type);
+                check(ShieldSpecialization.fromModel(type.model)==type, "renderer " + type);
+                check(example.getHoverName().getStyle().getColor().getValue()==type.nameColor, "color " + type);
+                check(!example.hasFoil(), "unobstructed animated icon " + type);
+                example.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                        net.minecraft.network.chat.Component.literal("custom"));
+                check(example.getHoverName().getString().equals("custom"), "renaming " + type);
                 if (type.key != null) check(ShieldStats.level(example,type.key)==w.registryAccess().holderOrThrow(type.key).value().getMaxLevel(),"max level");
             }
             var anvil = new net.minecraft.world.inventory.AnvilMenu(1,p.getInventory());
@@ -35,6 +41,26 @@ final class Smoke {
             anvil.getSlot(1).set(ShieldSpecialization.STORM.example(w.registryAccess()));
             anvil.createResult();
             check(anvil.getSlot(2).getItem().isEmpty(),"anvil exclusivity");
+            var book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                    new net.minecraft.world.item.enchantment.EnchantmentInstance(w.registryAccess().holderOrThrow(Enchantments.RIPTIDE), 1));
+            anvil.getSlot(1).set(book);
+            anvil.createResult();
+            check(anvil.getSlot(2).getItem().isEmpty(), "reject conflicting book");
+            anvil.getSlot(0).set(ShieldSpecialization.NORMAL.example(w.registryAccess()));
+            anvil.createResult();
+            check(ShieldSpecialization.resolve(anvil.getSlot(2).getItem())==ShieldSpecialization.TIDE, "accept book on plain shield");
+            var random = net.minecraft.util.RandomSource.create(2301L);
+            int rolls = 0;
+            for (int i=0; i<300; i++) {
+                var choices = net.minecraft.world.item.enchantment.EnchantmentHelper.selectEnchantment(random,
+                        ShieldSpecialization.NORMAL.example(w.registryAccess()), 30,
+                        java.util.stream.Stream.of(Enchantments.PUNCH, Enchantments.FIRE_ASPECT,
+                                Enchantments.RIPTIDE, Enchantments.CHANNELING, Enchantments.WIND_BURST,
+                                Enchantments.FROST_WALKER).map(k -> w.registryAccess().holderOrThrow(k)));
+                if (!choices.isEmpty()) rolls++;
+                if (choices.size()>1) throw new IllegalStateException("conflicting table roll");
+            }
+            check(rolls>0,"table exclusivity");
             var inv = CuriosApi.getCuriosInventory(p).orElseThrow();
             inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
             check(!ShieldEvents.equipped(p).isEmpty(),"Curios equipped");

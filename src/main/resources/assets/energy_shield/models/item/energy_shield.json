@@ -5,5 +5,43 @@
     "layer1": "energy_shield:item/energy_shield_base",
     "layer2": "energy_shield:item/energy_shield_sweep",
     "layer3": "energy_shield:item/energy_shield_sparks"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "energy_shield:specialization": 1
+      },
+      "model": "energy_shield:item/impact"
+    },
+    {
+      "predicate": {
+        "energy_shield:specialization": 2
+      },
+      "model": "energy_shield:item/tide"
+    },
+    {
+      "predicate": {
+        "energy_shield:specialization": 3
+      },
+      "model": "energy_shield:item/flame"
+    },
+    {
+      "predicate": {
+        "energy_shield:specialization": 4
+      },
+      "model": "energy_shield:item/storm"
+    },
+    {
+      "predicate": {
+        "energy_shield:specialization": 5
+      },
+      "model": "energy_shield:item/lightning"
+    },
+    {
+      "predicate": {
+        "energy_shield:specialization": 6
+      },
+      "model": "energy_shield:item/frost"
+    }
+  ]
 }

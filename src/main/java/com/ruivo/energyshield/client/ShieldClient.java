@@ -15,6 +15,8 @@ public final class ShieldClient {
     private ShieldClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
+        modBus.addListener(ShieldSprites::register);
+        modBus.addListener(ShieldSprites::properties);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         NeoForge.EVENT_BUS.addListener(ShieldClient::onTick);
         NeoForge.EVENT_BUS.addListener(ShieldRenderer::onRender);

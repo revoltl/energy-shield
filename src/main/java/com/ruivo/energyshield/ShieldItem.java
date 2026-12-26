@@ -16,15 +16,13 @@ import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 public final class ShieldItem extends Item implements ICurioItem {
-    /** 物品名称的金橙色，与护盾数值提示渐变末端的橙色一致。 */
-    private static final int NAME_COLOR = 0xFF9E3D;
-
     ShieldItem(Properties properties) { super(properties); }
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatable("item.energy_shield." + ShieldSpecialization.resolve(stack).id)
-                .withStyle(style -> style.withColor(TextColor.fromRgb(NAME_COLOR)));
+        var type = ShieldSpecialization.resolve(stack);
+        return Component.translatable("item.energy_shield." + type.id)
+                .withStyle(style -> style.withColor(TextColor.fromRgb(type.nameColor)));
     }
 
     @Override
@@ -43,7 +41,12 @@ public final class ShieldItem extends Item implements ICurioItem {
         return !ShieldStats.bound(stack);
     }
 
-    // 附魔台与铁砧都走这几个入口：物品可以附魔，且只放行白名单里的原版附魔。
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        // Keep the animated sweep visible. Explicit component overrides still win in ItemStack.
+        return ShieldSpecialization.resolve(stack) == ShieldSpecialization.NORMAL && super.isFoil(stack);
+    }
+
     @Override
     public boolean isEnchantable(ItemStack stack) {
         return stack.getCount() == 1;

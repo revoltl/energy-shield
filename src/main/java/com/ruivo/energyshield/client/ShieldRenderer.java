@@ -2,6 +2,7 @@ package com.ruivo.energyshield.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.ruivo.energyshield.ClientConfig;
+import com.ruivo.energyshield.ShieldSpecialization;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -222,7 +223,124 @@ final class ShieldRenderer {
     private static final float[] POSE_FRAME = new float[PlayerPoseFrame.SIZE];
     private static final float[] DUST_W = new float[3];
 
+    // A single palette also recolors recharge pulses, contact rings and break fragments.
+    private static void tint(Floats data, int first, int stride, ShieldSpecialization palette) {
+        int low = palette.base, high = palette.highlight;
+        for (int i = first + stride - 4; i < data.n; i += stride) {
+            float light = Math.clamp((data.a[i] + data.a[i+1] + data.a[i+2] - 1.25f) * .55f, 0f, 1f);
+            for (int channel = 0; channel < 3; channel++) {
+                int shift = 16 - channel*8;
+                float a = (low >> shift) & 255, b = (high >> shift) & 255;
+                float mid = (palette.accent >> shift) & 255;
+                float color = light < .5f ? a + (mid-a)*light*2 : mid + (b-mid)*(light*2-1);
+                data.a[i+channel] = (data.a[i+channel]*.1f + .9f*color/255f);
+            }
+        }
+    }
+
     private static void drawInstance(ShieldFxClient.Instance inst, Minecraft mc, float partial, double now) {
+        int tris = TRIS.n, quads = QUADS.n, sprites = SPRITES.n, fragments = FRAGS.n, solid = SOLID_QUADS.n;
+        CTX.fade = 0;
+        drawShell(inst, mc, partial, now);
+        var palette = ShieldSpecialization.fromModel(inst.style);
+        if (palette != ShieldSpecialization.NORMAL && palette != ShieldSpecialization.IMPACT) {
+            tint(TRIS, tris, 7, palette);
+            tint(QUADS, quads, 7, palette);
+            tint(SPRITES, sprites, 9, palette);
+            tint(FRAGS, fragments, 7, palette);
+            tint(SOLID_QUADS, solid, 7, palette);
+        }
+        if (!inst.breaking && inst.state != ShieldFxClient.State.NONE && now > inst.stateStart) {
+            if (palette == ShieldSpecialization.FLAME || palette == ShieldSpecialization.FROST
+                    || palette == ShieldSpecialization.LIGHTNING) elemental(CTX, palette);
+        }
+    }
+
+    private static void elemental(Ctx c, ShieldSpecialization palette) {
+        float opacity = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1));
+        if (opacity < .005f) return;
+        double t = c.t, r = c.radius;
+        float pulse = c.hitCount == 0 ? 0 : (float)Math.exp(-5*c.hAge[c.hitCount-1]);
+        boolean fire = palette == ShieldSpecialization.FLAME;
+        boolean ice = palette == ShieldSpecialization.FROST;
+        float red = fire ? 1 : ice ? .58f : .27f;
+        float green = fire ? .28f : ice ? .95f : .48f;
+        float blue = fire ? .025f : 1;
+        addRing(c,c.px,c.py-r*.65,c.pz,r*(.93+.08*Math.sin(t*4)),.022,red,green,blue,.5f*opacity,64);
+        for (int i=0; i<36; i++) {
+            double seed = ShieldGeometry.hash(i,503);
+            double age = fract(t*(fire ? .85 : .32) + seed*13);
+            double y = (ice ? 1-2*age : 2*age-1);
+            double radius = r*Math.sqrt(Math.max(0,1-y*y)) + .06 + seed*.17;
+            double a = TAU*seed + t*(fire ? .38 : -.28) + .17*Math.sin(9*age+i);
+            double x = c.px+radius*Math.cos(a), z = c.pz+radius*Math.sin(a);
+            float alpha = (float)(Math.sin(Math.PI*age)*opacity);
+            addSprite(x,c.py+y*r,z,.035f,.055f,red,green,blue,alpha,true);
+            if (ice && i%3==0) {
+                // Six-point crystal glints fall on the cold current.
+                for (int k=0; k<3; k++) addShardQuad(x,c.py+y*r,z,.011f,.078f,
+                        (float)(t*.45+k*Math.PI/3),.76f,1,1,.93f*alpha);
+            }
+            if (fire && i<24) {
+                double angle = TAU*i/24+t*.32;
+                double h = r*(.19+.25*seed+.08*Math.sin(t*9+i)) + pulse*.48;
+                double baseY = c.py + r*(.28+.12*Math.sin(i*4+t*3));
+                double bx = c.px + r*.93*Math.cos(angle), bz = c.pz+r*.93*Math.sin(angle);
+                double dx = .095*Math.sin(angle), dz = -.095*Math.cos(angle);
+                double flicker = t*8+i*3;
+                for (int k=0; k<7; k++) {
+                    float u = k/7f, v = (k+1)/7f;
+                    double a0 = u*(1.65 + 1.4*Math.sin(flicker-5*u));
+                    double a1 = v*(1.65 + 1.4*Math.sin(flicker-5*v));
+                    double w0 = (1-u)*(.66+.23*Math.sin(7*u)), w1 = (1-v)*(.66+.23*Math.sin(7*v));
+                    float glow = opacity*(1-u)*.86f;
+                    for (int side=-1; side<=1; side+=2) {
+                        flameVertex(bx,baseY,bz,dx,dz,h,u,a0,glow);
+                        flameVertex(bx,baseY,bz,dx,dz,h,u,a0+w0*side,0);
+                        flameVertex(bx,baseY,bz,dx,dz,h,v,a1+w1*side,0);
+                        flameVertex(bx,baseY,bz,dx,dz,h,v,a1,opacity*(1-v)*.86f);
+                    }
+                }
+                addSprite(bx,baseY+.08,bz,.14f,.22f,1,.26f,.02f,.27f*opacity,false);
+            }
+        }
+        if (fire || ice) return;
+        // Short, staggered discharges trace the spherical surface between conductor nodes.
+        for (int i=0; i<5; i++) {
+            double phase = t*2.8+i*.61;
+            double start = i*TAU/5 + Math.floor(phase)*.73;
+            float alpha = (float)(opacity*Math.min(1,pulse+Math.pow(1-fract(phase),1.45)+.15));
+            double x0=0,y0=0,z0=0;
+            for (int k=0; k<=12; k++) {
+                double angle = start + k*.11;
+                double wobble = ShieldGeometry.hash(k+i*17, (int)(t*15))-.5;
+                double y = .54*Math.sin(start+k*.16) + wobble*.24;
+                double radius = (r+.035)*Math.sqrt(1-y*y);
+                double x = c.px+radius*Math.cos(angle), z = c.pz+radius*Math.sin(angle);
+                double wy = c.py+y*r;
+                if (k>0) {
+                    for (int j=0; j<2; j++) {
+                        double w = j==0 ? .046 : .013;
+                        float a = alpha*(j==0 ? .35f : 1), cr = j==0 ? .13f : .83f, cg = j==0 ? .32f : 1;
+                        QUADS.add7((float)(x0-CAM_X),(float)(y0-w-CAM_Y),(float)(z0-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x0-CAM_X),(float)(y0+w-CAM_Y),(float)(z0-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x-CAM_X),(float)(wy+w-CAM_Y),(float)(z-CAM_Z),cr,cg,1,a);
+                        QUADS.add7((float)(x-CAM_X),(float)(wy-w-CAM_Y),(float)(z-CAM_Z),cr,cg,1,a);
+                    }
+                }
+                if (k%4==0) addSprite(x,wy,z,.12f,.12f,.23f,.55f,1,alpha,false);
+                x0=x; y0=wy; z0=z;
+            }
+        }
+    }
+
+    private static void flameVertex(double x, double y, double z, double dx, double dz,
+                                    double h, float u, double bend, float alpha) {
+        QUADS.add7((float)(x-dx*bend-CAM_X), (float)(y+h*u-CAM_Y), (float)(z-dz*bend-CAM_Z),
+                1, .86f-.74f*u, .22f*(1-u), alpha);
+    }
+
+    private static void drawShell(ShieldFxClient.Instance inst, Minecraft mc, float partial, double now) {
         Entity e = inst.entity;
         double px, py, pz;
         float height;
