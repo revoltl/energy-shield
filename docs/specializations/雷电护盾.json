@@ -1,0 +1,712 @@
+{
+  "anchor": "stage",
+  "duration": 8.0,
+  "format": "prism-field-1",
+  "id": "fx200ccd448221d0a8e469",
+  "layers": [
+    {
+      "colors": [
+        "#2246EA",
+        "#79F5FF"
+      ],
+      "count": 371,
+      "id": "C60Shell",
+      "kind": "quad",
+      "let": {
+        "A": "spin+tau*(floor(j/(6-P))-P+.5*(1-P)+.25*(1-W))/5",
+        "B": "sqrt(max(0,1-C*C))",
+        "C": ".18759247+.607062*lt(j,60)-.34744087*P+.5527864*O",
+        "D": "(2.26728+.17*P+(.044+.05*P)*F+.018*sin(4*t+3*A)*(1-P))*(.68+.32*G)+.24*E*(1+W*C)",
+        "E": "smooth(7.05,7.92,t+.2*W*C)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*W*C),8)",
+        "G": "smooth(0,.58,t-.12*(1+W*C)-.16*P)",
+        "H": "W*B*cos(T)",
+        "K": "C*cos(T)*ca+W*sin(T)*sa",
+        "L": "-C*cos(T)*sa+W*sin(T)*ca",
+        "M": "floor(i/180)",
+        "O": "lt(j,5)",
+        "P": "lt(j,30)",
+        "R": "(1-.1493492*P)*(.13+.87*G)*(1-.53*E)",
+        "T": "V+tau/(6-P)",
+        "V": "tau*j/(6-P)+pi*(O+(1-P)/6)",
+        "W": "1-2*(floor(i/90)-2*M)",
+        "X": "-C*cos(V)*sa+W*sin(V)*ca",
+        "Y": "W*B*cos(V)",
+        "Z": "C*cos(V)*ca+W*sin(V)*sa",
+        "a": "R*(.805*(1-inner)+.116*edge)",
+        "b": "R*(.805+.116*(1-inner)+.039*edge)",
+        "ca": "cos(A)",
+        "edge": "lt(1.5,M)",
+        "inner": "lt(M,.5)",
+        "j": "i-90*floor(i/90)",
+        "sa": "sin(A)",
+        "spin": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)"
+      },
+      "name": "截角二十面体晶甲",
+      "points": [
+        [
+          "a*X",
+          "a*Y",
+          "a*Z"
+        ],
+        [
+          "b*X",
+          "b*Y",
+          "b*Z"
+        ],
+        [
+          "b*L",
+          "b*H",
+          "b*K"
+        ],
+        [
+          "a*L",
+          "a*H",
+          "a*K"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "G*(1-E)*(.068+.093*(1-inner)+.57*edge+.028*P+F*(.06+.11*edge))",
+        "mix": "sat(.16+.19*(1-inner)+.48*edge-.13*P+.15*F)",
+        "x": "B*sa*D",
+        "y": "2.55+W*C*D",
+        "z": "-B*ca*D"
+      }
+    },
+    {
+      "colors": [
+        "#4ABFFF",
+        "#F0FFFF"
+      ],
+      "count": 371,
+      "id": "EdgeConductors",
+      "kind": "quad",
+      "let": {
+        "A": "spin+tau*(floor(j/(6-P))-P+.5*(1-P)+.25*(1-W))/5",
+        "B": "sqrt(max(0,1-C*C))",
+        "C": ".18759247+.607062*lt(j,60)-.34744087*P+.5527864*O",
+        "D": "(2.26728+.17*P+(.044+.05*P)*F+.018*sin(4*t+3*A)*(1-P))*(.68+.32*G)+.24*E*(1+W*C)+.006",
+        "E": "smooth(7.05,7.92,t+.2*W*C)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*W*C),8)",
+        "G": "smooth(0,.58,t-.12*(1+W*C)-.16*P)",
+        "H": "W*B*cos(T)",
+        "K": "C*cos(T)*ca+W*sin(T)*sa",
+        "L": "-C*cos(T)*sa+W*sin(T)*ca",
+        "M": "floor(i/180)",
+        "O": "lt(j,5)",
+        "P": "lt(j,30)",
+        "R": "(1-.1493492*P)*(.13+.87*G)*(1-.53*E)",
+        "T": "V+tau/(6-P)",
+        "V": "tau*j/(6-P)+pi*(O+(1-P)/6)",
+        "W": "1-2*(floor(i/90)-2*M)",
+        "X": "-C*cos(V)*sa+W*sin(V)*ca",
+        "X0": "mix(X,L,p)",
+        "X1": "mix(X,L,v)",
+        "Y": "W*B*cos(V)",
+        "Y0": "mix(Y,H,p)",
+        "Y1": "mix(Y,H,v)",
+        "Z": "C*cos(V)*ca+W*sin(V)*sa",
+        "Z0": "mix(Z,K,p)",
+        "Z1": "mix(Z,K,v)",
+        "a": "R*(.93-.155*pulse)",
+        "b": "R*(.968-.17*pulse)",
+        "ca": "cos(A)",
+        "flow": "frac(.85*t+.17*floor(j/(6-P))+.21*W)",
+        "j": "i-90*floor(i/90)",
+        "p": "ifpos(M-1.5,.12+.48*flow,.84*M)",
+        "pulse": "lt(1.5,M)",
+        "sa": "sin(A)",
+        "spin": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)",
+        "v": "p+.16+.12*pulse"
+      },
+      "name": "双端导电银边",
+      "points": [
+        [
+          "a*X0",
+          "a*Y0",
+          "a*Z0"
+        ],
+        [
+          "b*X0",
+          "b*Y0",
+          "b*Z0"
+        ],
+        [
+          "b*X1",
+          "b*Y1",
+          "b*Z1"
+        ],
+        [
+          "a*X1",
+          "a*Y1",
+          "a*Z1"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "G*(1-E)*(.64+.27*F)*mix(1,.35+.65*sin(pi*flow),pulse)",
+        "mix": ".81-.52*pulse+.16*F",
+        "x": "B*sa*D",
+        "y": "2.55+W*C*D",
+        "z": "-B*ca*D"
+      }
+    },
+    {
+      "colors": [
+        "#865EFF",
+        "#B8FCFF"
+      ],
+      "count": 123,
+      "id": "PentagonalLocks",
+      "kind": "quad",
+      "let": {
+        "A": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)+tau*(floor(j/5)-1+.25*(1-W))/5",
+        "B": ".89442719*(1-O)",
+        "C": ".4472136+.5527864*O",
+        "D": "(2.43728+.094*F)*(.68+.32*G)+.24*E*(1+W*C)+.009",
+        "E": "smooth(7.05,7.92,t+.2*W*C)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*W*C),8)",
+        "G": "smooth(0,.58,t-.12*(1+W*C)-.16)",
+        "H": "W*B*cos(T)",
+        "K": "C*cos(T)*ca+W*sin(T)*sa",
+        "L": "-C*cos(T)*sa+W*sin(T)*ca",
+        "M": "floor(i/60)",
+        "O": "lt(j,5)",
+        "R": ".8506508*(.13+.87*G)*(1-.53*E)",
+        "T": "V+tau/5",
+        "V": "tau*j/5+pi*O",
+        "W": "1-2*(floor(i/30)-2*M)",
+        "X": "-C*cos(V)*sa+W*sin(V)*ca",
+        "Y": "W*B*cos(V)",
+        "Z": "C*cos(V)*ca+W*sin(V)*sa",
+        "a": "R*ifpos(M-1.5,0,ifpos(M-.5,.185,.693))",
+        "b": "R*ifpos(M-1.5,.108,ifpos(M-.5,.244,.72))",
+        "ca": "cos(A)",
+        "j": "i-30*floor(i/30)",
+        "sa": "sin(A)"
+      },
+      "name": "十二枚浮置五角电枢",
+      "points": [
+        [
+          "a*X",
+          "a*Y",
+          "a*Z"
+        ],
+        [
+          "b*X",
+          "b*Y",
+          "b*Z"
+        ],
+        [
+          "b*L",
+          "b*H",
+          "b*K"
+        ],
+        [
+          "a*L",
+          "a*H",
+          "a*K"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "G*(1-E)*(.52+.16*M+.15*F)",
+        "mix": "sat(.09+.39*M+.23*F)",
+        "x": "B*sa*D",
+        "y": "2.55+W*C*D",
+        "z": "-B*ca*D"
+      }
+    },
+    {
+      "colors": [
+        "#294AFF",
+        "#42DDFF"
+      ],
+      "count": 41,
+      "id": "CarbonGlow",
+      "kind": "halo",
+      "let": {
+        "A": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)+tau*(floor(j/5)-1+.25*(1-W))/5",
+        "B": ".89442719*(1-O)",
+        "C": ".4472136+.5527864*O",
+        "D": "(2.43728+.094*F)*(.68+.32*G)+.24*E*(1+W*C)",
+        "E": "smooth(7.05,7.92,t+.2*W*C)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*W*C),8)",
+        "G": "smooth(0,.58,t-.12*(1+W*C)-.16)",
+        "H": "W*R*sin(V)",
+        "L": "D*B-R*C*cos(V)",
+        "O": "lt(j,5)",
+        "R": ".814*(.13+.87*G)*(1-.53*E)",
+        "V": "tau*j/5+pi*O",
+        "W": "1-2*floor(i/30)",
+        "j": "i-30*floor(i/30)"
+      },
+      "name": "碳笼节点蓝辉",
+      "step": 2,
+      "value": {
+        "alpha": "G*(1-E)*(.38+.24*F+.11*sin(t*19+tau*s))",
+        "mix": ".35+.53*F",
+        "size": ".22+.15*F+.055*sin(t*13+7*r)",
+        "x": "L*sin(A)+H*cos(A)",
+        "y": "2.55+W*(C*D+B*R*cos(V))",
+        "z": "-L*cos(A)+H*sin(A)"
+      }
+    },
+    {
+      "colors": [
+        "#9CEBFF",
+        "#FFFFFF"
+      ],
+      "count": 41,
+      "id": "CarbonPins",
+      "kind": "point",
+      "let": {
+        "A": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)+tau*(floor(j/5)-1+.25*(1-W))/5",
+        "B": ".89442719*(1-O)",
+        "C": ".4472136+.5527864*O",
+        "D": "(2.43728+.094*F)*(.68+.32*G)+.24*E*(1+W*C)+.006",
+        "E": "smooth(7.05,7.92,t+.2*W*C)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*W*C),8)",
+        "G": "smooth(0,.58,t-.12*(1+W*C)-.16)",
+        "H": "W*R*sin(V)",
+        "L": "D*B-R*C*cos(V)",
+        "O": "lt(j,5)",
+        "R": ".814*(.13+.87*G)*(1-.53*E)",
+        "V": "tau*j/5+pi*O",
+        "W": "1-2*floor(i/30)",
+        "j": "i-30*floor(i/30)"
+      },
+      "name": "六十枚白炽铆点",
+      "step": 2,
+      "value": {
+        "alpha": "G*(1-E)*(.82+.18*cos(t*18+tau*r))",
+        "mix": ".52+.48*F",
+        "size": ".056+.034*F+.012*sin(t*22+6*r)",
+        "x": "L*sin(A)+H*cos(A)",
+        "y": "2.55+W*(C*D+B*R*cos(V))",
+        "z": "-L*cos(A)+H*sin(A)"
+      }
+    },
+    {
+      "colors": [
+        "#633AFF",
+        "#99F6FF"
+      ],
+      "count": 16,
+      "id": "PentHeart",
+      "kind": "halo",
+      "let": {
+        "A": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)+tau*(j-1+.25*(1-W))/5",
+        "B": ".89442719*(1-O)",
+        "C": ".4472136+.5527864*O",
+        "D": "(2.43728+.094*F)*(.68+.32*G)+.24*E*(1+W*C)",
+        "E": "smooth(7.05,7.92,t+.2*W*C)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*W*C),8)",
+        "G": "smooth(0,.58,t-.12*(1+W*C)-.16)",
+        "M": "floor(i/12)",
+        "O": "lt(j,.5)",
+        "W": "1-2*(floor(i/6)-2*M)",
+        "j": "i-6*floor(i/6)"
+      },
+      "name": "五角电容脉冲光核",
+      "step": 2,
+      "value": {
+        "alpha": "G*(1-E)*(.27+.37*M+.22*F)",
+        "mix": ".13+.73*M+.11*F",
+        "size": "(.55-.35*M)*(.89+.5*F+.1*cos(18*t+j))",
+        "x": "D*B*sin(A)",
+        "y": "2.55+W*C*D",
+        "z": "-D*B*cos(A)"
+      }
+    },
+    {
+      "colors": [
+        "#487DFF",
+        "#B1FAFF"
+      ],
+      "count": 220,
+      "id": "SurfaceCharge",
+      "kind": "point",
+      "let": {
+        "A": "tau*r+.32*t+life*(1.3+1.1*s)",
+        "B": "sqrt(max(0,1-C*C))",
+        "C": "2*life-1",
+        "D": "2.43+.105*s+.028*sin(18*t+tau*k)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*C),8)",
+        "G": "smooth(.22,1.02,t)*(1-smooth(7.05,7.95,t))",
+        "life": "frac(h+t*(.32+.28*k))"
+      },
+      "name": "沿球面巡游的电荷",
+      "step": 2,
+      "value": {
+        "alpha": "G*sin(pi*life)*(.22+.44*F+.21*sin(16*t+tau*s))",
+        "mix": ".26+.55*F+.16*k",
+        "size": ".017+.024*k+.016*F",
+        "x": "D*B*sin(A)",
+        "y": "2.55+D*C",
+        "z": "-D*B*cos(A)"
+      }
+    },
+    {
+      "colors": [
+        "#2662FF",
+        "#EDFFFF"
+      ],
+      "count": 396,
+      "id": "ArcNetwork",
+      "kind": "quad",
+      "let": {
+        "A": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)+tau*(b-1+.25*(1-W))/5",
+        "B": ".89442719*(1-O)",
+        "C": ".4472136+.5527864*O",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)),8)",
+        "G": "smooth(.42,1.02,t)*(1-smooth(7.03,7.75,t))",
+        "H": "ny*nb+ty*ub+ey*db",
+        "J": "fork*(j-16)",
+        "K": "J+fork",
+        "L": "nx*nb+tx*ub+ex*db",
+        "M": "floor(i/192)",
+        "O": "lt(b,.5)",
+        "Q": "nz*nb+tz*ub+ez*db",
+        "S": "sin(pi*p)",
+        "T": "sin(pi*v)",
+        "V": "pi*O+tau*.2*floor(5*frac(.381966*e+.738*b+.123))",
+        "W": "cos(pi*(b+e))",
+        "X": "nx*na+tx*ua+ex*da",
+        "Y": "ny*na+ty*ua+ey*da",
+        "Z": "nz*na+tz*ua+ez*da",
+        "a": "1.10714872*p",
+        "b": "floor(i/24)-8*M",
+        "ca": "cos(A)",
+        "cross": "lt(1.5,M)",
+        "cv": "cos(V)",
+        "d": "1.10714872*v",
+        "da": "S*.31*(frac(3721.7*sin(33.17*l+5.03*seed))-.5)+.092*J*cos(pi*b)",
+        "db": "T*.31*(frac(3721.7*sin(33.17*(l+1)+5.03*seed))-.5)+.092*K*cos(pi*b)",
+        "e": "floor(2.55*t+.4*b)",
+        "ex": "C*sv*sa+W*cv*ca",
+        "ey": "-W*B*sv",
+        "ez": "-C*sv*ca+W*cv*sa",
+        "flash": ".43+.57*power(.5+.5*cos(t*33+b*4.1),2)",
+        "fork": "lt(15.5,j)",
+        "glow": "lt(M,.5)",
+        "j": "i-24*floor(i/24)",
+        "l": "j-9*fork",
+        "na": "ra*cos(a)",
+        "nb": "rb*cos(d)",
+        "nx": "B*sa",
+        "ny": "W*C",
+        "nz": "-B*ca",
+        "p": "l/16",
+        "ra": "2.466+S*(.115+.27*frac(4375.13*sin(17.17*l+3.73*seed))+.21*F)+.037*J",
+        "rb": "2.466+T*(.115+.27*frac(4375.13*sin(17.17*(l+1)+3.73*seed))+.21*F)+.037*K",
+        "sa": "sin(A)",
+        "seed": "floor(t*13+.37*b)+67*b",
+        "sv": "sin(V)",
+        "tx": "-C*cv*sa+W*sv*ca",
+        "ty": "W*B*cv",
+        "tz": "C*cv*ca+W*sv*sa",
+        "ua": "ra*sin(a)",
+        "ub": "rb*sin(d)",
+        "v": "p+.0625",
+        "width": "(.017+.052*glow-.004*cross)*(1-.43*fork)*(1+.55*F)*(1-.062*J)",
+        "wx": "width*mix(ex,nx,cross)",
+        "wy": "width*mix(ey,ny,cross)",
+        "wz": "width*mix(ez,nz,cross)"
+      },
+      "name": "八路跨面分叉闪电",
+      "points": [
+        [
+          "X-wx",
+          "max(-2.52,Y-wy)",
+          "Z-wz"
+        ],
+        [
+          "X+wx",
+          "max(-2.52,Y+wy)",
+          "Z+wz"
+        ],
+        [
+          "L+wx",
+          "max(-2.52,H+wy)",
+          "Q+wz"
+        ],
+        [
+          "L-wx",
+          "max(-2.52,H-wy)",
+          "Q-wz"
+        ]
+      ],
+      "step": 3,
+      "value": {
+        "alpha": "G*sat(flash+.34*F)*(.96-.65*glow-.12*cross)*(1-.2*fork)",
+        "mix": "ifpos(glow-.5,.08,.96-.14*cross-.09*fork)",
+        "x": 0,
+        "y": 2.55,
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#3148FF",
+        "#48DAFF"
+      ],
+      "count": 132,
+      "id": "ArcBloom",
+      "kind": "halo",
+      "let": {
+        "A": ".32*t+.18*smooth(0,1,t)+.28*smooth(6.15,6.95,t)+tau*(b-1+.25*(1-W))/5",
+        "B": ".89442719*(1-O)",
+        "C": ".4472136+.5527864*O",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)),8)",
+        "G": "smooth(.42,1.02,t)*(1-smooth(7.03,7.75,t))",
+        "H": "W*(R*sin(a)*sin(V)+delta*cos(V))",
+        "J": "fork*(j-16)",
+        "L": "B*N-C*U",
+        "N": "R*cos(a)",
+        "O": "lt(b,.5)",
+        "R": "2.466+S*(.115+.27*frac(4375.13*sin(17.17*l+3.73*seed))+.21*F)+.037*J",
+        "S": "sin(pi*p)",
+        "U": "R*sin(a)*cos(V)-delta*sin(V)",
+        "V": "pi*O+tau*.2*floor(5*frac(.381966*e+.738*b+.123))",
+        "W": "cos(pi*(b+e))",
+        "a": "1.10714872*p",
+        "b": "floor(i/24)",
+        "delta": "S*.31*(frac(3721.7*sin(33.17*l+5.03*seed))-.5)+.092*J*cos(pi*b)",
+        "e": "floor(2.55*t+.4*b)",
+        "flash": ".43+.57*power(.5+.5*cos(t*33+b*4.1),2)",
+        "fork": "lt(15.5,j)",
+        "j": "i-24*b",
+        "l": "j-9*fork",
+        "p": "l/16",
+        "seed": "floor(t*13+.37*b)+67*b"
+      },
+      "name": "电弧折点离子辉光",
+      "step": 3,
+      "value": {
+        "alpha": "G*(.21+.23*flash+.14*F)*(1-.33*fork)",
+        "mix": ".28+.37*F+.22*r",
+        "size": "(.24+.15*F+.09*k)*(1-.35*fork)",
+        "x": "L*sin(A)+H*cos(A)",
+        "y": "max(.035,2.55+W*(C*N+B*U))",
+        "z": "-L*cos(A)+H*sin(A)"
+      }
+    },
+    {
+      "colors": [
+        "#243BFF",
+        "#377DFF"
+      ],
+      "count": 99,
+      "id": "IonMist",
+      "kind": "halo",
+      "let": {
+        "A": "2.399963*i+.32*t+.09*sin(t*3+tau*s)",
+        "B": "sqrt(1-C*C)",
+        "C": "2*q-1",
+        "D": "2.39+.065*sin(t*5+tau*k)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)-1.55*C),8)",
+        "G": "smooth(.16,1,t)*(1-smooth(7.05,7.94,t))"
+      },
+      "name": "护甲间隙电离薄雾",
+      "step": 3,
+      "value": {
+        "alpha": "G*(.055+.075*F)*(.72+.28*sin(8*t+tau*r))",
+        "mix": ".3+.55*k",
+        "size": ".39+.28*s+.12*F",
+        "x": "D*B*sin(A)",
+        "y": "2.55+D*C",
+        "z": "-D*B*cos(A)"
+      }
+    },
+    {
+      "colors": [
+        "#394CFF",
+        "#DFFFFF"
+      ],
+      "count": 264,
+      "id": "CoronaBurst",
+      "kind": "quad",
+      "let": {
+        "A": "2.399963*b+.94*seed+.32*t",
+        "B": "sqrt(1-C*C)",
+        "C": "-.72+1.72*(b+.5)/32",
+        "D": "2.44+L*g",
+        "G": "smooth(.66,.98,t)*(1-smooth(6.9,7.33,t))",
+        "L": "(.52+.83*frac(67.3*sin(13.12*b+seed)))*sin(pi*p)",
+        "M": "floor(i/192)",
+        "Q": "-(D*B-C*y1)*ca+x1*sa",
+        "R": "2.44+L*f",
+        "U": "(D*B-C*y1)*sa+x1*ca",
+        "V": "D*C+B*y1",
+        "X": "(R*B-C*y0)*sa+x0*ca",
+        "Y": "R*C+B*y0",
+        "Z": "-(R*B-C*y0)*ca+x0*sa",
+        "b": "floor(i/6)-32*M",
+        "ca": "cos(A)",
+        "delay": ".055+.09*frac(13.71*sin(b*7.3))",
+        "f": "j/6",
+        "g": "(j+1)/6",
+        "j": "i-6*floor(i/6)",
+        "life": "frac((t-.72)/1.8)",
+        "noise": "floor(t*16)+b*17",
+        "p": "sat((life-delay)/.29)",
+        "sa": "sin(A)",
+        "seed": "floor((t-.72)/1.8)",
+        "w": "(.045-.031*M)*(1-.7*f)",
+        "wx": "w*ca",
+        "wz": "w*sa",
+        "x0": "f*.43*(frac(365.39*sin(37.1*j+noise))-.5)",
+        "x1": "g*.43*(frac(365.39*sin(37.1*(j+1)+noise))-.5)",
+        "y0": "f*.34*(frac(673.59*sin(12.7*j+noise*2.3))-.5)",
+        "y1": "g*.34*(frac(673.59*sin(12.7*(j+1)+noise*2.3))-.5)"
+      },
+      "name": "过载外刺闪电",
+      "points": [
+        [
+          "X-wx",
+          "max(-2.52,Y)",
+          "Z-wz"
+        ],
+        [
+          "X+wx",
+          "max(-2.52,Y)",
+          "Z+wz"
+        ],
+        [
+          "U+wx*.78",
+          "max(-2.52,V)",
+          "Q+wz*.78"
+        ],
+        [
+          "U-wx*.78",
+          "max(-2.52,V)",
+          "Q-wz*.78"
+        ]
+      ],
+      "step": 4,
+      "value": {
+        "alpha": "G*sin(pi*p)*(.28+.62*M)*(.7+.3*cos(53*t+b))",
+        "mix": ".1+.85*M",
+        "x": 0,
+        "y": 2.55,
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#FFFFFF",
+        "#467BFF"
+      ],
+      "count": 288,
+      "id": "BurstSparks",
+      "kind": "point",
+      "let": {
+        "A": "tau*h+.44*t+.22*p*sin(tau*k)",
+        "B": "sqrt(max(0,1-C*C))",
+        "C": "2*s-1",
+        "D": "2.43+p*(.45+1.67*k)",
+        "G": "smooth(.7,.98,t)*(1-smooth(7.1,7.85,t))",
+        "cycle": "frac((t-.78)/1.8)",
+        "p": "sat((cycle-.14*r)/.48)"
+      },
+      "name": "向外迸射的雷火星",
+      "step": 4,
+      "value": {
+        "alpha": "G*power(sin(pi*p),.6)*(1-.55*p)*(.7+.3*cos(t*29+tau*r))",
+        "mix": "sat(.14+.86*p)",
+        "size": "(.021+.039*k)*(1-.6*p)",
+        "x": "D*B*sin(A)",
+        "y": "max(.04,2.55+D*C-.56*p*p)",
+        "z": "-D*B*cos(A)"
+      }
+    },
+    {
+      "colors": [
+        "#56A0FF",
+        "#C6FFFF"
+      ],
+      "count": 206,
+      "id": "AssemblyDust",
+      "kind": "point",
+      "let": {
+        "A": "tau*h+.32*t+.65*(1-p)+.44*e",
+        "B": "sqrt(max(0,1-C*C))",
+        "C": "2*s-1",
+        "D": "2.4+(1-p)*(1.2+1.65*k)+e*(.65+1.46*k)",
+        "e": "sat((t-6.94-.31*r)/.75)",
+        "f": "sin(pi*p)+sin(pi*e)",
+        "p": "sat((t-.32*r)/.85)"
+      },
+      "name": "向心聚能与碎光解体",
+      "step": 4,
+      "value": {
+        "alpha": "sat(f)*(.63+.35*sin(t*19+tau*s))",
+        "mix": ".28+.66*k",
+        "size": ".022+.041*k",
+        "x": "D*B*sin(A)",
+        "y": "max(.035,2.55+D*C-.84*e*e)",
+        "z": "-D*B*cos(A)"
+      }
+    },
+    {
+      "colors": [
+        "#2339D9",
+        "#397EFF"
+      ],
+      "count": 88,
+      "ground": true,
+      "id": "GroundCharge",
+      "kind": "halo",
+      "let": {
+        "A": "tau*q+.13*t",
+        "D": ".53+.63*r+.19*F+.04*cos(8*A+t*6)",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)+.92),7)",
+        "G": "smooth(.05,.8,t)*(1-smooth(7.15,7.98,t))"
+      },
+      "name": "足下电磁感应辉环",
+      "step": 4,
+      "value": {
+        "alpha": "G*(.09+.13*F)*(.68+.32*cos(6*A+4*t))",
+        "mix": ".25+.63*F",
+        "size": ".27+.28*s+.15*F",
+        "x": "D*cos(A)",
+        "y": ".045+.016*k",
+        "z": "D*sin(A)"
+      }
+    },
+    {
+      "colors": [
+        "#4B7BFF",
+        "#A5F7FF"
+      ],
+      "count": 77,
+      "ground": true,
+      "id": "GroundCorona",
+      "kind": "point",
+      "let": {
+        "A": "tau*r+1.1*p",
+        "D": ".28+1.61*p",
+        "F": "power(.5+.5*cos(3.49066*(t-1.1)+.8),6)",
+        "G": "smooth(.12,.92,t)*(1-smooth(7.17,8,t))",
+        "p": "frac(s+t*.85)"
+      },
+      "name": "地表残留电屑",
+      "step": 4,
+      "value": {
+        "alpha": "G*sin(pi*p)*(.28+.65*F)",
+        "mix": ".2+.64*F",
+        "size": ".018+.028*h",
+        "x": "D*cos(A)",
+        "y": ".04+.19*sin(pi*p)*k",
+        "z": "D*sin(A)"
+      }
+    }
+  ],
+  "prompt": "C60的五边形与六边形错位护盾特效,雷电护盾版",
+  "seed": 82706711,
+  "selected": "auto",
+  "target": "java-26.4-fabric",
+  "title": "C60的五边形与六边形错位护盾特"
+}

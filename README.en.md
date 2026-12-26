@@ -68,9 +68,13 @@ After the shield absorbs a melee hit, Thorns deals `absorbed damage × Thorns le
 
 ### Specialized shields
 
+![七种护盾 / Seven shield forms](docs/specializations/variants.png)
+
 | Impact | Tide | Storm |
 | --- | --- | --- |
 | ![Impact](docs/specializations/impact.png) | ![Tide](docs/specializations/tide.png) | ![Storm](docs/specializations/storm.png) |
+| **Flame** | **Lightning** | **Frost** |
+| ![Flame](docs/specializations/flame.png) | ![Lightning](docs/specializations/lightning.png) | ![Frost](docs/specializations/frost.png) |
 
 Equip a charged shield in Curios. Moves cost no additional energy. Breaking the shield, removing it or gliding stops propulsion. Movement uses your bound keys and supports diagonals.
 
@@ -80,9 +84,13 @@ Equip a charged shield in Curios. Moves cost no additional energy. Breaking the 
 | Riptide | Swim to propel yourself along your view direction. Double-tap in exposed rain to launch every 0.6 seconds. | About 6 + 6L blocks/s in water and 4 + 4L blocks per rain launch at normal levels. |
 | Wind Burst | Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
 
-Swimming takes priority over rain launches, which take priority over dashes. A stomp resets the current fall distance. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
+The Energy Shield creative tab and JEI list a plain shield and six variants at vanilla maximum levels. They share one item ID. Their names, icons and fields follow their enchantments. A grindstone restores the plain appearance once the specialization is removed. Custom names take precedence.
 
-Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker are accepted but have no special shield ability yet.
+Specializations are mutually exclusive on shields. For command-made combinations, the first matching entry wins in this order — Punch, Riptide, Fire Aspect, Wind Burst, Channeling, Frost Walker. Other enchantments stay on the stack. Ordinary protection rules are unchanged.
+
+A stomp resets the current fall distance. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
+
+Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker add a flame crown, electrical arcs and ice crystals respectively. These three forms currently have visual effects only.
 
 ## Enchantments
 
@@ -170,7 +178,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.0.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.1.jar`.
 
 ## License and Author
 

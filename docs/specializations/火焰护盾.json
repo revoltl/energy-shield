@@ -1,0 +1,773 @@
+{
+  "anchor": "stage",
+  "duration": 7.5,
+  "format": "prism-field-1",
+  "id": "fx76af85a7064f0da6177a",
+  "layers": [
+    {
+      "colors": [
+        "#FF3009",
+        "#FF991B"
+      ],
+      "count": 228,
+      "id": "carbonShell",
+      "kind": "quad",
+      "let": {
+        "A": "R*J",
+        "B": "smooth(L,L+.083,u)*(1-smooth(.87-.04*d*v,.978-.016*d*v,u))",
+        "C": "1.37+.96*G+.082*E+.32*F",
+        "D": "(1.92+.05*p)*S+.015+.018*P+p*(.065+.075*P+.092*E)+.27*(1-B)*(1+d*v)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "smooth(.86,1,u)",
+        "G": "smooth(.01,.17,u)",
+        "H": ".4+.6*smooth(-.36,.27,w*o)",
+        "J": "floor(i/180)",
+        "L": ".018+.064*(1+d*v)+.022*p",
+        "P": ".5+.5*sin(4.2*t-4*d*v)",
+        "R": "(.84667-.12643*p)*S*(.968+.015*P)*B",
+        "S": ".58+.42*G+.035*E+.11*F",
+        "T": "J*(.065+.035*p)*B",
+        "U": "sin(c)*o-cos(c)*v*l",
+        "V": "d*w*cos(c)",
+        "W": "sin(c)*l+cos(c)*v*o",
+        "X": "sin(b)*o-cos(b)*v*l",
+        "Y": "d*w*cos(b)",
+        "Z": "sin(b)*l+cos(b)*v*o",
+        "a": ".29*t-.68+pi*.2*((1-d)*.5+1-p+2*floor(f/2))",
+        "b": "d*(tau*j/m+g*pi+(1-p)*pi/6)+p*(.03*sin(3*t-3*d*v)+.31*(1-B)+.065*E)",
+        "c": "b+d*tau/m",
+        "d": "1-2*(f-2*floor(f/2))",
+        "f": "floor(j/m)-10*(1-p)",
+        "g": "p*lt(f,2)",
+        "j": "i-180*J",
+        "l": "sin(a)",
+        "m": "6-p",
+        "o": "cos(a)",
+        "p": "lt(j,60)",
+        "v": "ifpos(p,.4472136+.5527864*g,.1875925+.607062*lt(f,10))",
+        "w": "sqrt(max(0,1-v*v))"
+      },
+      "name": "五六边形熔晶盾面",
+      "points": [
+        [
+          "A*X",
+          "A*Y",
+          "A*Z"
+        ],
+        [
+          "R*X-T*w*l",
+          "R*Y-T*d*v",
+          "R*Z+T*w*o"
+        ],
+        [
+          "R*U-T*w*l",
+          "R*V-T*d*v",
+          "R*W+T*w*o"
+        ],
+        [
+          "A*U",
+          "A*V",
+          "A*W"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "B*H*mix(.105+.065*p+.065*P+.105*E,.48+.22*p,J)",
+        "mix": "sat(.12+.58*p+.21*P+.18*E-.12*J)",
+        "x": "w*l*D",
+        "y": "C+d*v*D",
+        "z": "-w*o*D"
+      }
+    },
+    {
+      "colors": [
+        "#FF4B06",
+        "#FFF3A0"
+      ],
+      "count": 343,
+      "id": "moltenEdges",
+      "kind": "quad",
+      "let": {
+        "A": "R*ifpos(J-1.5,.755,ifpos(J-.5,.948,.842))",
+        "B": "smooth(L,L+.083,u)*(1-smooth(.87-.04*d*v,.978-.016*d*v,u))",
+        "C": "1.37+.96*G+.082*E+.32*F",
+        "D": "(1.92+.05*p)*S+.019+.018*P+p*(.065+.075*P+.092*E)+.27*(1-B)*(1+d*v)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "smooth(.86,1,u)",
+        "G": "smooth(.01,.17,u)",
+        "H": ".43+.57*smooth(-.36,.27,w*o)",
+        "I": "ifpos(J-1.5,.29+.39*p,ifpos(J-.5,.97,.33+.12*p))",
+        "J": "floor(i/180)",
+        "L": ".018+.064*(1+d*v)+.022*p",
+        "M": "ifpos(J-1.5,.28+.31*p,ifpos(J-.5,.49+.23*p,.045))",
+        "P": ".5+.5*sin(4.2*t-4*d*v)",
+        "R": "(.84667-.12643*p)*S*(.968+.015*P)*B",
+        "S": ".58+.42*G+.035*E+.11*F",
+        "T": "R*ifpos(J-1.5,.775,ifpos(J-.5,1,.948))",
+        "U": "sin(c)*o-cos(c)*v*l",
+        "V": "d*w*cos(c)",
+        "W": "sin(c)*l+cos(c)*v*o",
+        "X": "sin(b)*o-cos(b)*v*l",
+        "Y": "d*w*cos(b)",
+        "Z": "sin(b)*l+cos(b)*v*o",
+        "a": ".29*t-.68+pi*.2*((1-d)*.5+1-p+2*floor(f/2))",
+        "b": "d*(tau*j/m+g*pi+(1-p)*pi/6)+p*(.03*sin(3*t-3*d*v)+.31*(1-B)+.065*E)",
+        "c": "b+d*tau/m",
+        "d": "1-2*(f-2*floor(f/2))",
+        "f": "floor(j/m)-10*(1-p)",
+        "g": "p*lt(f,2)",
+        "j": "i-180*J",
+        "l": "sin(a)",
+        "m": "6-p",
+        "o": "cos(a)",
+        "p": "lt(j,60)",
+        "v": "ifpos(p,.4472136+.5527864*g,.1875925+.607062*lt(f,10))",
+        "w": "sqrt(max(0,1-v*v))"
+      },
+      "name": "三重熔金镶边",
+      "points": [
+        [
+          "A*X",
+          "A*Y",
+          "A*Z"
+        ],
+        [
+          "T*X",
+          "T*Y",
+          "T*Z"
+        ],
+        [
+          "T*U",
+          "T*V",
+          "T*W"
+        ],
+        [
+          "A*U",
+          "A*V",
+          "A*W"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "B*H*I*(.86+.14*P)",
+        "mix": "sat(M+.13*P+.26*E)",
+        "x": "w*l*D",
+        "y": "C+d*v*D",
+        "z": "-w*o*D"
+      }
+    },
+    {
+      "colors": [
+        "#FF9D19",
+        "#FFF7B4"
+      ],
+      "count": 38,
+      "id": "pentInlay",
+      "kind": "quad",
+      "let": {
+        "B": "smooth(L,L+.083,u)*(1-smooth(.87-.04*d*v,.978-.016*d*v,u))",
+        "C": "1.37+.96*G+.082*E+.32*F",
+        "D": "1.97*S+.089+.093*P+.092*E+.27*(1-B)*(1+d*v)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "smooth(.86,1,u)",
+        "G": "smooth(.01,.17,u)",
+        "H": ".4+.6*smooth(-.36,.27,w*o)",
+        "L": ".04+.064*(1+d*v)",
+        "P": ".5+.5*sin(4.2*t-4*d*v)",
+        "R": ".72024*S*(.968+.015*P)*B",
+        "S": ".58+.42*G+.035*E+.11*F",
+        "U": "cos(b)*o+sin(b)*v*l",
+        "V": "-d*w*sin(b)",
+        "W": "cos(b)*l-sin(b)*v*o",
+        "X": "sin(b)*o-cos(b)*v*l",
+        "Y": "d*w*cos(b)",
+        "Z": "sin(b)*l+cos(b)*v*o",
+        "a": ".29*t-.68+pi*.2*((1-d)*.5+2*floor(f/2))",
+        "b": "d*(tau*i/5+g*pi)+.03*sin(3*t-3*d*v)+.31*(1-B)+.065*E",
+        "d": "1-2*(f-2*floor(f/2))",
+        "f": "floor(i/5)",
+        "g": "lt(f,2)",
+        "l": "sin(a)",
+        "o": "cos(a)",
+        "v": ".4472136+.5527864*g",
+        "w": "sqrt(max(0,1-v*v))"
+      },
+      "name": "五角盾片楔形金饰",
+      "points": [
+        [
+          ".61*R*X",
+          ".61*R*Y",
+          ".61*R*Z"
+        ],
+        [
+          "R*(.785*X-.07*U)",
+          "R*(.785*Y-.07*V)",
+          "R*(.785*Z-.07*W)"
+        ],
+        [
+          ".965*R*X",
+          ".965*R*Y",
+          ".965*R*Z"
+        ],
+        [
+          "R*(.785*X+.07*U)",
+          "R*(.785*Y+.07*V)",
+          "R*(.785*Z+.07*W)"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "B*H*(.76+.23*P)",
+        "mix": "sat(.32+.4*P+.35*E)",
+        "x": "w*l*D",
+        "y": "C+d*v*D",
+        "z": "-w*o*D"
+      }
+    },
+    {
+      "colors": [
+        "#FF3103",
+        "#FFAC22"
+      ],
+      "count": 343,
+      "id": "seamGlow",
+      "kind": "halo",
+      "let": {
+        "A": "w*D-v*cb*R",
+        "B": "smooth(L,L+.083,u)*(1-smooth(.87-.04*d*v,.978-.016*d*v,u))",
+        "C": "1.37+.96*G+.082*E+.32*F",
+        "D": "(1.92+.05*p)*S+.026+.018*P+p*(.065+.075*P+.092*E)+.27*(1-B)*(1+d*v)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "smooth(.86,1,u)",
+        "G": "smooth(.01,.17,u)",
+        "H": ".45+.55*smooth(-.36,.27,w*o)",
+        "L": ".018+.064*(1+d*v)+.022*p",
+        "P": ".5+.5*sin(4.2*t-4*d*v)",
+        "R": "(.84667-.12643*p)*S*(.968+.015*P)*B",
+        "S": ".58+.42*G+.035*E+.11*F",
+        "a": ".29*t-.68+pi*.2*((1-d)*.5+1-p+2*floor(f/2))",
+        "b": "d*(tau*j/m+g*pi+(1-p)*pi/6)+p*(.03*sin(3*t-3*d*v)+.31*(1-B)+.065*E)",
+        "c": "b+d*tau/m",
+        "cb": "mix(cos(b),cos(c),e)",
+        "d": "1-2*(f-2*floor(f/2))",
+        "e": "(i-3*j+.5)/3",
+        "f": "floor(j/m)-10*(1-p)",
+        "g": "p*lt(f,2)",
+        "j": "floor(i/3)",
+        "l": "sin(a)",
+        "m": "6-p",
+        "o": "cos(a)",
+        "p": "lt(j,60)",
+        "pulse": ".5+.5*sin(8*t-6*d*v+.7*j+2*e)",
+        "sb": "mix(sin(b),sin(c),e)",
+        "v": "ifpos(p,.4472136+.5527864*g,.1875925+.607062*lt(f,10))",
+        "w": "sqrt(max(0,1-v*v))"
+      },
+      "name": "流动的炽红接缝",
+      "step": 2,
+      "value": {
+        "alpha": "B*H*(.15+.11*pulse+.13*E)",
+        "mix": ".12+.32*p+.29*pulse+.18*E",
+        "size": "(.24+.14*pulse+.14*E)*B",
+        "x": "A*l+sb*R*o",
+        "y": "C+d*(v*D+w*cb*R)",
+        "z": "-A*o+sb*R*l"
+      }
+    },
+    {
+      "colors": [
+        "#FF670A",
+        "#FFE26A"
+      ],
+      "count": 38,
+      "id": "carbonNodes",
+      "kind": "halo",
+      "let": {
+        "A": "w*D-v*cos(b)*R",
+        "B": "smooth(L,L+.083,u)*(1-smooth(.87-.04*d*v,.978-.016*d*v,u))",
+        "C": "1.37+.96*G+.082*E+.32*F",
+        "D": "1.97*S+.087+.093*P+.092*E+.27*(1-B)*(1+d*v)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "smooth(.86,1,u)",
+        "G": "smooth(.01,.17,u)",
+        "L": ".04+.064*(1+d*v)",
+        "M": ".5+.5*sin(9*t+i*2.41)",
+        "P": ".5+.5*sin(4.2*t-4*d*v)",
+        "R": ".72024*S*(.968+.015*P)*B",
+        "S": ".58+.42*G+.035*E+.11*F",
+        "a": ".29*t-.68+pi*.2*((1-d)*.5+2*floor(f/2))",
+        "b": "d*(tau*i/5+g*pi)+.03*sin(3*t-3*d*v)+.31*(1-B)+.065*E",
+        "d": "1-2*(f-2*floor(f/2))",
+        "f": "floor(i/5)",
+        "g": "lt(f,2)",
+        "l": "sin(a)",
+        "o": "cos(a)",
+        "v": ".4472136+.5527864*g",
+        "w": "sqrt(max(0,1-v*v))"
+      },
+      "name": "六十枚炽热碳节点",
+      "step": 2,
+      "value": {
+        "alpha": "B*(.52+.34*M)",
+        "mix": "sat(.4+.38*M+.31*E)",
+        "size": "B*(.21+.115*M+.12*E)",
+        "x": "A*l+sin(b)*R*o",
+        "y": "C+d*(v*D+w*cos(b)*R)",
+        "z": "-A*o+sin(b)*R*l"
+      }
+    },
+    {
+      "colors": [
+        "#FFE079",
+        "#FFFFDB"
+      ],
+      "count": 38,
+      "id": "carbonPins",
+      "kind": "point",
+      "let": {
+        "A": "w*D-v*cos(b)*R",
+        "B": "smooth(L,L+.083,u)*(1-smooth(.87-.04*d*v,.978-.016*d*v,u))",
+        "C": "1.37+.96*G+.082*E+.32*F",
+        "D": "1.97*S+.098+.093*P+.092*E+.27*(1-B)*(1+d*v)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "smooth(.86,1,u)",
+        "G": "smooth(.01,.17,u)",
+        "L": ".04+.064*(1+d*v)",
+        "P": ".5+.5*sin(4.2*t-4*d*v)",
+        "R": ".72024*S*(.968+.015*P)*B",
+        "S": ".58+.42*G+.035*E+.11*F",
+        "a": ".29*t-.68+pi*.2*((1-d)*.5+2*floor(f/2))",
+        "b": "d*(tau*i/5+g*pi)+.03*sin(3*t-3*d*v)+.31*(1-B)+.065*E",
+        "d": "1-2*(f-2*floor(f/2))",
+        "f": "floor(i/5)",
+        "g": "lt(f,2)",
+        "l": "sin(a)",
+        "o": "cos(a)",
+        "v": ".4472136+.5527864*g",
+        "w": "sqrt(max(0,1-v*v))"
+      },
+      "name": "白金节点高光",
+      "step": 2,
+      "value": {
+        "alpha": "B*(.77+.22*sin(8*t+i))",
+        "mix": ".5+.5*P",
+        "size": "B*(.054+.022*P+.028*E)",
+        "x": "A*l+sin(b)*R*o",
+        "y": "C+d*(v*D+w*cos(b)*R)",
+        "z": "-A*o+sin(b)*R*l"
+      }
+    },
+    {
+      "colors": [
+        "#FF4906",
+        "#FFCB40"
+      ],
+      "count": 99,
+      "id": "heatWave",
+      "kind": "halo",
+      "let": {
+        "A": "sin(pi*T)",
+        "C": "1.37+.96*smooth(.01,.17,u)",
+        "D": "2.2*(.58+.42*smooth(.01,.17,u))",
+        "T": "sat((u-.05)/.245)",
+        "a": "tau*q+.7*t",
+        "b": "-1.4+2.8*T+.08*(r-.5)"
+      },
+      "name": "自下而上点燃盾壳",
+      "step": 2,
+      "value": {
+        "alpha": "A*(.22+.28*h)",
+        "mix": "s",
+        "size": ".23+.2*s",
+        "x": "D*cos(b)*sin(a)",
+        "y": "C+D*sin(b)",
+        "z": "-D*cos(b)*cos(a)"
+      }
+    },
+    {
+      "colors": [
+        "#FF3103",
+        "#FFF479"
+      ],
+      "count": 447,
+      "id": "flameBlades",
+      "kind": "quad",
+      "let": {
+        "A": "seg*.25*(1-.36*inner)",
+        "B": "(seg+1)*.25*(1-.36*inner)",
+        "C": "1.37+.96*smooth(.01,.17,u)+.082*E+.32*smooth(.86,1,u)",
+        "D": "2.145*S+.025+.18*life+.025*inner",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "1-smooth(.865,.99,u)",
+        "G": "smooth(.025,.185,u)",
+        "H": "smooth(.025+.05*(1+sin(b)),.165+.04*sin(b),u)",
+        "M": "(.57+.72*seed+.43*E)*(.72+.28*sin(pi*life))*(.5+.5*G)",
+        "S": ".58+.42*smooth(.01,.17,u)+.035*E",
+        "U": "cos(a+.83*sin(j*4.16))",
+        "V": "sin(a+.83*sin(j*4.16))",
+        "a": "2.399963*j+.29*t-.68+.23*life",
+        "b": "-1.14+2.46*seedB+.245*life",
+        "ba": "min(1.555,b+.385*M*A)",
+        "bb": "min(1.555,b+.385*M*B)",
+        "inner": "floor(knot/4)",
+        "j": "floor(i/8)",
+        "knot": "i-8*j",
+        "l": "sin(a)",
+        "life": "frac(seed+t*(.71+.46*seedC))",
+        "o": "cos(a)",
+        "ra": "(D+.15*A)*cos(ba)",
+        "rb": "(D+.15*B)*cos(bb)",
+        "sa": "M*A*(.17*sin(6*A+seed*13+6*t)+.16)",
+        "sb": "M*B*(.17*sin(6*B+seed*13+6*t)+.16)",
+        "seed": "frac(j*.618034+.147)",
+        "seedB": "frac(j*.414214+.213)",
+        "seedC": "frac(j*.754878+.36)",
+        "seg": "knot-4*inner",
+        "wa": "(.088+.105*seedC)*(1-.49*inner)*power(1-seg*.25,.73)*(.65+.35*sin(pi*life))",
+        "wb": "(.088+.105*seedC)*(1-.49*inner)*power(1-(seg+1)*.25,.73)*(.65+.35*sin(pi*life))",
+        "xa": "ra*l+sa*o",
+        "xb": "rb*l+sb*o",
+        "ya": "(D+.15*A)*sin(ba)+M*A*(.48+.5*max(0,sin(b)))",
+        "yb": "(D+.15*B)*sin(bb)+M*B*(.48+.5*max(0,sin(b)))",
+        "za": "-ra*o+sa*l",
+        "zb": "-rb*o+sb*l"
+      },
+      "name": "双层卷曲烈焰锋芒",
+      "points": [
+        [
+          "xa-wa*U",
+          "ya",
+          "za-wa*V"
+        ],
+        [
+          "xa+wa*U",
+          "ya",
+          "za+wa*V"
+        ],
+        [
+          "xb+wb*U",
+          "yb",
+          "zb+wb*V"
+        ],
+        [
+          "xb-wb*U",
+          "yb",
+          "zb-wb*V"
+        ]
+      ],
+      "step": 3,
+      "value": {
+        "alpha": "H*F*sin(pi*life)*(.48+.29*inner)*(.74+.26*abs(sin(a)))*(.98-.12*seg)",
+        "mix": "sat(.29+.57*inner-.085*seg+.115*E+.08*seedC)",
+        "x": 0,
+        "y": "C",
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#FF2B02",
+        "#FFB425"
+      ],
+      "count": 279,
+      "id": "flameAura",
+      "kind": "halo",
+      "let": {
+        "A": "(i-5*j+.2)/5",
+        "C": "1.37+.96*smooth(.01,.17,u)+.082*E+.32*smooth(.86,1,u)",
+        "D": "2.145*S+.025+.18*life+.15*A",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "F": "1-smooth(.865,.99,u)",
+        "G": "smooth(.025,.185,u)",
+        "M": "(.57+.72*seed+.43*E)*(.72+.28*sin(pi*life))*(.5+.5*G)",
+        "R": "D*cos(ba)",
+        "S": ".58+.42*smooth(.01,.17,u)+.035*E",
+        "Y": "D*sin(ba)+M*A*(.48+.5*max(0,sin(b)))",
+        "a": "2.399963*j+.29*t-.68+.23*life",
+        "b": "-1.14+2.46*seedB+.245*life",
+        "ba": "min(1.555,b+.385*M*A)",
+        "j": "floor(i/5)",
+        "life": "frac(seed+t*(.71+.46*seedC))",
+        "seed": "frac(j*.618034+.147)",
+        "seedB": "frac(j*.414214+.213)",
+        "seedC": "frac(j*.754878+.36)",
+        "shift": "M*A*(.17*sin(6*A+seed*13+6*t)+.16)"
+      },
+      "name": "火舌周围的橙红热光",
+      "step": 3,
+      "value": {
+        "alpha": "G*F*sin(pi*life)*(.265+.12*E)*(1-.48*A)",
+        "mix": "sat(.66-.56*A+.21*seed+.14*E)",
+        "size": "(.39+.19*seedC+.19*E)*(1-.64*A)",
+        "x": "R*sin(a)+shift*cos(a)",
+        "y": "C+Y",
+        "z": "-R*cos(a)+shift*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#FF4204",
+        "#FFD239"
+      ],
+      "count": 117,
+      "id": "fireCrown",
+      "kind": "halo",
+      "let": {
+        "D": "2.15+.09*E",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "G": "smooth(.14,.27,u)*(1-smooth(.85,.99,u))",
+        "R": "(.34+1.36*k)*(1-.47*life)+.095*sin(t*7+9*r)",
+        "Y": "sqrt(max(0,D*D-(.34+1.36*k)*(.34+1.36*k)))",
+        "a": "r*tau+.29*t+.52*life",
+        "life": "frac(s+t*(.65+.48*h))"
+      },
+      "name": "球顶升腾火冠",
+      "step": 3,
+      "value": {
+        "alpha": "G*sin(pi*life)*(.27+.16*E)",
+        "mix": "sat(.87-.78*life+.08*sin(8*t+tau*r))",
+        "size": "(.19+.27*h)*(1-.72*life)",
+        "x": "R*sin(a)+.15*life*sin(5*t+tau*k)",
+        "y": "2.33+Y+life*(.54+.9*h+.67*E)",
+        "z": "-R*cos(a)+.12*life*cos(t*6+8*k)"
+      }
+    },
+    {
+      "colors": [
+        "#FF6A0B",
+        "#FFF4A4"
+      ],
+      "count": 215,
+      "id": "fireDust",
+      "kind": "point",
+      "let": {
+        "D": "2.13+.15*h+life*(.3+.68*s+.65*E)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "G": "smooth(.055,.2,u)*(1-smooth(.88,1,u))",
+        "a": "s*tau+.32*t+life*(.3+.8*h)",
+        "b": "-1.15+2.12*k+.64*life",
+        "life": "frac(r+t*(.36+.48*k))"
+      },
+      "name": "绕盾上升的灼热火星",
+      "step": 3,
+      "value": {
+        "alpha": "G*sin(pi*life)*(.7+.3*sin(19*t+tau*s))",
+        "mix": "sat(1-life+.18*k)",
+        "size": "(.019+.047*h)*(1-.54*life)",
+        "x": "D*cos(b)*sin(a)+.09*sin(t*6+8*h)",
+        "y": "max(.08,2.33+2.13*sin(b)+life*(.55+1.03*h+.46*E))",
+        "z": "-D*cos(b)*cos(a)+.09*cos(t*5+9*h)"
+      }
+    },
+    {
+      "colors": [
+        "#FF3303",
+        "#FFB827"
+      ],
+      "count": 116,
+      "ground": true,
+      "id": "groundFire",
+      "kind": "halo",
+      "let": {
+        "D": "(.34+1.01*smooth(.005,.13,u)+.29*E)*(.89+.18*s)+.16*life",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "G": "smooth(0,.085,u)*(1-smooth(.87,.985,u))",
+        "a": "tau*q+.68*t+.08*sin(t*4+tau*s)",
+        "life": "frac(r+1.13*t)"
+      },
+      "name": "贴地旋燃火环",
+      "step": 4,
+      "value": {
+        "alpha": "G*(1-life)*(.42+.29*E)",
+        "mix": "sat(.32+.56*(1-life)+.12*k)",
+        "size": ".2+.23*h+.12*E",
+        "x": "D*sin(a)",
+        "y": ".045+.115*life",
+        "z": "-D*cos(a)"
+      }
+    },
+    {
+      "colors": [
+        "#FF5B08",
+        "#FFDF60"
+      ],
+      "count": 81,
+      "ground": true,
+      "id": "groundRings",
+      "kind": "quad",
+      "let": {
+        "D": "R-(.033+.016*j+.018*E)",
+        "E": "smooth(.59,.655,u)*(1-smooth(.655,.777,u))",
+        "G": "smooth(.005,.105,u)*(1-smooth(.84,.97,u))",
+        "R": "(.25+1.15*smooth(0,.13,u)+.23*E)*(1-.19*j)",
+        "a": "tau*i/64+.48*t*(1-2*j)",
+        "b": "a+tau/64",
+        "j": "floor(i/64)"
+      },
+      "name": "熔金起盾双环",
+      "points": [
+        [
+          "D*sin(a)",
+          0,
+          "-D*cos(a)"
+        ],
+        [
+          "R*sin(a)",
+          0,
+          "-R*cos(a)"
+        ],
+        [
+          "R*sin(b)",
+          0,
+          "-R*cos(b)"
+        ],
+        [
+          "D*sin(b)",
+          0,
+          "-D*cos(b)"
+        ]
+      ],
+      "step": 4,
+      "value": {
+        "alpha": "G*(.58+.22*sin(3*t+.4*i)+.15*E)",
+        "mix": ".38+.39*j+.18*E",
+        "x": 0,
+        "y": ".048+.008*j",
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#FF5C09",
+        "#FFF4A5"
+      ],
+      "count": 60,
+      "ground": true,
+      "id": "eruptionRing",
+      "kind": "quad",
+      "let": {
+        "A": "smooth(.627,.649,u)*(1-smooth(.666,.837,u))",
+        "D": "R-(.045+.14*(1-life))",
+        "R": "1.35+3.12*(1-(1-life)*(1-life))",
+        "a": "tau*i/96",
+        "b": "tau*(i+1)/96",
+        "life": "sat((u-.627)/.21)"
+      },
+      "name": "爆燃扩散冲击环",
+      "points": [
+        [
+          "D*sin(a)",
+          0,
+          "-D*cos(a)"
+        ],
+        [
+          "R*sin(a)",
+          0,
+          "-R*cos(a)"
+        ],
+        [
+          "R*sin(b)",
+          0,
+          "-R*cos(b)"
+        ],
+        [
+          "D*sin(b)",
+          0,
+          "-D*cos(b)"
+        ]
+      ],
+      "step": 4,
+      "value": {
+        "alpha": "A*(.75+.24*sin(9*a+6*t))",
+        "mix": "1-life",
+        "x": 0,
+        "y": ".078+.034*life",
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#FF3505",
+        "#FFB41F"
+      ],
+      "count": 96,
+      "ground": true,
+      "id": "shockFire",
+      "kind": "halo",
+      "let": {
+        "A": "smooth(.627,.649,u)*(1-smooth(.666,.837,u))",
+        "R": "1.35+3.12*(1-(1-life)*(1-life))+.28*(s-.5)",
+        "a": "tau*q+.085*r",
+        "life": "sat((u-.627)/.21)"
+      },
+      "name": "冲击环外沿飞焰",
+      "step": 4,
+      "value": {
+        "alpha": "A*(.28+.37*r)",
+        "mix": "sat(1-life+.14*h)",
+        "size": "(.28+.4*k)*(1-.42*life)",
+        "x": "R*sin(a)",
+        "y": ".09+.29*h*sin(pi*life)",
+        "z": "-R*cos(a)"
+      }
+    },
+    {
+      "colors": [
+        "#FF5A09",
+        "#FFF6A2"
+      ],
+      "count": 71,
+      "id": "burstCinders",
+      "kind": "quad",
+      "let": {
+        "A": "(.018+.024*k)*(1-.6*life)",
+        "D": "2.2+life*(1.08+1.64*r)",
+        "L": "(.105+.24*h)*(1-.67*life)",
+        "U": "cos(a)*A",
+        "V": "sin(a)*A",
+        "X": "cos(b)*sin(a)",
+        "Y": "sin(b)",
+        "Z": "-cos(b)*cos(a)",
+        "a": "tau*s+.22*life",
+        "b": "-.86+2.15*k",
+        "life": "sat((u-.635-.032*r)/(.16+.09*h))"
+      },
+      "name": "爆燃迸射熔金碎火",
+      "points": [
+        [
+          "-L*X",
+          "-L*(Y+.5)",
+          "-L*Z"
+        ],
+        [
+          "U",
+          0,
+          "V"
+        ],
+        [
+          "L*X",
+          "L*(Y+.5)",
+          "L*Z"
+        ],
+        [
+          "-U",
+          0,
+          "-V"
+        ]
+      ],
+      "step": 4,
+      "value": {
+        "alpha": "sin(pi*life)*(.75+.25*h)",
+        "mix": "1-.82*life",
+        "x": "D*X",
+        "y": "max(.12,2.33+2.18*Y+life*(.68+1.8*k)-1.25*life*life)",
+        "z": "D*Z"
+      }
+    }
+  ],
+  "prompt": "C60的五边形与六边形错位护盾特效,烈焰护盾版",
+  "seed": 20326061,
+  "selected": "auto",
+  "target": "java-26.4-fabric",
+  "title": "C60的五边形与六边形错位护盾特"
+}

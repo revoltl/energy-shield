@@ -1,0 +1,749 @@
+{
+  "anchor": "stage",
+  "duration": 8.0,
+  "format": "prism-field-1",
+  "id": "fx2769d755feb411c51d14",
+  "layers": [
+    {
+      "colors": [
+        "#1256DD",
+        "#E1FFFF"
+      ],
+      "count": 653,
+      "id": "c60_shell",
+      "kind": "quad",
+      "let": {
+        "B": "exp(-19*hit*hit)",
+        "G": ".5875+.6625*smooth(0,1.42,t)",
+        "H": "(2.26728+.06016*p)*G+(.22+.14*p)*(1-L)+(.085+.252*p)*B+p*L*(.156+.016*sin(t*2.8+4*w*c))",
+        "L": "on*(1-off)",
+        "W": "G*(1-.1493492*p)*(.45+.55*L-.075*B)",
+        "a": "rot+(2*l+1-p+(1-w)*.5+5*o)*pi/5",
+        "ax": "-c*ca*uA-sa*vA",
+        "ay": "w*d*uA",
+        "az": "-c*sa*uA+ca*vA",
+        "b": "6-p",
+        "back": "(.095*G+p*(.057+.21*B))*wall",
+        "band": "lt(m,3)-core-line",
+        "bx": "-c*ca*uB-sa*vB",
+        "by": "w*d*uB",
+        "bz": "-c*sa*uB+ca*vB",
+        "c": "mix(.18759247+.607062*lt(l,5),.4472136+.5527864*o,p)",
+        "ca": "cos(a)",
+        "core": "lt(m,1)",
+        "d": "sqrt(max(0,1-c*c))",
+        "dx": "back*d*ca",
+        "dy": "back*w*c",
+        "dz": "back*d*sa",
+        "e": "w*(tau*j/b+(1-p)*pi/6+(2*p-1)*(.52*(1-L)+.068*B))",
+        "ee": "e+w*tau/b",
+        "f": "floor((j-60*(1-p))/b)",
+        "hit": "t-3.63-.66*(1+w*c)-p*(.11+.051*(l-3)*(1-o))",
+        "j": "i-180*m",
+        "l": "f-(1-w)*(5-2*p)",
+        "line": "lt(m,2)-core",
+        "m": "floor(i/180)",
+        "o": "p*lt(l,1)",
+        "off": "smooth(6.42,7.34,t-.24*(1-w*c)-.08*p)",
+        "on": "smooth(0,.72,t-.36*(1+w*c)-.18*p)",
+        "p": "lt(j,60)",
+        "ri": ".764*line+.855*band+.9186*rim+.968*wall",
+        "rim": "lt(2,m)-wall",
+        "ro": ".855*core+.785*line+.9186*band+.968*(rim+wall)",
+        "rot": ".19*t+.48*smooth(0,1.8,t)+.28*smooth(3.45,5.25,t)",
+        "sa": "sin(a)",
+        "shine": ".5+.5*sin(2.7*t+f*1.73+p*3)",
+        "uA": "W*cos(e)",
+        "uB": "W*cos(ee)",
+        "vA": "W*sin(e)",
+        "vB": "W*sin(ee)",
+        "w": "1-2*floor(f/(10-4*p))",
+        "wall": "lt(3,m)"
+      },
+      "name": "截角二十面体冰甲",
+      "points": [
+        [
+          "ro*ax",
+          "ro*ay",
+          "ro*az"
+        ],
+        [
+          "ro*bx",
+          "ro*by",
+          "ro*bz"
+        ],
+        [
+          "ri*bx-dx",
+          "ri*by-dy",
+          "ri*bz-dz"
+        ],
+        [
+          "ri*ax-dx",
+          "ri*ay-dy",
+          "ri*az-dz"
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "L*sat(core*(.102-.042*p+.034*shine+.1*B)+line*(.49+.15*p+.28*B)+band*(.28+.08*p+.22*B)+rim*(.91+.06*p+.08*shine+.1*B)+wall*(.34+.1*p+.19*B))",
+        "mix": "sat(.025+.085*p+.055*shine+.025*sin(j*4.1)+.42*line+.2*band+.813*rim+.22*wall+.24*B)",
+        "x": "H*d*ca",
+        "y": "1.41+1.72*G+H*w*c",
+        "z": "H*d*sa"
+      }
+    },
+    {
+      "colors": [
+        "#08DFFF",
+        "#76FFF4"
+      ],
+      "count": 43,
+      "id": "cyan_pentagons",
+      "kind": "quad",
+      "let": {
+        "B": "exp(-19*hit*hit)",
+        "G": ".5875+.6625*smooth(0,1.42,t)",
+        "H": "2.32744*G+.36*(1-L)+.337*B+L*(.156+.016*sin(t*2.8+4*w*c))+.005",
+        "L": "smooth(0,.72,t-.36*(1+w*c)-.18)*(1-smooth(6.42,7.34,t-.24*(1-w*c)-.08))",
+        "W": ".8506508*G*(.45+.55*L-.075*B)*.9186",
+        "a": "rot+(2*l+(1-w)*.5+5*o)*pi/5",
+        "c": ".4472136+.5527864*o",
+        "ca": "cos(a)",
+        "d": "sqrt(max(0,1-c*c))",
+        "e": "w*(tau*i/5+.52*(1-L)+.068*B)",
+        "ee": "e+w*tau/5",
+        "f": "floor(i/5)",
+        "glint": ".5+.5*sin(t*2.7+f*1.73+i*1.25664)",
+        "hit": "t-3.63-.66*(1+w*c)-.11-.051*(l-3)*(1-o)",
+        "l": "f-3*(1-w)",
+        "o": "lt(l,1)",
+        "rot": ".19*t+.48*smooth(0,1.8,t)+.28*smooth(3.45,5.25,t)",
+        "sa": "sin(a)",
+        "ua": "W*cos(e)",
+        "ub": "W*cos(ee)",
+        "va": "W*sin(e)",
+        "vb": "W*sin(ee)",
+        "w": "1-2*floor(f/6)"
+      },
+      "name": "凸起冰青五边晶面",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          "-c*ca*ua-sa*va",
+          "w*d*ua",
+          "-c*sa*ua+ca*va"
+        ],
+        [
+          "-c*ca*ub-sa*vb",
+          "w*d*ub",
+          "-c*sa*ub+ca*vb"
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "step": 1,
+      "value": {
+        "alpha": "L*(.285+.08*glint+.21*B)",
+        "mix": "sat(.19+.36*glint+.39*B)",
+        "x": "H*d*ca",
+        "y": "1.41+1.72*G+H*w*c",
+        "z": "H*d*sa"
+      }
+    },
+    {
+      "colors": [
+        "#45DAFF",
+        "#F4FFFF"
+      ],
+      "count": 87,
+      "id": "carbon_nodes",
+      "kind": "halo",
+      "let": {
+        "B": "exp(-19*hit*hit)",
+        "G": ".5875+.6625*smooth(0,1.42,t)",
+        "H": "2.32744*G+.36*(1-L)+.337*B+L*(.156+.016*sin(t*2.8+4*w*c))+.012",
+        "L": "smooth(0,.72,t-.36*(1+w*c)-.18)*(1-smooth(6.42,7.34,t-.24*(1-w*c)-.08))",
+        "P": "H*d-c*U",
+        "U": "W*cos(e)",
+        "V": "W*sin(e)",
+        "W": ".8506508*G*(.45+.55*L-.075*B)*.959",
+        "a": "rot+(2*l+(1-w)*.5+5*o)*pi/5",
+        "c": ".4472136+.5527864*o",
+        "ca": "cos(a)",
+        "d": "sqrt(max(0,1-c*c))",
+        "e": "w*(tau*j/5+.52*(1-L)+.068*B)",
+        "hit": "t-3.63-.66*(1+w*c)-.11-.051*(l-3)*(1-o)",
+        "j": "i-60*m",
+        "l": "floor(j/5)-3*(1-w)",
+        "m": "floor(i/60)",
+        "o": "lt(l,1)",
+        "rot": ".19*t+.48*smooth(0,1.8,t)+.28*smooth(3.45,5.25,t)",
+        "sa": "sin(a)",
+        "w": "1-2*floor(j/30)"
+      },
+      "name": "六十顶点冰晶铆钉",
+      "step": 1,
+      "value": {
+        "alpha": "L*(.52+.45*m)*(.85+.15*sin(5*t+j))",
+        "mix": ".18+.82*m",
+        "size": "(.225-.153*m)*(.91+.14*sin(4*t+j*2.7)+.7*B)*G",
+        "x": "P*ca-V*sa",
+        "y": "1.41+1.72*G+w*(H*c+d*U)",
+        "z": "P*sa+V*ca"
+      }
+    },
+    {
+      "colors": [
+        "#65D7FF",
+        "#F0FFFF"
+      ],
+      "count": 392,
+      "id": "frost_engrave",
+      "kind": "quad",
+      "let": {
+        "B": "exp(-19*hit*hit)",
+        "G": ".5875+.6625*smooth(0,1.42,t)",
+        "H": "(2.26728+.06016*p)*G+(.22+.14*p)*(1-L)+(.085+.252*p)*B+p*L*(.156+.016*sin(t*2.8+4*w*c))+.012",
+        "L": "smooth(0,.72,t-.36*(1+w*c)-.18*p)*(1-smooth(6.42,7.34,t-.24*(1-w*c)-.08*p))",
+        "W": "G*(1-.1493492*p)*(.45+.55*L-.075*B)",
+        "a": "rot+(2*l+1-p+(1-w)*.5+5*o)*pi/5",
+        "ax": "W*(-c*ca*ce-sa*se)",
+        "ay": "W*w*d*ce",
+        "az": "W*(-c*sa*ce+ca*se)",
+        "b": "6-p",
+        "c": "mix(.18759247+.607062*lt(l,5),.4472136+.5527864*o,p)",
+        "ca": "cos(a)",
+        "ce": "cos(e)",
+        "d": "sqrt(max(0,1-c*c))",
+        "dx": "len*ax+span*vx",
+        "dy": "len*ay+span*vy",
+        "dz": "len*az+span*vz",
+        "e": "w*(tau*j/b+(1-p)*pi/6+(2*p-1)*(.52*(1-L)+.068*B))",
+        "f": "floor((j-60*(1-p))/b)",
+        "fork": "1-stem-tip",
+        "glint": ".5+.5*sin(t*3.6+f*2.37)",
+        "hit": "t-3.63-.66*(1+w*c)-p*(.11+.051*(l-3)*(1-o))",
+        "j": "i-180*m",
+        "l": "f-(1-w)*(5-2*p)",
+        "len": "(.505+.058*p)*stem+(.157+.018*p)*fork+.297*tip",
+        "m": "floor(i/180)",
+        "o": "p*lt(l,1)",
+        "p": "lt(j,60)",
+        "root": ".018*stem+(.22+.032*p)*fork+.628*tip",
+        "rot": ".19*t+.48*smooth(0,1.8,t)+.28*smooth(3.45,5.25,t)",
+        "sa": "sin(a)",
+        "se": "sin(e)",
+        "side": "fork*(2*m-3)",
+        "span": ".137*side",
+        "stem": "lt(m,1)",
+        "tip": "lt(2,m)",
+        "vx": "W*(c*ca*se-sa*ce)",
+        "vy": "-W*w*d*se",
+        "vz": "W*(c*sa*se+ca*ce)",
+        "w": "1-2*floor(f/(10-4*p))",
+        "wid": "(.024+.013*p)*stem+.018*fork+.039*tip",
+        "xx": "wid*vx",
+        "yy": "wid*vy",
+        "zz": "wid*vz"
+      },
+      "name": "五芒六瓣霜花冰刻",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          ".4*dx-xx",
+          ".4*dy-yy",
+          ".4*dz-zz"
+        ],
+        [
+          "dx",
+          "dy",
+          "dz"
+        ],
+        [
+          ".4*dx+xx",
+          ".4*dy+yy",
+          ".4*dz+zz"
+        ]
+      ],
+      "step": 2,
+      "value": {
+        "alpha": "L*L*sat(.44+.23*p+.13*tip+.1*glint+.38*B)",
+        "mix": "sat(.26+.26*p+.17*stem+.28*tip+.15*glint+.31*B)",
+        "x": "H*d*ca+root*ax",
+        "y": "1.41+1.72*G+H*w*c+root*ay",
+        "z": "H*d*sa+root*az"
+      }
+    },
+    {
+      "colors": [
+        "#236AFF",
+        "#39FFF5"
+      ],
+      "count": 23,
+      "id": "plate_glow",
+      "kind": "halo",
+      "let": {
+        "B": "exp(-19*hit*hit)",
+        "G": ".5875+.6625*smooth(0,1.42,t)",
+        "H": "(2.26728+.06016*p)*G+(.22+.14*p)*(1-L)+(.085+.252*p)*B+p*L*(.156+.016*sin(t*2.8+4*w*c))-.035",
+        "L": "smooth(0,.72,t-.36*(1+w*c)-.18*p)*(1-smooth(6.42,7.34,t-.24*(1-w*c)-.08*p))",
+        "a": ".19*t+.48*smooth(0,1.8,t)+.28*smooth(3.45,5.25,t)+(2*l+1-p+(1-w)*.5+5*o)*pi/5",
+        "c": "mix(.18759247+.607062*lt(l,5),.4472136+.5527864*o,p)",
+        "d": "sqrt(max(0,1-c*c))",
+        "f": "i-12*(1-p)",
+        "hit": "t-3.63-.66*(1+w*c)-p*(.11+.051*(l-3)*(1-o))",
+        "l": "f-(1-w)*(5-2*p)",
+        "o": "p*lt(l,1)",
+        "p": "lt(i,12)",
+        "w": "1-2*floor(f/(10-4*p))"
+      },
+      "name": "冰甲内部折射光",
+      "step": 2,
+      "value": {
+        "alpha": "L*(.11+.115*p+.2*B+.025*sin(t*3+i))",
+        "mix": "sat(.045+.86*p+.19*B)",
+        "size": "G*(1.14-.13*p+.35*B)",
+        "x": "H*d*cos(a)",
+        "y": "1.41+1.72*G+H*w*c",
+        "z": "H*d*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#82DFFF",
+        "#F2FFFF"
+      ],
+      "count": 188,
+      "id": "rime_dust",
+      "kind": "point",
+      "let": {
+        "D": "(2.45+.19*h+.035*sin(6*t+tau*r))*G",
+        "G": ".5875+.6625*smooth(0,1.42,t)",
+        "L": "smooth(.35,1.8,t)*(1-smooth(6.5,7.9,t))",
+        "a": "tau*r+.19*t+.27*sin(life*pi)+.48*smooth(0,1.8,t)+.28*smooth(3.45,5.25,t)",
+        "c": ".97-1.85*life",
+        "d": "sqrt(1-c*c)",
+        "life": "frac(s+t*(.12+.065*k))"
+      },
+      "name": "冰壳凝霜微粒",
+      "step": 2,
+      "value": {
+        "alpha": "L*sin(pi*life)*(.45+.5*abs(sin(5*t+tau*h)))",
+        "mix": ".25+.75*h",
+        "size": ".014+.026*k",
+        "x": "D*d*cos(a)",
+        "y": "1.41+1.72*G+D*c",
+        "z": "D*d*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#255EDB",
+        "#6DEAFF"
+      ],
+      "count": 130,
+      "ground": true,
+      "id": "ground_breath",
+      "kind": "halo",
+      "let": {
+        "B": "exp(-7*(t-3.65)*(t-3.65))",
+        "D": "(.6+1.38*smooth(0,1.55,t))*(.78+.44*h)+.32*life",
+        "L": "smooth(0,.55,t)*(1-smooth(6.85,8,t))",
+        "a": "tau*r+.34*t+.4*life",
+        "life": "frac(s+t*.37)"
+      },
+      "name": "贴地冰雾涡环",
+      "step": 3,
+      "value": {
+        "alpha": "L*sin(pi*life)*(.14+.075*h+.09*B)",
+        "mix": ".14+.72*h",
+        "size": ".38+.45*k+.16*life",
+        "x": "D*cos(a)",
+        "y": ".065+.12*life+.065*k",
+        "z": "D*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#3D99FF",
+        "#A1FFFF"
+      ],
+      "count": 1,
+      "ground": true,
+      "id": "ground_ice_ring",
+      "kind": "field",
+      "let": {
+        "B": "exp(-8*(t-3.68)*(t-3.68))",
+        "G": "smooth(0,1.4,t)",
+        "L": "smooth(0,.65,t)*(1-smooth(6.7,7.95,t))"
+      },
+      "name": "寒霜护盾基环",
+      "shape": "lens",
+      "step": 3,
+      "value": {
+        "alpha": "L*(.42-.15*i+.18*B)",
+        "mix": ".22+.63*i",
+        "phase": "t*.85+i*2.4",
+        "roll": "t*(.21-.44*i)",
+        "size": "(.65+G*(4.45-.78*i))*(1+.035*sin(t*2+i)+.13*B)",
+        "stretch": 1,
+        "tilt": "pi*.5",
+        "turn": 0,
+        "x": 0,
+        "y": ".049+.013*i",
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#347BEF",
+        "#80F7FF"
+      ],
+      "count": 115,
+      "id": "cold_current",
+      "kind": "halo",
+      "let": {
+        "D": "3.1625+.35*k+.1125*sin(life*8+t*2)",
+        "L": "smooth(.12,1.58,t)*(1-smooth(6.35,7.85,t))",
+        "a": "tau*floor(r*5)/5+life*2.5+t*.48+(h-.5)*.67",
+        "c": "1.8*life-.9",
+        "d": "sqrt(1-c*c)",
+        "life": "frac(s+t*(.21+.09*k))"
+      },
+      "name": "螺旋攀升寒流",
+      "step": 3,
+      "value": {
+        "alpha": "L*sin(pi*life)*(.065+.1*k)",
+        "mix": ".15+.7*life",
+        "size": ".12+.29*h+.1*sin(pi*life)",
+        "x": "D*d*cos(a)",
+        "y": "3.56+D*c",
+        "z": "D*d*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#469FFF",
+        "#D4FFFF"
+      ],
+      "count": 136,
+      "id": "assembly_snow",
+      "kind": "point",
+      "let": {
+        "D": "mix(4.1+1.25*k,3.0125,life)",
+        "H": "mix(.18+.85*h,3.56+3*c,life)",
+        "a": "tau*r+1.04*life",
+        "c": "1.7*s-.78",
+        "d": "sqrt(1-c*c)",
+        "life": "sat((t-.56*h)/1.38)"
+      },
+      "name": "聚合冰尘",
+      "step": 3,
+      "value": {
+        "alpha": "sin(pi*life)*(.52+.44*s)",
+        "mix": ".25+.75*life",
+        "size": ".024+.038*k",
+        "x": "D*d*cos(a)",
+        "y": "H+.32*sin(pi*life)",
+        "z": "D*d*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#40BFFF",
+        "#D4FFFF"
+      ],
+      "count": 79,
+      "id": "freeze_wave",
+      "kind": "halo",
+      "let": {
+        "D": "3.175+.1375*r+.1*sin(5*a+t*4)",
+        "L": "sin(pi*life)",
+        "a": "tau*q+.42*t",
+        "c": "life*1.94-.97",
+        "d": "sqrt(1-c*c)",
+        "life": "sat((t-3.55-.15*h)/1.33)"
+      },
+      "name": "贯穿球壳的冻结波",
+      "step": 4,
+      "value": {
+        "alpha": "L*(.32+.23*s)",
+        "mix": ".21+.75*h",
+        "size": ".2375+.225*k",
+        "x": "D*d*cos(a)",
+        "y": "3.56+D*c",
+        "z": "D*d*sin(a)"
+      }
+    },
+    {
+      "colors": [
+        "#4CABFF",
+        "#CEFFFF"
+      ],
+      "count": 1,
+      "ground": true,
+      "id": "impact_ring",
+      "kind": "field",
+      "let": {
+        "life": "sat((t-3.49-.19*i)/1.35)"
+      },
+      "name": "寒冰扩散冲击环",
+      "shape": "lens",
+      "step": 4,
+      "value": {
+        "alpha": "sin(pi*life)*(1-life)*.92",
+        "mix": ".22+.7*i",
+        "phase": "t*2.4+i",
+        "roll": ".26*t+i",
+        "size": "2.3+8.2*(1-(1-life)*(1-life))",
+        "stretch": 1,
+        "tilt": "pi*.5",
+        "turn": 0,
+        "x": 0,
+        "y": ".085+.02*i",
+        "z": 0
+      }
+    },
+    {
+      "colors": [
+        "#4C9DFF",
+        "#DBFFFF"
+      ],
+      "count": 102,
+      "id": "ice_chips",
+      "kind": "quad",
+      "let": {
+        "D": "3.1*d+life*(.64+1.5*k)",
+        "a": "tau*r",
+        "ax": "len*(cos(a)*cos(spin)-sin(a)*sin(spin)*.45)",
+        "ay": "len*sin(spin)",
+        "az": "len*(sin(a)*cos(spin)+cos(a)*sin(spin)*.45)",
+        "bx": "-wid*sin(a)",
+        "by": "wid*.48*cos(spin)",
+        "bz": "wid*cos(a)",
+        "c": "1.78*s-.83",
+        "d": "sqrt(1-c*c)",
+        "len": "(.08+.23*k)*(.69+.31*second)",
+        "life": "sat((t-start)/mix(1.22,.87,second))",
+        "second": "lt(76,i)",
+        "spin": "tau*h+life*(3.2+4.1*r)",
+        "start": "mix(3.62+.55*(1+c)+.16*h,6.66+.24*(1-c)+.12*h,second)",
+        "wid": "len*(.12+.12*h)"
+      },
+      "name": "错位迸裂冰晶碎片",
+      "points": [
+        [
+          "-ax*.66",
+          "-ay*.66",
+          "-az*.66"
+        ],
+        [
+          "bx",
+          "by",
+          "bz"
+        ],
+        [
+          "ax",
+          "ay",
+          "az"
+        ],
+        [
+          "-bx",
+          "-by",
+          "-bz"
+        ]
+      ],
+      "step": 4,
+      "value": {
+        "alpha": "sin(pi*life)*sat(.58+.39*h+.16*second)",
+        "mix": "sat(.18+.65*h+.16*abs(sin(spin))+.23*second)",
+        "x": "D*cos(a)+.16*sin(spin)*life",
+        "y": "max(.055,3.56+3.075*c+life*(.47+.67*c+.64*k)-.64*life*life)",
+        "z": "D*sin(a)+.16*cos(spin)*life"
+      }
+    },
+    {
+      "colors": [
+        "#5CB5FF",
+        "#F3FFFF"
+      ],
+      "count": 199,
+      "id": "shatter_sparkle",
+      "kind": "point",
+      "let": {
+        "D": "3.125*d+life*(.4+1.93*k)",
+        "a": "tau*r",
+        "c": "1.81*s-.84",
+        "d": "sqrt(1-c*c)",
+        "life": "sat((t-start)/mix(1.37,.93,second))",
+        "second": "lt(145,i)",
+        "start": "mix(3.61+.55*(1+c)+.23*h,6.59+.24*(1-c)+.17*h,second)",
+        "twinkle": ".55+.45*sin(14*t+tau*h)"
+      },
+      "name": "破碎后的冰星余辉",
+      "step": 4,
+      "value": {
+        "alpha": "sin(pi*life)*twinkle",
+        "mix": ".22+.73*k",
+        "size": ".017+.043*h",
+        "x": "D*cos(a+.15*life)",
+        "y": "max(.035,3.56+3.1125*c+life*(.67+.8*k+.55*c)-1.22*life*life)",
+        "z": "D*sin(a+.15*life)"
+      }
+    },
+    {
+      "colors": [
+        "#72D7FF",
+        "#FFFFFF"
+      ],
+      "count": 197,
+      "id": "white_crystal_burst",
+      "kind": "quad",
+      "let": {
+        "D": "3.045+(.98+1.86*g)*fly",
+        "a": "j*2.399963+2.03",
+        "ax": "len*nx",
+        "ay": "len*ny",
+        "az": "len*nz",
+        "b": "frac((j+.3)*.75487767)",
+        "bx": "wid*(ux*cs+vx*ss)",
+        "by": "wid*vy*ss",
+        "bz": "wid*(uz*cs+vz*ss)",
+        "c": ".96-1.77*(j+.5)/68",
+        "ca": "cos(a)",
+        "cs": "cos(spin)",
+        "d": "sqrt(1-c*c)",
+        "ex": "wid*(-ux*ss+vx*cs)",
+        "ey": "wid*vy*cs",
+        "ez": "wid*(-uz*ss+vz*cs)",
+        "face": "i-4*j",
+        "fade": "smooth(0,.075,life)*(1-smooth(.28,1,life))",
+        "fly": "life*(2-life)",
+        "g": "frac((j+.5)*.61803399)",
+        "j": "floor(i/4)",
+        "len": "(.24+.41*v)*(.83+.17*sin(pi*life))*(1-.48*smooth(.56,1,life))",
+        "life": "sat((t-start)/(8-start))",
+        "nx": "d*ca",
+        "ny": "c",
+        "nz": "d*sa",
+        "sa": "sin(a)",
+        "shine": ".5+.5*cos(spin+.7)",
+        "spin": "tau*b+life*(1.2+2.3*g)+face*pi*.5",
+        "ss": "sin(spin)",
+        "start": "6.54+.24*(1-c)+.14*v",
+        "ux": "-sa",
+        "uz": "ca",
+        "v": "frac((j+.7)*.41421356)",
+        "vx": "-c*ca",
+        "vy": "d",
+        "vz": "-c*sa",
+        "wid": "len*(.112+.079*b)"
+      },
+      "name": "四棱冰白放射尖晶",
+      "points": [
+        [
+          "bx",
+          "by",
+          "bz"
+        ],
+        [
+          "ax",
+          "ay",
+          "az"
+        ],
+        [
+          "ex",
+          "ey",
+          "ez"
+        ],
+        [
+          "-.27*ax",
+          "-.27*ay",
+          "-.27*az"
+        ]
+      ],
+      "step": 5,
+      "value": {
+        "alpha": "fade*(.83+.17*shine)",
+        "mix": "sat(.46+.49*shine+.07*g)",
+        "x": "D*nx+.12*life*sa",
+        "y": "max(.64,3.56+D*ny+.24*life-.52*life*life)",
+        "z": "D*nz-.12*life*ca"
+      }
+    },
+    {
+      "colors": [
+        "#67CEFF",
+        "#F3FFFF"
+      ],
+      "count": 49,
+      "id": "white_crystal_glow",
+      "kind": "halo",
+      "let": {
+        "D": "3.045+(.98+1.86*g)*life*(2-life)",
+        "a": "i*2.399963+2.03",
+        "c": ".96-1.77*(i+.5)/68",
+        "d": "sqrt(1-c*c)",
+        "fade": "smooth(0,.075,life)*(1-smooth(.28,1,life))",
+        "g": "frac((i+.5)*.61803399)",
+        "life": "sat((t-start)/(8-start))",
+        "start": "6.54+.24*(1-c)+.14*v",
+        "v": "frac((i+.7)*.41421356)"
+      },
+      "name": "尖晶冰白折射辉光",
+      "step": 5,
+      "value": {
+        "alpha": "fade*(.33+.23*g)",
+        "mix": ".43+.54*v",
+        "size": "(.18+.27*v)*(1-.42*life)",
+        "x": "D*d*cos(a)+.12*life*sin(a)",
+        "y": "max(.64,3.56+D*c+.24*life-.52*life*life)",
+        "z": "D*d*sin(a)-.12*life*cos(a)"
+      }
+    },
+    {
+      "colors": [
+        "#2865D9",
+        "#65CFFF"
+      ],
+      "count": 61,
+      "id": "last_blue_rime",
+      "kind": "halo",
+      "let": {
+        "D": "2.88+.35*k+.54*life",
+        "L": "smooth(0,.18,life)*(1-smooth(.46,1,life))",
+        "a": "tau*r+.28*life",
+        "c": "1.68*s-.83",
+        "d": "sqrt(1-c*c)",
+        "life": "sat((t-start)/(8-start))",
+        "start": "6.48+.25*(1-c)+.23*h"
+      },
+      "name": "碎裂残留蓝色霜雾",
+      "step": 5,
+      "value": {
+        "alpha": "L*(.095+.105*h)",
+        "mix": ".16+.5*s",
+        "size": ".32+.47*k+.32*life",
+        "x": "D*d*cos(a)",
+        "y": "max(.12,3.56+D*c+.24*life-.42*life*life)",
+        "z": "D*d*sin(a)"
+      }
+    }
+  ],
+  "prompt": "C60的五边形与六边形错位护盾特效,寒霜护盾版",
+  "seed": 243741625,
+  "selected": "auto",
+  "target": "java-26.4-fabric",
+  "title": "C60的五边形与六边形错位护盾特"
+}
