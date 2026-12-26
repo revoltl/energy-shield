@@ -7,10 +7,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 final class MoveInput {
     private static int held;
+    private static boolean jumpHeld = true;
     private static final int[] taps = new int[4];
 
     static void reset() {
         held = 0;
+        jumpHeld = true;
         java.util.Arrays.fill(taps, 0);
     }
 
@@ -46,6 +48,11 @@ final class MoveInput {
             return;
         }
         var o = mc.options;
+        boolean jump = o.keyJump.isDown();
+        if (jump && !jumpHeld && !mc.player.onGround() && style(mc.player) == ShieldSpecialization.STORM.model) {
+            PacketDistributor.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
+        }
+        jumpHeld = jump;
         int keys = (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
                 | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0);
         boolean trigger = false;

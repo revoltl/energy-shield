@@ -31,6 +31,8 @@ public final class ShieldFxNet {
         modBus.addListener(ShieldFxNet::onRegister);
     }
 
+    // Bits 0..3 encode directions. Bit 4 alone requests the storm air jump.
+    public static final int AIR_JUMP = 16;
     public record Dash(int keys) implements CustomPacketPayload {
         static final Type<Dash> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EnergyShieldMod.MOD_ID, "dash"));
         static final StreamCodec<FriendlyByteBuf, Dash> CODEC =

@@ -26,7 +26,7 @@ public final class SpecialMoves {
     private float fall;
     private long ready, nextBounce, lastTick, expires;
     private byte mode;
-    private boolean refunded, swimming;
+    private boolean refunded, swimming, airJumpReady;
     private net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world;
 
     static void clear() { ACTIVE.clear(); }
@@ -38,6 +38,7 @@ public final class SpecialMoves {
             m.finish(p);
             m.last = null;
             m.fall = 0;
+            m.airJumpReady = false;
             m.hits.clear();
         }
     }
@@ -56,6 +57,10 @@ public final class SpecialMoves {
     }
 
     public static void request(ServerPlayer p, int keys) {
+        if (keys == ShieldFxNet.AIR_JUMP) {
+            airJump(p);
+            return;
+        }
         int forward = (keys & 1) - ((keys >> 1) & 1);
         int left = ((keys >> 2) & 1) - ((keys >> 3) & 1);
         if (keys > 15 || (forward == 0 && left == 0)) return;
@@ -82,6 +87,24 @@ public final class SpecialMoves {
         m.last = p.position();
         m.begin(p, rain ? ShieldFxNet.SURGE : ShieldFxNet.DASH);
         m.push(p);
+    }
+
+    private static void airJump(ServerPlayer p) {
+        var m = ACTIVE.get(p.getUUID());
+        if (m == null || !m.airJumpReady || m.world != p.level().dimension() || p.onGround()
+                || p.isInWater() || p.isInLava() || p.onClimbable() || p.isSwimming()) return;
+        var stack = ShieldEvents.equipped(p);
+        if (!usable(p, stack) || ShieldSpecialization.resolve(stack) != ShieldSpecialization.STORM) return;
+        int level = ShieldStats.level(stack, ShieldSpecialization.STORM.key);
+        m.airJumpReady = false;
+        m.fall = 0;
+        m.last = p.position();
+        p.resetFallDistance();
+        var v = p.getDeltaMovement();
+        p.setDeltaMovement(v.x, Math.max(v.y, scaledSpeed(.45 + .06 * level)), v.z);
+        p.hurtMarked = true;
+        ShieldFxNet.send(p, ShieldFxNet.STOMP, Vec3.ZERO, 1.5f);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_THROW, SoundSource.PLAYERS, .7f, 1.3f);
     }
 
     private void begin(ServerPlayer p, byte kind) {
@@ -136,6 +159,8 @@ public final class SpecialMoves {
         m.world = p.level().dimension();
         m.lastTick = now;
         if (m.last == null) m.last = p.position();
+        if (storm == 0) m.airJumpReady = false;
+        else if (p.onGround() && !p.isInWater() && !p.isInLava()) m.airJumpReady = true;
         m.update(p, now, dash, tide, storm);
         m.last = p.position();
         m.fall = storm > 0 ? p.fallDistance : 0;
