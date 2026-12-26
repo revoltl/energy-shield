@@ -49,7 +49,7 @@ reduction        = Protection level × 5% + matching specialised protection leve
 shield cost      = absorbed damage × (1 − reduction)
 ```
 
-The reduction can exceed 100%, in which case the shield cost becomes negative and the difference heals the shield instead. Such a hit displays the healing effect and plays its corresponding sound. Melee, projectiles, explosions, fire, magic, falling and other common damage types are covered. Damage from `out_of_world` can also be absorbed, while `generic_kill` (for example `/kill`) bypasses the shield.
+The reduction can exceed 100%, in which case the shield cost becomes negative and the difference heals the shield instead. Such a hit displays the healing effect and plays its corresponding sound. Melee, projectiles, explosions, fire, magic, falling and other common damage types are covered. Damage from `out_of_world` can also be absorbed, while `generic_kill` requires Infinity to block.
 
 ### Projectile Deflection
 
@@ -92,6 +92,12 @@ Air jumps and stomps reset the current fall distance. Stomps do not refill jumps
 
 Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker add a flame crown, electrical arcs and ice crystals respectively. These three forms currently have visual effects only.
 
+### Infinity
+
+Infinity works with any specialization. If charge strictly exceeds current health, a lethal hit after absorption, a `/kill` command or a forced death routed through the NeoForge death event can trigger a save. The shield pays the current health amount once and preserves health. Equal charge is insufficient. At 16 health, two saves reduce 40 charge to 24 and then 8.
+
+The activation shows the equipped shield with totem sound and particles. It consumes no totem and grants no status effects. The command may still report a kill. All shield forms keep their animated icons without the default enchantment glint.
+
 ## Enchantments
 
 Energy Shield can receive the following vanilla enchantments at an enchanting table or an anvil. Vanilla enchantments outside this list, including Mending, cannot be applied to the item. The vanilla exclusivity rules for protection enchantments are kept: Protection is mutually exclusive with Fire Protection, Blast Protection and Projectile Protection, while Feather Falling may coexist with the other protection enchantments.
@@ -105,6 +111,7 @@ Energy Shield can receive the following vanilla enchantments at an enchanting ta
 | Projectile Protection | Reduces shield cost for projectile damage and deflection cost | +10% reduction per level | 0.10 |
 | Feather Falling | Reduces shield cost for fall damage | +10% reduction per level, matching fall damage only | 0.10 |
 | Efficiency | Increases shield recovery | `recovery = base recovery × (1 + level × coefficient)` | 0.10 |
+| Infinity | Prevents lethal damage | Pay current health in charge when charge exceeds health | I |
 | Thorns | Reflects part of absorbed melee damage | `reflected = absorbed damage × level × coefficient` | 0.15 |
 | Curse of Binding | Prevents removing the item once equipped | Vanilla behaviour | — |
 
@@ -157,6 +164,7 @@ The file is `config/energy_shield-client.toml`. These options apply only to the 
 | Option | Default | Description |
 | --- | --- | --- |
 | Shield scale | 1.5 | Radius multiplier of the shield sphere; 1.0 equals one block |
+| Hide shield in first person | Off | Hides only your shield and world effects. Keeps HUD, activation and audio. |
 | First-person lattice opacity (%) | 100 | Visibility of the lattice in first person |
 | Show shield effects | Enabled | Damage and values are still processed when disabled |
 | Show shield value | Enabled | Whether to show the shield value above the hotbar |
@@ -168,7 +176,7 @@ The file is `config/energy_shield-client.toml`. These options apply only to the 
 - **Multiplayer:** Damage absorption, recovery, deflection and enchantment settlement are handled on the server. Global rules follow the server configuration, while display options are chosen locally by each client.
 - **Shaders:** Shield effects are drawn in world space and work alongside common shader packs, but no shader mod is required.
 - **Enchantment limits:** Mending is not supported, and protection enchantments retain their vanilla exclusivity rules.
-- **Damage exceptions:** `generic_kill` damage such as `/kill` bypasses the shield, while `out_of_world` damage can be absorbed.
+- **Damage exceptions:** `generic_kill` damage such as `/kill` bypasses shields without an eligible Infinity save, while `out_of_world` damage can be absorbed.
 
 ## Building
 
@@ -178,7 +186,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.3.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.4.0.jar`.
 
 ## License and Author
 
