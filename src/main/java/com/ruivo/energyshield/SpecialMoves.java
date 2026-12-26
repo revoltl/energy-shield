@@ -26,7 +26,9 @@ public final class SpecialMoves {
     private float fall;
     private long ready, nextBounce, lastTick, expires;
     private byte mode;
-    private boolean refunded, swimming, airJumpReady;
+    private boolean refunded, swimming, glideBoost;
+    private int jumpsLeft;
+    private Vec3 movement = Vec3.ZERO;
     private net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world;
 
     static void clear() { ACTIVE.clear(); }
@@ -38,14 +40,15 @@ public final class SpecialMoves {
             m.finish(p);
             m.last = null;
             m.fall = 0;
-            m.airJumpReady = false;
+            m.jumpsLeft = 0;
+            m.movement = Vec3.ZERO;
             m.hits.clear();
         }
     }
 
     private static boolean usable(ServerPlayer p, ItemStack s) {
         return !s.isEmpty() && p.isAlive() && !p.isSpectator() && !p.isPassenger()
-                && !p.isSleeping() && !p.isFallFlying() && !p.getAbilities().flying
+                && !p.isSleeping() && !p.getAbilities().flying
                 && ShieldStats.charge(s) > 0;
     }
 
@@ -75,7 +78,7 @@ public final class SpecialMoves {
         boolean rain = tide > 0 && p.level().isRainingAt(p.blockPosition().above());
         int level = rain ? tide : type == ShieldSpecialization.IMPACT ? ShieldStats.level(stack, type.key) : 0;
         if (level == 0) return;
-        Vec3 ahead = Vec3.directionFromRotation(rain ? p.getXRot() : 0, p.getYRot());
+        Vec3 ahead = Vec3.directionFromRotation(rain || p.isFallFlying() ? p.getXRot() : 0, p.getYRot());
         Vec3 side = Vec3.directionFromRotation(0, p.getYRot() - 90);
         m.direction = ahead.scale(forward).add(side.scale(left)).normalize();
         m.remaining = (rain ? 4 : 2) * (level + 1);
@@ -86,17 +89,25 @@ public final class SpecialMoves {
         m.swimming = false;
         m.last = p.position();
         m.begin(p, rain ? ShieldFxNet.SURGE : ShieldFxNet.DASH);
-        m.push(p);
+        if (p.isFallFlying()) {
+            // One impulse, then leave steering, drag and collision response to Elytra physics.
+            m.glideBoost = true;
+            Vec3 carry = m.movement.lengthSqr() > .001 ? m.movement : p.getDeltaMovement();
+            Vec3 boost = carry.add(m.direction.scale(scaledSpeed(m.speed * .75)));
+            if (boost.lengthSqr() > 3.8*3.8) boost = boost.normalize().scale(3.8);
+            p.setDeltaMovement(boost);
+            p.hurtMarked = true;
+        } else m.push(p);
     }
 
     private static void airJump(ServerPlayer p) {
         var m = ACTIVE.get(p.getUUID());
-        if (m == null || !m.airJumpReady || m.world != p.level().dimension() || p.onGround()
+        if (m == null || m.jumpsLeft <= 0 || p.isFallFlying() || m.world != p.level().dimension() || p.onGround()
                 || p.isInWater() || p.isInLava() || p.onClimbable() || p.isSwimming()) return;
         var stack = ShieldEvents.equipped(p);
         if (!usable(p, stack) || ShieldSpecialization.resolve(stack) != ShieldSpecialization.STORM) return;
         int level = ShieldStats.level(stack, ShieldSpecialization.STORM.key);
-        m.airJumpReady = false;
+        m.jumpsLeft = Math.min(m.jumpsLeft, level) - 1;
         m.fall = 0;
         m.last = p.position();
         p.resetFallDistance();
@@ -159,32 +170,40 @@ public final class SpecialMoves {
         m.world = p.level().dimension();
         m.lastTick = now;
         if (m.last == null) m.last = p.position();
-        if (storm == 0) m.airJumpReady = false;
-        else if (p.onGround() && !p.isInWater() && !p.isInLava()) m.airJumpReady = true;
+        if (storm == 0) m.jumpsLeft = 0;
+        else if (p.onGround() && !p.isInWater() && !p.isInLava()) m.jumpsLeft = storm;
+        else m.jumpsLeft = Math.min(m.jumpsLeft, storm);
+        m.movement = p.position().subtract(m.last);
         m.update(p, now, dash, tide, storm);
         m.last = p.position();
-        m.fall = storm > 0 ? p.fallDistance : 0;
+        m.fall = storm > 0 && !p.isFallFlying() ? p.fallDistance : 0;
     }
 
     private void finish(ServerPlayer p) {
         if (mode != 0) ShieldFxNet.send(p, mode, direction, 0);
         mode = 0;
         swimming = false;
+        glideBoost = false;
     }
 
     private void update(ServerPlayer p, long now, int dash, int tide, int storm) {
         Vec3 delta = p.position().subtract(last);
-        boolean water = tide > 0 && p.isInWater() && p.isSwimming();
+        boolean water = !p.isFallFlying() && tide > 0 && p.isInWater() && p.isSwimming();
         if ((mode == ShieldFxNet.DASH && dash == 0) || (mode == ShieldFxNet.SURGE && tide == 0)) {
             finish(p);
         }
-        if (storm > 0 && now >= nextBounce && delta.y < 0 && !p.isInWater()
+        if (storm > 0 && !p.isFallFlying() && now >= nextBounce && delta.y < 0 && !p.isInWater()
                 && Math.max(p.fallDistance, fall - delta.y) > 1.5 && stomp(p, storm, now, delta)) {
             mode = 0;
             swimming = false;
             return;
         }
         if (mode != 0 && delta.lengthSqr() > .001) strike(p, now, delta, dash);
+        if (mode != 0 && (p.isFallFlying() || glideBoost)) {
+            remaining -= delta.length();
+            if (!glideBoost || !p.isFallFlying() || now >= expires || remaining < .12 || p.horizontalCollision) finish(p);
+            return;
+        }
         if (swimming && !water) {
             finish(p);
             return;

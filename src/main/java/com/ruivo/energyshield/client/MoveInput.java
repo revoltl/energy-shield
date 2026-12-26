@@ -25,7 +25,7 @@ final class MoveInput {
     static void rotate(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
         var p = event.getEntity();
         var inst = ShieldFxClient.INSTANCES.get(p.getId());
-        if (inst == null || inst.breaking || inst.move != ShieldFxNet.SURGE || p.isAutoSpinAttack()) return;
+        if (inst == null || inst.breaking || inst.move != ShieldFxNet.SURGE || p.isAutoSpinAttack() || p.isFallFlying()) return;
         double t = p.level().getGameTime() + event.getPartialTick();
         if (t >= inst.until) return;
         var pose = event.getPoseStack();
@@ -41,6 +41,19 @@ final class MoveInput {
         pose.translate(0, -h, 0);
     }
 
+    // Read the edge before vanilla moves the player off the ground.
+    static void jump(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event) {
+        var mc = Minecraft.getInstance();
+        if (event.getEntity() != mc.player || mc.player == null) return;
+        boolean down = mc.options.keyJump.isDown();
+        if (down && !jumpHeld && mc.screen == null && mc.isWindowActive()
+                && !mc.player.onGround() && !mc.player.isFallFlying()
+                && style(mc.player) == ShieldSpecialization.STORM.model) {
+            PacketDistributor.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
+        }
+        jumpHeld = down;
+    }
+
     static void tick() {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || !mc.isWindowActive() || !mc.player.isAlive()) {
@@ -48,11 +61,6 @@ final class MoveInput {
             return;
         }
         var o = mc.options;
-        boolean jump = o.keyJump.isDown();
-        if (jump && !jumpHeld && !mc.player.onGround() && style(mc.player) == ShieldSpecialization.STORM.model) {
-            PacketDistributor.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
-        }
-        jumpHeld = jump;
         int keys = (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
                 | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0);
         boolean trigger = false;

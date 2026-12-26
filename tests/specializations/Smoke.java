@@ -78,6 +78,14 @@ final class Smoke {
             SpecialMoves.tick(tick);
             check(mob.getHealth()<20,"swept impact");
             SpecialMoves.stop(p);
+            p.startFallFlying();
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
+            SpecialMoves.tick(tick);
+            p.setDeltaMovement(0,-.1,.5);
+            SpecialMoves.request(p,1);
+            check(p.isFallFlying() && p.getDeltaMovement().z>.5,"impact glide boost");
+            p.stopFallFlying();
+            SpecialMoves.stop(p);
             stack = EnergyShieldMod.SHIELD.get().getDefaultInstance();
             stack.enchant(w.registryAccess().holderOrThrow(Enchantments.WIND_BURST),5);
             inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
@@ -92,15 +100,21 @@ final class Smoke {
             p.fallDistance=4;
             SpecialMoves.request(p,jump);
             check(p.getDeltaMovement().y==.75 && p.getDeltaMovement().x==.2 && p.fallDistance==0,"storm jump V");
+            for (int i=2; i<=5; i++) {
+                p.setDeltaMovement(0,0,0);
+                SpecialMoves.request(p,jump);
+                check(p.getDeltaMovement().y==.75, "extra jump " + i);
+            }
             p.setDeltaMovement(0,0,0);
             SpecialMoves.request(p,jump);
-            check(p.getDeltaMovement().y==0,"reject third jump");
+            check(p.getDeltaMovement().y==0,"reject sixth air jump");
             p.setOnGround(true);
             server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
             SpecialMoves.tick(tick);
             p.setOnGround(false);
             SpecialMoves.request(p,jump);
             check(p.getDeltaMovement().y==.75,"recharge on landing");
+            for (int i=2; i<=5; i++) SpecialMoves.request(p,jump);
             p.setPos(0,204,1);
             server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
             SpecialMoves.tick(tick);
@@ -125,6 +139,18 @@ final class Smoke {
             check(w.isRainingAt(p.blockPosition().above()),"rain exposure");
             SpecialMoves.request(p,1);
             check(p.getDeltaMovement().y>2.8,"rain launch V");
+            SpecialMoves.stop(p);
+            p.startFallFlying();
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
+            SpecialMoves.tick(tick);
+            p.setDeltaMovement(.25,0,.3);
+            SpecialMoves.request(p,1);
+            check(p.isFallFlying() && p.getDeltaMovement().y>0 && Math.abs(p.getDeltaMovement().x-.25)<.001,"tide glide boost " + p.getDeltaMovement());
+            var boosted = p.getDeltaMovement();
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+            SpecialMoves.tick(tick);
+            check(p.getDeltaMovement().equals(boosted),"keep glide momentum");
+            p.stopFallFlying();
             SpecialMoves.stop(p);
             p.setPos(3.5,220,3.5);
             w.setBlockAndUpdate(p.blockPosition(),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());

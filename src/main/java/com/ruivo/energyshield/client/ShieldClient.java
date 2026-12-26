@@ -21,6 +21,7 @@ public final class ShieldClient {
         NeoForge.EVENT_BUS.addListener(ShieldClient::onTick);
         NeoForge.EVENT_BUS.addListener(ShieldRenderer::onRender);
         NeoForge.EVENT_BUS.addListener(MoveInput::rotate);
+        NeoForge.EVENT_BUS.addListener(MoveInput::jump);
         NeoForge.EVENT_BUS.addListener(ShieldClient::onLogout);
     }
 
