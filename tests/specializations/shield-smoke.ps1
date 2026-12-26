@@ -10,6 +10,7 @@ try {
     New-Item -ItemType Directory "$d/run" | Out-Null
     Copy-Item -Recurse src $d
     Copy-Item gradle.properties,build.gradle,settings.gradle $d
+    if (Test-Path modpacks.txt) { Copy-Item modpacks.txt $d }
     Copy-Item run/eula.txt "$d/run"
     Set-Content "$d/run/server.properties" "server-ip=127.0.0.1`nserver-port=0`nlevel-type=minecraft:flat`nlevel-seed=230`nview-distance=2`nsimulation-distance=2" -Encoding ascii
     $f = (Resolve-Path "$d/$j/EnergyShieldMod.java").Path

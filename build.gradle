@@ -8,13 +8,24 @@ base { archivesName = mod_id }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
+    maven { url = uri('https://maven.blamejared.com'); content { includeGroup 'mezz.jei' } }
     maven {
         url = uri('https://maven.theillusivec4.top/')
         content { includeGroup 'top.theillusivec4.curios' }
     }
 }
 
+// A local JEI jar enables offline builds. JEI remains optional at runtime.
+def targets = file('modpacks.txt')
+def jeiJar = targets.exists() ? targets.readLines('UTF-8').collect {
+    new File(it.trim(), 'jei-1.21.1-neoforge-19.64.0.455.jar')
+}.find { it.isFile() } : null
 dependencies {
+    if (jeiJar) compileOnly files(jeiJar)
+    else {
+        compileOnly 'mezz.jei:jei-1.21.1-common-api:19.64.0.455'
+        compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.64.0.455'
+    }
     implementation 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
 }
 

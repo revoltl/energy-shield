@@ -2,8 +2,7 @@ package com.ruivo.energyshield.client;
 
 import com.ruivo.energyshield.network.ShieldFxNet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.enchantment.Enchantments;
-import com.ruivo.energyshield.ShieldStats;
+import com.ruivo.energyshield.ShieldSpecialization;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 final class MoveInput {
@@ -18,14 +17,7 @@ final class MoveInput {
     static int style(net.minecraft.world.entity.player.Player p) {
         return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
                 .flatMap(inv -> inv.findFirstCurio(s -> s.is(com.ruivo.energyshield.EnergyShieldMod.SHIELD.get())))
-                .map(slot -> {
-                    var stack = slot.stack();
-                    int bits = 0;
-                    if (ShieldStats.level(stack, Enchantments.PUNCH) > 0) bits |= 1;
-                    if (ShieldStats.level(stack, Enchantments.RIPTIDE) > 0) bits |= 2;
-                    if (ShieldStats.level(stack, Enchantments.WIND_BURST) > 0) bits |= 4;
-                    return bits;
-                }).orElse(0);
+                .map(slot -> ShieldSpecialization.resolve(slot.stack()).model).orElse(0);
     }
 
     static void rotate(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
@@ -66,6 +58,9 @@ final class MoveInput {
             } else if (taps[i] > 0) taps[i]--;
         }
         held = keys;
-        if (trigger && (style(mc.player) & 3) != 0) PacketDistributor.sendToServer(new ShieldFxNet.Dash(keys));
+        if (trigger) {
+            int model = style(mc.player);
+            if (model == 1 || model == 2) PacketDistributor.sendToServer(new ShieldFxNet.Dash(keys));
+        }
     }
 }

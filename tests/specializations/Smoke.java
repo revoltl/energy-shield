@@ -24,6 +24,17 @@ final class Smoke {
                 stack.enchant(h,5);
                 check(ShieldStats.level(stack,k)==5,"level V");
             }
+            check(ShieldSpecialization.resolve(stack)==ShieldSpecialization.IMPACT, "multi-enchant priority");
+            for (var type : ShieldSpecialization.values()) {
+                var example = type.example(w.registryAccess());
+                check(ShieldSpecialization.resolve(example) == type, "variant " + type);
+                if (type.key != null) check(ShieldStats.level(example,type.key)==w.registryAccess().holderOrThrow(type.key).value().getMaxLevel(),"max level");
+            }
+            var anvil = new net.minecraft.world.inventory.AnvilMenu(1,p.getInventory());
+            anvil.getSlot(0).set(ShieldSpecialization.IMPACT.example(w.registryAccess()));
+            anvil.getSlot(1).set(ShieldSpecialization.STORM.example(w.registryAccess()));
+            anvil.createResult();
+            check(anvil.getSlot(2).getItem().isEmpty(),"anvil exclusivity");
             var inv = CuriosApi.getCuriosInventory(p).orElseThrow();
             inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
             check(!ShieldEvents.equipped(p).isEmpty(),"Curios equipped");
@@ -41,6 +52,9 @@ final class Smoke {
             SpecialMoves.tick(tick);
             check(mob.getHealth()<20,"swept impact");
             SpecialMoves.stop(p);
+            stack = EnergyShieldMod.SHIELD.get().getDefaultInstance();
+            stack.enchant(w.registryAccess().holderOrThrow(Enchantments.WIND_BURST),5);
+            inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
             p.setPos(0,204,1);
             server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
             SpecialMoves.tick(tick);
@@ -50,6 +64,9 @@ final class Smoke {
             SpecialMoves.tick(tick);
             check(p.getDeltaMovement().y>1.8 && p.fallDistance==0,"wind bounce V");
             SpecialMoves.stop(p);
+            stack = EnergyShieldMod.SHIELD.get().getDefaultInstance();
+            stack.enchant(w.registryAccess().holderOrThrow(Enchantments.RIPTIDE),5);
+            inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
             p.setPos(0,280,0);
             w.setWeatherParameters(0,6000,true,false);
             w.setRainLevel(1);

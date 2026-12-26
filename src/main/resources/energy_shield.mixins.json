@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.ruivo.energyshield.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["AnvilMixin", "EnchantingMixin"],
+  "injectors": {"defaultRequire": 1}
+}

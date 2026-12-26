@@ -330,8 +330,8 @@ final class ShieldRenderer {
             }
         }
         boolean active = now < inst.until;
-        if (!active && (c.style & 6) == 0) return;
-        boolean tide = active ? inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE : (c.style & 2) != 0;
+        if (!active && c.style != 2 && c.style != 4) return;
+        boolean tide = active ? inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE : c.style == 2;
         boolean dash = active && !tide;
         Vec3 axis = active ? inst.axis : new Vec3(0,1,0);
         Vec3 u = axis.cross(Math.abs(axis.y) > .95 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize();
@@ -520,15 +520,15 @@ final class ShieldRenderer {
             r += (1.0 - r) * wm; g += (0.93 - g) * wm; b += (0.70 - b) * wm;
         }
 
-        if ((c.style & 2) != 0) {
+        if (c.style == 2) {
             r *= .38;
             g = kind == KIND_FILL ? .42 + lift : .92;
             b = kind == KIND_FILL ? .91 : .82 + lift;
-        } else if ((c.style & 4) != 0) {
+        } else if (c.style == 4) {
             r = .35 + .38 * fres;
             g = kind == KIND_FILL ? .4 + lift : .9;
             b = 1;
-        } else if ((c.style & 1) != 0 && kind != KIND_FILL) {
+        } else if (c.style == 1 && kind != KIND_FILL) {
             r = 1; g = .60 + lift; b = .16 + lift;
         }
         if (c.hitAdd > 1e-4) {

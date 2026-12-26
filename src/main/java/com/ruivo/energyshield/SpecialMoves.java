@@ -12,7 +12,6 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
@@ -65,10 +64,11 @@ public final class SpecialMoves {
         if (m == null || now < m.ready || m.mode != 0) return;
         var stack = ShieldEvents.equipped(p);
         if (!usable(p, stack)) return;
-        int tide = ShieldStats.level(stack, Enchantments.RIPTIDE);
+        var type = ShieldSpecialization.resolve(stack);
+        int tide = type == ShieldSpecialization.TIDE ? ShieldStats.level(stack, type.key) : 0;
         if (tide > 0 && p.isInWater() && p.isSwimming()) return;
         boolean rain = tide > 0 && p.level().isRainingAt(p.blockPosition().above());
-        int level = rain ? tide : ShieldStats.level(stack, Enchantments.PUNCH);
+        int level = rain ? tide : type == ShieldSpecialization.IMPACT ? ShieldStats.level(stack, type.key) : 0;
         if (level == 0) return;
         Vec3 ahead = Vec3.directionFromRotation(rain ? p.getXRot() : 0, p.getYRot());
         Vec3 side = Vec3.directionFromRotation(0, p.getYRot() - 90);
@@ -121,9 +121,11 @@ public final class SpecialMoves {
             }
             return;
         }
-        int dash = ShieldStats.level(stack, Enchantments.PUNCH);
-        int tide = ShieldStats.level(stack, Enchantments.RIPTIDE);
-        int storm = ShieldStats.level(stack, Enchantments.WIND_BURST);
+        var type = ShieldSpecialization.resolve(stack);
+        int level = type == ShieldSpecialization.NORMAL ? 0 : ShieldStats.level(stack, type.key);
+        int dash = type == ShieldSpecialization.IMPACT ? level : 0;
+        int tide = type == ShieldSpecialization.TIDE ? level : 0;
+        int storm = type == ShieldSpecialization.STORM ? level : 0;
         if (dash + tide + storm == 0) {
             stop(p);
             return;

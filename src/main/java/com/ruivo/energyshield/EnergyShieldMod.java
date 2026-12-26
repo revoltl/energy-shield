@@ -26,6 +26,18 @@ public final class EnergyShieldMod {
     public EnergyShieldMod(IEventBus modBus, ModContainer container) {
         ShieldFxNet.register(modBus);
         ITEMS.register(modBus);
+        var tabs = DeferredRegister.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB, MOD_ID);
+        tabs.register("shields", () -> net.minecraft.world.item.CreativeModeTab.builder()
+                .title(net.minecraft.network.chat.Component.translatable("item.energy_shield.energy_shield"))
+                .icon(() -> SHIELD.get().getDefaultInstance())
+                .withTabsBefore(CreativeModeTabs.COMBAT)
+                .displayItems((parameters, output) -> {
+                    output.accept(SHIELD.get());
+                    for (var type : ShieldSpecialization.values()) {
+                        if (type != ShieldSpecialization.NORMAL) output.accept(type.example(parameters.holders()));
+                    }
+                }).build());
+        tabs.register(modBus);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::tick);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::knockback);
         container.registerConfig(ModConfig.Type.COMMON, ShieldConfig.SPEC, ShieldConfig.FILE_NAME);
