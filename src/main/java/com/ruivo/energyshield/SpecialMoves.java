@@ -277,6 +277,7 @@ public final class SpecialMoves {
                 x -> x.distanceToSqr(p) <= radius*radius && target(p, x))) {
             e.knockback(.7 + .2*level, p.getX()-e.getX(), p.getZ()-e.getZ());
         }
+        jumpsLeft = level;
         nextBounce = now + 7;
         p.resetFallDistance();
         if (!p.isShiftKeyDown()) {

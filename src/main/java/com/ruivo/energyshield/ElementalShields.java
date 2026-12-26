@@ -90,7 +90,7 @@ public final class ElementalShields {
         } else if (now % 10 == 0) {
             if (type == ShieldSpecialization.FLAME && now - m.lastHit >= 100) m.set(p, Math.max(0, m.value - 1));
             if (type == ShieldSpecialization.LIGHTNING && p.level().isThundering()
-                    && p.level().isRainingAt(p.blockPosition().above())) m.set(p, Math.min(12, m.value + 1));
+                    && p.level().isRainingAt(p.blockPosition().above())) electrify(p,m,null,1,ShieldStats.level(stack,type.key));
             if (now % 60 == 0 && m.value > 0) m.sync(p);
         }
     }
@@ -174,9 +174,7 @@ public final class ElementalShields {
                             e -> nearby(p,e,p,radius))) chill(e, level);
                 }
             } else {
-                boolean discharge = m.value >= 12 && attacker != null && valid(p, attacker) && p.hasLineOfSight(attacker);
-                if (discharge) chain(p, attacker, level);
-                m.set(p, broken || discharge ? 0 : Math.min(12, m.value + (reflection ? 6 : amount)));
+                electrify(p,m,attacker,reflection ? 6 : amount,level);
             }
         } finally {
             retaliationDepth--;
@@ -196,23 +194,54 @@ public final class ElementalShields {
         }
     }
 
-    private static void chain(ServerPlayer p, LivingEntity first, int level) {
+    private static void electrify(ServerPlayer p, Meter m, LivingEntity attacker, double gain, int level) {
+        double charge = m.value + gain;
+        boolean full = charge >= 12;
+        m.set(p, full ? Math.min(11,charge-12) : charge);
+        boolean strike = attacker != null && valid(p,attacker);
+        if (!strike && !full) return;
         var shock = new DamageSource(p.registryAccess().holderOrThrow(DamageTypes.LIGHTNING_BOLT), p);
         var world = p.serverLevel();
-        world.playSound(null,p.blockPosition(),SoundEvents.TRIDENT_THUNDER.value(),SoundSource.PLAYERS,.65f,1.45f);
-        Set<LivingEntity> seen = new HashSet<>();
-        LivingEntity origin = p;
-        LivingEntity next = first;
-        int radius = 5+level;
-        while (next != null && seen.size() < 2+level) {
-            seen.add(next);
-            ShieldFxNet.arc(origin,next);
-            next.hurt(shock, 4+2*level);
-            origin = next;
-            final LivingEntity from = origin;
-            next = world.getEntitiesOfClass(LivingEntity.class, from.getBoundingBox().inflate(radius),
-                    e -> !seen.contains(e) && nearby(p,e,from,radius)).stream()
-                    .min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+        // Also guard discharges triggered by weather outside react().
+        retaliationDepth++;
+        try {
+            if (strike) {
+                var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(world);
+                if (bolt != null) {
+                    bolt.moveTo(attacker.position());
+                    bolt.setVisualOnly(true);
+                    world.addFreshEntity(bolt);
+                }
+            }
+            Set<LivingEntity> seen = new HashSet<>();
+            if (full) {
+                int radius = 4+level;
+                ShieldFxNet.send(p, ShieldFxNet.ELECTRIC_NOVA, Vec3.ZERO, radius);
+                world.playSound(null,p.blockPosition(),SoundEvents.TRIDENT_THUNDER.value(),SoundSource.PLAYERS,.65f,1.45f);
+                var roots = world.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
+                        e -> nearby(p,e,p,radius));
+                // Reserve every primary target before any chain can consume a neighbour.
+                seen.addAll(roots);
+                for (var root : roots) {
+                    LivingEntity from = p, target = root;
+                    for (int hop=0; hop<3; hop++) {
+                        ShieldFxNet.arc(from,target);
+                        // Combine direct and area damage to respect vanilla hurt immunity.
+                        target.hurt(shock, 4+2*level + (target==attacker ? 3+2*level : 0));
+                        if (hop==2) break;
+                        from = target;
+                        final var origin = from;
+                        target = world.getEntitiesOfClass(LivingEntity.class,origin.getBoundingBox().inflate(radius),
+                                e -> !seen.contains(e) && nearby(p,e,origin,radius)).stream()
+                                .min(Comparator.comparingDouble(origin::distanceToSqr)).orElse(null);
+                        if (target==null) break;
+                        seen.add(target);
+                    }
+                }
+            }
+            if (strike && !seen.contains(attacker)) attacker.hurt(shock,3+2*level);
+        } finally {
+            retaliationDepth--;
         }
     }
 

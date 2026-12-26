@@ -82,11 +82,18 @@ final class Smoke {
         var lightning = ShieldSpecialization.LIGHTNING.example(w.registryAccess());
         slots.setStackInSlot(0,lightning);
         ElementalShields.reflected(p,lightning,z);
+        check(z.getHealth()<20 && zombies.get(1).getHealth()==20,"immediate lightning on shooter");
+        z.invulnerableTime=0;
         ElementalShields.reflected(p,lightning,z);
-        check(z.getHealth()==20,"two reflections charge");
-        ElementalShields.reflected(p,lightning,null);
-        ElementalShields.reflected(p,lightning,z);
-        check(zombies.stream().filter(e->e.getHealth()<20).count()==3,"third reflection chain hits 3");
+        check(zombies.stream().allMatch(e->e.getHealth()<20),"full charge auto nova plus chain");
+        for(int i=0;i<4;i++){
+            var mob=zombies.get(i);
+            mob.setHealth(20); mob.invulnerableTime=0;
+            mob.setPos(8.5,180,12.5+4*i);
+        }
+        ElementalShields.absorbed(p,lightning,p.damageSources().fall(),12);
+        check(zombies.stream().filter(e->e.getHealth()<20).count()==3 && zombies.getLast().getHealth()==20,"three chain hits only");
+        for(int i=0;i<4;i++) zombies.get(i).setPos(8.5,180,10+i*1.2);
         for(var mob:zombies){mob.setHealth(20);mob.invulnerableTime=0;}
         for(int i=0;i<3;i++){
             var arrow = net.minecraft.world.entity.EntityType.ARROW.create(w);
@@ -96,7 +103,7 @@ final class Smoke {
             var hit = new net.neoforged.neoforge.event.entity.ProjectileImpactEvent(arrow,new net.minecraft.world.phys.EntityHitResult(p));
             ShieldEvents.impact(hit);
             check(hit.isCanceled() && arrow.getOwner()==p, "arrow reflection "+i);
-            if (i<2) check(z.getHealth()==20,"no premature discharge");
+            if (i==0) check(z.getHealth()<20,"first arrow counter");
         }
         check(z.getHealth()<20 && ShieldStats.charge(lightning)==85,"strike original shooter");
         for(var mob:zombies){mob.setHealth(20);mob.invulnerableTime=0;}
@@ -245,7 +252,11 @@ final class Smoke {
             check(p.getDeltaMovement().y>1.8 && p.fallDistance==0,"wind bounce V");
             p.setDeltaMovement(0,0,0);
             SpecialMoves.request(p,jump);
-            check(p.getDeltaMovement().y==0,"bounce does not restore jump");
+            check(p.getDeltaMovement().y==.75,"bounce restores jumps");
+            for(int i=1;i<5;i++) SpecialMoves.request(p,jump);
+            p.setDeltaMovement(0,0,0);
+            SpecialMoves.request(p,jump);
+            check(p.getDeltaMovement().y==0,"bounce refill capped at level");
             SpecialMoves.stop(p);
             stack = EnergyShieldMod.SHIELD.get().getDefaultInstance();
             stack.enchant(w.registryAccess().holderOrThrow(Enchantments.RIPTIDE),5);

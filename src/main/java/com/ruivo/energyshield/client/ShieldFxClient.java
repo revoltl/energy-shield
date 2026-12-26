@@ -56,7 +56,7 @@ public final class ShieldFxClient {
 
     static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
 
-    record Burst(net.minecraft.world.phys.Vec3 center, float radius, double start) {}
+    record Burst(net.minecraft.world.phys.Vec3 center, float radius, double start, boolean electric) {}
     record Arc(net.minecraft.world.phys.Vec3 start, net.minecraft.world.phys.Vec3 end, double time) {}
     record Frost(float amount, double until) {}
     static final List<Burst> BURSTS = new ArrayList<>();
@@ -85,11 +85,11 @@ public final class ShieldFxClient {
                 if (msg.power() <= 0) FROST.remove(id);
                 else FROST.put(id, new Frost(msg.power(), now + (msg.x() > 0 ? msg.x() : 12)));
             }
-            case ShieldFxNet.NOVA, ShieldFxNet.ARC -> {
+            case ShieldFxNet.NOVA, ShieldFxNet.ELECTRIC_NOVA, ShieldFxNet.ARC -> {
                 var e = mc.level.getEntity(id);
                 if (e == null || hidden(mc,id) || !ClientConfig.SHOW_EFFECTS.get()) return;
                 var center = e.getBoundingBox().getCenter();
-                if (msg.kind() == ShieldFxNet.NOVA) BURSTS.add(new Burst(center,msg.power(),now));
+                if (msg.kind() != ShieldFxNet.ARC) BURSTS.add(new Burst(center,msg.power(),now,msg.kind()==ShieldFxNet.ELECTRIC_NOVA));
                 else ARCS.add(new Arc(center,center.add(msg.x(),msg.y(),msg.z()),now));
             }
             case ShieldFxNet.SAVE -> {

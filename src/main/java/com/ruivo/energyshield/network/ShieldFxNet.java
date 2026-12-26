@@ -43,7 +43,7 @@ public final class ShieldFxNet {
     }
 
     public static final byte SURGE = 9, DASH = 10, STOMP = 11, JUMP_VELOCITY = 12, COLLISION = 13, SAVE = 14,
-            METER = 15, NOVA = 16, ARC = 17, CHILL = 18, DASH_VELOCITY = 19;
+            METER = 15, NOVA = 16, ARC = 17, CHILL = 18, DASH_VELOCITY = 19, ELECTRIC_NOVA = 20;
 
     public static void arc(net.minecraft.world.entity.LivingEntity from, net.minecraft.world.entity.LivingEntity to) {
         var d = to.getBoundingBox().getCenter().subtract(from.getBoundingBox().getCenter());

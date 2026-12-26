@@ -128,7 +128,7 @@ final class ShieldRenderer {
                 }
             }
         }
-        drawElementEvents(mc, now, partial);
+        drawElementEvents(mc, now, partial, event.getPoseStack());
         if (TRIS.n == 0 && QUADS.n == 0 && SPRITES.n == 0 && FRAGS.n == 0 && SOLID_QUADS.n == 0) return;
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
@@ -142,14 +142,15 @@ final class ShieldRenderer {
         }
     }
 
-    private static void drawElementEvents(Minecraft mc, double now, float partial) {
+    private static void drawElementEvents(Minecraft mc, double now, float partial, com.mojang.blaze3d.vertex.PoseStack pose) {
         for (var b : ShieldFxClient.BURSTS) {
             double t = Math.clamp((now-b.start())/14,0,1);
             boolean cold = b.radius() < 0;
             var o = b.center();
             double r = Math.abs(b.radius())*(1-(1-t)*(1-t));
             float alpha = (float)(1-t);
-            float red = cold ? .31f : 1, green = cold ? .83f : .23f, blue = cold ? 1 : .02f;
+            float red = b.electric() ? .1f : cold ? .31f : 1;
+            float green = b.electric() ? .48f : cold ? .83f : .23f, blue = cold || b.electric() ? 1 : .02f;
             for (int k=0;k<3;k++) {
                 addRing(HORIZONTAL,o.x,o.y-.59+k*.24,o.z,r*(1-.055*k),.12-.035*k,
                         red,green,blue,alpha*(.84f-.19f*k),72);
@@ -159,7 +160,12 @@ final class ShieldRenderer {
                 double x = o.x+r*Math.cos(a), z = o.z+r*Math.sin(a);
                 double y = o.y-.58 + Math.sin(t*Math.PI)*ShieldGeometry.hash(i,476)*1.3;
                 addSprite(x,y,z,.13f,.36f,red,green,blue,alpha,false);
-                if (cold) addShardQuad(x,y,z,.04f,.18f,(float)a,.8f,1,1,alpha);
+                if (b.electric()) {
+                    double next = a+TAU/80;
+                    double y2 = o.y-.58 + Math.sin(t*Math.PI)*ShieldGeometry.hash((i+1)%80,476)*1.3;
+                    bolt(new Vec3(x,y,z),new Vec3(o.x+r*Math.cos(next),y2,o.z+r*Math.sin(next)),
+                            new Vec3(0,.045,0),.65f,.95f,1,alpha);
+                } else if (cold) addShardQuad(x,y,z,.04f,.18f,(float)a,.8f,1,1,alpha);
                 else addSprite(x,y+.16,z,.045f,.14f,1,.8f,.16f,alpha,true);
             }
         }
@@ -198,24 +204,24 @@ final class ShieldRenderer {
                         (float)a,.58f,.95f,1,.8f*fade);
             }
             if (frost.amount() < 1) continue;
-            // Eight translucent facets with bevelled rims around the victim.
-            for (int i=0;i<8;i++) {
-                double a = i*TAU/8, b = a+TAU/8;
-                for (int layer=0;layer<3;layer++) {
-                    for (int corner=0;corner<4;corner++) {
-                        double angle = corner==0 || corner==3 ? a : b;
-                        int ring = layer+(corner>=2 ? 1 : 0);
-                        double radius = ring==3 ? 0 : ring==0 ? r*.73 : r;
-                        double y = switch (ring) { case 0 -> 0; case 1 -> h*.16; case 2 -> h*.87; default -> h; };
-                        float alpha = (ring==1 || ring==2 ? .17f : .52f) + .09f*(i%2);
-                        SOLID_QUADS.add7((float)(pos.x+radius*Math.cos(angle)-CAM_X),(float)(pos.y+y-CAM_Y),
-                                (float)(pos.z+radius*Math.sin(angle)-CAM_Z),.42f+.1f*ring,.83f,1,alpha*fade);
-                    }
+            // Render the resource pack's ice model without changing any world blocks.
+            var buffers = mc.renderBuffers().bufferSource();
+            int layers = Math.clamp((int)Math.round(h/(2*r)),1,6);
+            float width = (float)(2*r*(.8+.2*fade));
+            for (int i=0;i<layers;i++) {
+                pose.pushPose();
+                try {
+                    pose.translate(pos.x-CAM_X-width/2,pos.y-CAM_Y+i*h/layers,pos.z-CAM_Z-width/2);
+                    pose.scale(width,(float)(h/layers),width);
+                    mc.getBlockRenderer().renderSingleBlock(net.minecraft.world.level.block.Blocks.ICE.defaultBlockState(),
+                            pose,buffers,net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,e.blockPosition()),
+                            net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                } finally {
+                    pose.popPose();
                 }
-                addSprite(pos.x+r*Math.cos(a),pos.y+h*.87,pos.z+r*Math.sin(a),.086f,.086f,.62f,.96f,1,fade,true);
             }
-            addRing(HORIZONTAL,pos.x,pos.y+h*.87,pos.z,r,.014,.72f,1,1,.8f*fade,8);
         }
+        if (!ShieldFxClient.FROST.isEmpty()) mc.renderBuffers().bufferSource().endBatch();
     }
 
     private static void bolt(Vec3 a, Vec3 b, Vec3 side, float r, float g, float blue, float alpha) {
