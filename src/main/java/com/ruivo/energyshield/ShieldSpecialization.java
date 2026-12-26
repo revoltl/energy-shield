@@ -9,12 +9,12 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 /** Declaration order is the stable priority for command-made stacks. Never rewrite their components. */
 public enum ShieldSpecialization {
-    IMPACT("impact", Enchantments.PUNCH, 1, 0xFFAF32, 0x11344C, 0x16D9FF, 0xFFAF32, 0xFFFBCD),
-    TIDE("tide", Enchantments.RIPTIDE, 2, 0x28FFDB, 0x062878, 0x0865CE, 0x10DDBB, 0xB4FFF9),
-    FLAME("flame", Enchantments.FIRE_ASPECT, 3, 0xFF841B, 0x790E03, 0xFF3009, 0xFF991B, 0xFFF3A0),
-    STORM("storm", Enchantments.WIND_BURST, 4, 0xA3B6FF, 0x252478, 0x494EFF, 0x09E5CB, 0xABFFF3),
-    LIGHTNING("lightning", Enchantments.CHANNELING, 5, 0x649BFF, 0x14165F, 0x2246EA, 0x487DFF, 0xB1FAFF),
-    FROST("frost", Enchantments.FROST_WALKER, 6, 0xB8F7FF, 0x236AFF, 0x65D7FF, 0xA1FFFF, 0xF4FFFF),
+    IMPACT("impact", Enchantments.PUNCH, 1, 0xFFDF36, 0x853B06, 0xFFAA00, 0xFFDF28, 0xFFFAC4),
+    TIDE("tide", Enchantments.RIPTIDE, 2, 0x24F99A, 0x003D42, 0x00A579, 0x19F19B, 0xACFFDB),
+    FLAME("flame", Enchantments.FIRE_ASPECT, 3, 0xFF503C, 0x61051B, 0xED1422, 0xFF4510, 0xFFCD4D),
+    STORM("storm", Enchantments.WIND_BURST, 4, 0xD787FF, 0x420585, 0x8D28F8, 0xD46AFF, 0xF9D9FF),
+    LIGHTNING("lightning", Enchantments.CHANNELING, 5, 0x498BFF, 0x0B1398, 0x1434E7, 0x216AFF, 0x8DEBFF),
+    FROST("frost", Enchantments.FROST_WALKER, 6, 0xDAFAFF, 0x3098C6, 0x96ECFF, 0xD9FAFF, 0xFFFFFF),
     NORMAL("energy_shield", null, 0, 0xFF9E3D, 0, 0, 0, 0);
 
     private static final ShieldSpecialization[] ORDER = values();

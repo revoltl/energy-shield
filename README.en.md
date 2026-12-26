@@ -82,13 +82,13 @@ Equip a charged shield in Curios. Moves cost no additional energy. Breaking the 
 | --- | --- | --- |
 | Punch | Double-tap a direction within seven ticks, even in midair. The first hit refunds half the one-second cooldown. | Aim for 2 + 2L blocks and deal 1 + 3L damage. |
 | Riptide | Swim to propel yourself along your view direction. Double-tap in exposed rain to launch every 0.6 seconds. | About 6 + 6L blocks/s in water and 4 + 4L blocks per rain launch at normal levels. |
-| Wind Burst | Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
+| Wind Burst | Release and press jump again in midair, once per landing. Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
 
 The Energy Shield creative tab and JEI list a plain shield and six variants at vanilla maximum levels. They share one item ID. Their names, icons and fields follow their enchantments. A grindstone restores the plain appearance once the specialization is removed. Custom names take precedence.
 
 Specializations are mutually exclusive on shields. For command-made combinations, the first matching entry wins in this order — Punch, Riptide, Fire Aspect, Wind Burst, Channeling, Frost Walker. Other enchantments stay on the stack. Ordinary protection rules are unchanged.
 
-A stomp resets the current fall distance. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
+Air jumps and stomps reset the current fall distance. Stomps do not restore the air jump. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
 
 Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker add a flame crown, electrical arcs and ice crystals respectively. These three forms currently have visual effects only.
 
@@ -178,7 +178,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.1.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.2.jar`.
 
 ## License and Author
 

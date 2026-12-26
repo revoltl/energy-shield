@@ -243,7 +243,7 @@ final class ShieldRenderer {
         CTX.fade = 0;
         drawShell(inst, mc, partial, now);
         var palette = ShieldSpecialization.fromModel(inst.style);
-        if (palette != ShieldSpecialization.NORMAL && palette != ShieldSpecialization.IMPACT) {
+        if (palette != ShieldSpecialization.NORMAL) {
             tint(TRIS, tris, 7, palette);
             tint(QUADS, quads, 7, palette);
             tint(SPRITES, sprites, 9, palette);
@@ -433,6 +433,49 @@ final class ShieldRenderer {
     // Curved strips are batched with the shell. World-space axes keep wakes aligned with motion.
     private static final Ctx HORIZONTAL = new Ctx();
 
+    // Staggered, tapered blades on two inclined orbits. A burst briefly accelerates the vortex.
+    private static void windBlades(Ctx c, double age) {
+        double boost = Math.clamp(1-age, 0, 1);
+        float opacity = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1));
+        for (int i=0; i<6; i++) {
+            int sign = i%2==0 ? 1 : -1;
+            double tilt = sign*.66 + .14*Math.sin(c.t*1.9);
+            double sin = Math.sin(tilt), cos = Math.cos(tilt);
+            double phase = TAU*i/6 + sign*(c.t*2.95 - boost*boost*1.9);
+            double radius = c.radius*(1.055+.065*boost);
+            for (int k=0; k<14; k++) {
+                for (int corner=0; corner<4; corner++) {
+                    double u = (k+(corner>=2 ? 1 : 0))/14.0;
+                    double angle = phase + sign*u*1.12;
+                    double width = .13*Math.sin(Math.PI*u)*u;
+                    boolean rim = corner==0 || corner==3;
+                    double d = radius - (rim ? 0 : width);
+                    double z = Math.sin(angle)*d;
+                    float a = (float)(opacity*(rim ? .94 : .12)*Math.pow(u,.72));
+                    QUADS.add7((float)(c.px+d*Math.cos(angle)-CAM_X),
+                            (float)(c.py+z*sin-CAM_Y), (float)(c.pz+z*cos-CAM_Z),
+                            1, rim ? .87f : .22f, 1, a);
+                }
+            }
+            double head = phase + sign*1.12;
+            double z = radius*Math.sin(head);
+            addSprite(c.px+radius*Math.cos(head),c.py+z*sin,c.pz+z*cos,.06f,.06f,1,.84f,1,.8f*opacity,true);
+        }
+    }
+
+    private static void bubbles(Ctx c) {
+        float opacity = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1));
+        for (int i=0; i<24; i++) {
+            double u = fract(c.t*(.26+.14*ShieldGeometry.hash(i,48))+ShieldGeometry.hash(i,39));
+            double h = u*1.72-.86;
+            double angle = TAU*ShieldGeometry.hash(i,23)+.15*Math.sin(c.t*3+i);
+            double d = c.radius*Math.sqrt(1-h*h)+.04;
+            float size = .024f+.05f*ShieldGeometry.hash(i,84);
+            addSprite(c.px+d*Math.cos(angle),c.py+h*c.radius,c.pz+d*Math.sin(angle),size,size,
+                    .58f,1,.86f,opacity*(float)Math.sin(u*Math.PI),false);
+        }
+    }
+
     private static void motion(Ctx c, ShieldFxClient.Instance inst, double now) {
         double age = (now - inst.burstAt) / 14;
         if (age >= 0 && age < 1) {
@@ -448,7 +491,12 @@ final class ShieldRenderer {
             }
         }
         boolean active = now < inst.until;
-        if (!active && c.style != 2 && c.style != 4) return;
+        if (c.style == ShieldSpecialization.STORM.model) {
+            windBlades(c, age);
+            return;
+        }
+        if (!active && c.style != ShieldSpecialization.TIDE.model) return;
+        if (c.style == ShieldSpecialization.TIDE.model) bubbles(c);
         boolean tide = active ? inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE : c.style == 2;
         boolean dash = active && !tide;
         Vec3 axis = active ? inst.axis : new Vec3(0,1,0);
@@ -466,9 +514,9 @@ final class ShieldRenderer {
             float x0=0,y0=0,z0=0,w0=0,a0=0;
             for (int i=0; i<=segments; i++) {
                 double f = (double)i/segments;
-                double a = TAU*k/arms + (dash ? .1*f : now*(active ? .41 : .065) + f*(active ? 7 : 1.75));
+                double a = TAU*k/arms + (dash ? .1*f : now*(active ? .41 : .027) + f*(active ? 7 : 2.65));
                 double along = active ? .8 - f*(dash ? 3.8 : 4.6) :
-                        .42*Math.sin(2*a + now*.08) + .12*(k-1);
+                        .12*Math.sin(3*a + now*.055) + .21*(k-1) - .25;
                 double radius = active ? .55 + .52*f : Math.sqrt(Math.max(.01,c.radius*c.radius-along*along))+.045;
                 double dx = Math.cos(a)*radius, dy = Math.sin(a)*radius;
                 double x = c.px + along*axis.x + dx*u.x + dy*v.x;
