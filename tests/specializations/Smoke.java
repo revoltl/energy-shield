@@ -125,6 +125,51 @@ final class Smoke {
         ElementalShields.reflected(p,fire,z);
         check(z.getHealth()>15 && z.getHealth()<20,"partial eruption on shield break");
         for(var mob:zombies) mob.discard();
+        var testShield=EnergyShieldMod.SHIELD.get().getDefaultInstance();
+        testShield.enchant(w.registryAccess().holderOrThrow(Enchantments.THORNS),3);
+        slots.setStackInSlot(0,testShield);
+        ShieldConfig.THORNS_ENERGY_COST_ENABLED.set(true);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,testShield,tag->tag.putDouble(ShieldData.ENERGY,11));
+        ShieldEvents.reconcile(p,testShield);
+        var attacker=net.minecraft.world.entity.EntityType.ZOMBIE.create(w);
+        attacker.setPos(8,180,10);
+        w.addFreshEntity(attacker);
+        ShieldEvents.incoming(new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(attacker),10)));
+        check(ShieldStats.charge(testShield)==0 && ShieldData.readyAt(testShield)-w.getGameTime()==200,"thorns break uses full delay");
+        attacker.discard();
+        ShieldConfig.THORNS_ENERGY_COST_ENABLED.set(false);
+        var fresh=ShieldSpecialization.LIGHTNING.example(w.registryAccess());
+        slots.setStackInSlot(0,fresh);
+        ShieldEvents.reconcile(p,fresh);
+        ElementalShields.reflected(p,fresh,null);
+        ShieldEvents.reconcile(p,fresh);
+        var sync=ShieldEvents.snapshot(p);
+        check(sync.kind()==com.ruivo.energyshield.network.ShieldFxNet.SNAPSHOT && sync.x()==1 && sync.power()==.5f
+                && sync.z()==ShieldSpecialization.LIGHTNING.model,"tracking snapshot includes charge, style and meter");
+        slots.setStackInSlot(0,testShield);
+        ShieldEvents.reconcile(p,testShield);
+        check(ShieldEvents.snapshot(p).kind()==com.ruivo.energyshield.network.ShieldFxNet.OFF,"swap to depleted shield");
+        slots.setStackInSlot(0,fresh);
+        ShieldEvents.reconcile(p,fresh);
+        check(ShieldEvents.snapshot(p).power()==0,"swap resets stored lightning");
+        var crowd=new java.util.ArrayList<net.minecraft.world.entity.monster.Zombie>();
+        for(int i=0;i<100;i++){
+            var enemy=net.minecraft.world.entity.EntityType.ZOMBIE.create(w);
+            enemy.setPos(6+i%10*.5,180,6+i/10*.5);
+            w.addFreshEntity(enemy);
+            crowd.add(enemy);
+        }
+        ElementalShields.absorbed(p,fresh,p.damageSources().fall(),12);
+        check(crowd.stream().allMatch(e->e.getHealth()>13 && e.getHealth()<20),"100 targets all hit by one nova");
+        crowd.forEach(e->e.discard());
+        var extreme=EnergyShieldMod.SHIELD.get().getDefaultInstance();
+        extreme.enchant(w.registryAccess().holderOrThrow(Enchantments.UNBREAKING),255);
+        ShieldConfig.UNBREAKING_EXPONENT_PER_LEVEL.set(2.0);
+        double limit=ShieldStats.capacity(extreme);
+        check(Float.isFinite((float)limit) && limit-1<limit && limit>100,"extreme capacity remains spendable");
+        ShieldConfig.UNBREAKING_EXPONENT_PER_LEVEL.set(.1);
+        ShieldEvents.unequip(p);
         ElementalShields.remove(p);
     }
     static void run(net.neoforged.neoforge.event.server.ServerStartedEvent event) {

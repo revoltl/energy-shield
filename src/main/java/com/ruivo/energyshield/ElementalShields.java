@@ -1,7 +1,7 @@
 package com.ruivo.energyshield;
 
 import com.ruivo.energyshield.network.ShieldFxNet;
-import java.util.Comparator;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -69,6 +69,11 @@ public final class ElementalShields {
             m.sync(p);
         }
         return m;
+    }
+
+    static float meterRatio(ServerPlayer player, ItemStack stack) {
+        var m = METERS.get(player);
+        return m == null || m.stack != stack ? 0 : (float)(m.value / (m.type == ShieldSpecialization.FLAME ? 16 : 12));
     }
 
     static void clear() { METERS.clear(); CHILL.clear(); }
@@ -222,19 +227,30 @@ public final class ElementalShields {
                         e -> nearby(p,e,p,radius));
                 // Reserve every primary target before any chain can consume a neighbour.
                 seen.addAll(roots);
+                // Two more hops can reach at most three radii from the wearer.
+                // Share one shrinking pool instead of searching world sections for every root.
+                var pool = roots.isEmpty() ? List.<LivingEntity>of() :
+                        world.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(3.0*radius),
+                                e -> !seen.contains(e) && valid(p,e) && (e instanceof Enemy
+                                        || e instanceof Mob mob && mob.getTarget()==p || e instanceof Player));
                 for (var root : roots) {
                     LivingEntity from = p, target = root;
                     for (int hop=0; hop<3; hop++) {
                         ShieldFxNet.arc(from,target);
                         // Combine direct and area damage to respect vanilla hurt immunity.
                         target.hurt(shock, 4+2*level + (target==attacker ? 3+2*level : 0));
-                        if (hop==2) break;
+                        if (hop==2 || pool.isEmpty()) break;
                         from = target;
-                        final var origin = from;
-                        target = world.getEntitiesOfClass(LivingEntity.class,origin.getBoundingBox().inflate(radius),
-                                e -> !seen.contains(e) && nearby(p,e,origin,radius)).stream()
-                                .min(Comparator.comparingDouble(origin::distanceToSqr)).orElse(null);
+                        target = null;
+                        double best = (double)radius*radius;
+                        for (var candidate : pool) {
+                            double distance = from.distanceToSqr(candidate);
+                            if (distance > best || !candidate.isAlive() || !from.hasLineOfSight(candidate)) continue;
+                            target = candidate;
+                            best = distance;
+                        }
                         if (target==null) break;
+                        pool.remove(target);
                         seen.add(target);
                     }
                 }

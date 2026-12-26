@@ -144,6 +144,14 @@ public final class ShieldFxClient {
                     inst.until = now + msg.power();
                 }
             }
+            case ShieldFxNet.SNAPSHOT -> {
+                INSTANCES.remove(id);
+                enterLoop(mc,id,msg.y()>0 ? State.RECHARGE : State.IDLE,now);
+                var inst = INSTANCES.get(id);
+                inst.chargeRatio = msg.x();
+                inst.style = (int)msg.z();
+                inst.meter = msg.power();
+            }
             case ShieldFxNet.STATUS -> {
                 Instance tracked = INSTANCES.get(id);
                 if (tracked != null && msg.y() > 0f) {

@@ -40,6 +40,7 @@ import top.theillusivec4.curios.api.SlotResult;
 public final class ShieldEvents {
     private enum Loop { IDLE, RECHARGE }
 
+    private static final Map<ServerPlayer, ItemStack> WORN = new WeakHashMap<>();
     /** 每个佩戴者当前持续播放的特效状态；HIT 与 BREAK 是叠加在它上面的瞬时事件。 */
     private static final Map<UUID, Loop> LOOPS = new HashMap<>();
     /** 本次连续回复的开始时刻（游戏刻），用于计算加速度恢复。受击或破盾时清除。 */
@@ -248,7 +249,10 @@ public final class ShieldEvents {
                 if (ShieldConfig.THORNS_ENERGY_COST_ENABLED.get()) {
                     double after = Math.max(0.0, ShieldStats.charge(stack) - thornsAmount);
                     boolean nowBroken = after <= 0.0 && !broken;
-                    CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putDouble(ShieldData.ENERGY, after));
+                    CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                        tag.putDouble(ShieldData.ENERGY, after);
+                        tag.putLong(ShieldData.READY, now + (after <= 0 ? breakDelayTicks() : rechargeDelayTicks()));
+                    });
                     if (nowBroken) {
                         broken = true;
                         clearFx(player, ShieldFxNet.BREAK, dir);
@@ -305,15 +309,26 @@ public final class ShieldEvents {
 
     // ------------------------------------------------------------------ 佩戴生命周期
 
+    // Curios also calls equip callbacks for component updates. Compare the live slot
+    // reference on tick so changes to charge alone never reset the recovery timer.
+    static void reconcile(ServerPlayer player, ItemStack stack) {
+        if (WORN.get(player) != stack) equip(player, stack);
+    }
+
     static void equip(ServerPlayer player, ItemStack stack) {
+        if (WORN.put(player,stack) == stack) return;
+        SpecialMoves.stop(player);
+        ElementalShields.remove(player);
+        LOOPS.remove(player.getUUID());
+        ShieldFxNet.send(player, ShieldFxNet.OFF, Vec3.ZERO, 0);
         REGEN_START.remove(player.getUUID());
         INVULNERABLE_UNTIL.remove(player.getUUID());
         if (ShieldStats.charge(stack) > 0) setLoop(player, Loop.IDLE);
-        else clearFx(player, ShieldFxNet.OFF, Vec3.ZERO);
-        sendStatus(player, stack, false);
+        sendStatus(player, stack, ShieldStats.charge(stack) <= 0);
     }
 
     static void unequip(ServerPlayer player) {
+        WORN.remove(player);
         ElementalShields.remove(player);
         REGEN_START.remove(player.getUUID());
         INVULNERABLE_UNTIL.remove(player.getUUID());
@@ -328,6 +343,7 @@ public final class ShieldEvents {
                 event.setCanceled(true);
                 return;
             }
+            WORN.remove(player);
             ElementalShields.remove(player);
             REGEN_START.remove(player.getUUID());
             INVULNERABLE_UNTIL.remove(player.getUUID());
@@ -336,11 +352,27 @@ public final class ShieldEvents {
     }
 
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        WORN.remove(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer p) ElementalShields.remove(p);
         SpecialMoves.remove(event.getEntity().getUUID());
         LOOPS.remove(event.getEntity().getUUID());
         REGEN_START.remove(event.getEntity().getUUID());
         INVULNERABLE_UNTIL.remove(event.getEntity().getUUID());
+    }
+
+    static ShieldFxNet.Msg snapshot(ServerPlayer target) {
+        var stack = equipped(target);
+        if (stack.isEmpty() || ShieldStats.charge(stack) <= 0)
+            return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.OFF, 0,0,0,0);
+        return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.SNAPSHOT,
+                (float)(ShieldStats.charge(stack)/ShieldStats.capacity(stack)),
+                LOOPS.get(target.getUUID()) == Loop.RECHARGE ? 1 : 0,
+                ShieldSpecialization.resolve(stack).model, ElementalShields.meterRatio(target,stack));
+    }
+
+    static void tracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer target)
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(viewer, snapshot(target));
     }
 
     /** 玩家登录时把规则里物品提示需要的数值发给客户端，多人游戏中提示以服主配置为准。 */
@@ -363,6 +395,7 @@ public final class ShieldEvents {
     }
 
     static void serverStopped(ServerStoppedEvent event) {
+        WORN.clear();
         PENDING.clear();
         BEFORE_DEATH.clear();
         SpecialMoves.clear();

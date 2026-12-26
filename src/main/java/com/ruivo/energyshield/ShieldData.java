@@ -20,7 +20,9 @@ public final class ShieldData {
 
     public static double charge(ItemStack stack, double capacity) {
         CompoundTag tag = tag(stack);
-        return tag.contains(ENERGY) ? Math.clamp(tag.getDouble(ENERGY), 0.0, capacity) : capacity;
+        if (!tag.contains(ENERGY)) return capacity;
+        double stored = tag.getDouble(ENERGY);
+        return Double.isNaN(stored) ? 0 : Math.clamp(stored, 0.0, capacity);
     }
 
     public static long readyAt(ItemStack stack) {

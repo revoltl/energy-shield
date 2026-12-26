@@ -110,7 +110,7 @@ Energy Shield can receive the following vanilla enchantments at an enchanting ta
 
 | Enchantment | Effect | Calculation | Default coefficient per level |
 | --- | --- | --- | --- |
-| Unbreaking | Raises effective shield capacity | `effective capacity = capacity ^ (1 + level × coefficient)` | 0.10 |
+| Unbreaking | Raises effective shield capacity up to 2⁵² points | `effective capacity = capacity ^ (1 + level × coefficient)` | 0.10 |
 | Protection | Reduces shield cost for all damage | +5% reduction per level | 0.05 |
 | Fire Protection | Reduces shield cost for fire damage | +10% reduction per level, matching fire damage only | 0.10 |
 | Blast Protection | Reduces shield cost for explosion damage | +10% reduction per level, matching explosion damage only | 0.10 |
@@ -192,7 +192,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.6.1.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.6.2.jar`.
 
 ## License and Author
 

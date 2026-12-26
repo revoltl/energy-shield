@@ -48,6 +48,7 @@ public final class EnergyShieldMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::impact);
         NeoForge.EVENT_BUS.addListener(ShieldEvents::login);
+        NeoForge.EVENT_BUS.addListener(ShieldEvents::tracking);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ShieldEvents::lethal);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldEvents::death);
         NeoForge.EVENT_BUS.addListener(ShieldEvents::logout);

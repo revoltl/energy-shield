@@ -56,7 +56,8 @@ public final class ShieldStats {
         int lvl = level(stack, Enchantments.UNBREAKING);
         if (lvl <= 0) return base;
         double exponent = 1.0 + lvl * exponentPerLevel;
-        return Math.pow(base, exponent);
+        // Keep one-point deductions representable in double and status packets finite.
+        return Math.min(0x1.0p52, Math.pow(base, exponent));
     }
 
     public static double charge(ItemStack stack) {
