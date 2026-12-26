@@ -95,7 +95,7 @@ Vanilla acquisition and level limits apply. Higher command levels still scale, w
 ### Elemental counters
 
 - **Fire Aspect** ignites melee attackers for 2 + 2L seconds. Absorbed hits build heat, doubled for fire. At 16 heat a ring deals 4 + 3L fire damage within 3 + L blocks and ignites enemies. A break releases a proportional burst, at most once per hit. Heat decays by 2 per second after 5 seconds without hits.
-- **Frost Walker** applies vanilla frosted ice and hot-floor immunity while charged. Boot and shield radii do not stack. Melee attackers are slowed for 2 seconds and gain 30 + 10L percentage points of chill. Full chill encases mobs for 1 + 0.5L seconds, followed by 5 seconds of freeze immunity. Chill decays by 20 points per second after 4 seconds. A break applies chill within 3 + L blocks. Players and bosses are only slowed. Freeze-immune entities are exempt.
+- **Frost Walker** applies vanilla frosted ice and hot-floor immunity while charged. Boot and shield radii do not stack. Melee attackers are slowed for 2 seconds and gain 30 + 10L percentage points of chill. Full chill encases mobs for 3 + 1.5L seconds. Chill can build again immediately after thawing. Chill decays by 20 points per second after 4 seconds. A break applies chill within 3 + L blocks. Players and bosses are only slowed. Freeze-immune entities are exempt.
 - **Channeling** immediately strikes the attacker or original shooter for 3 + 2L damage. Gain 1 charge per damage absorbed, 6 per reflection or 2 per second in an exposed thunderstorm. At 12 charge, every visible enemy within 4 + L blocks starts a chain to up to two more visible enemies, nearest first, with the same range per hop. Each target takes 4 + 2L damage once per pulse, stacking with the direct strike. Unequipping or breaking the shield clears charge.
 
 ### Infinity
@@ -192,7 +192,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.6.0.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.6.1.jar`.
 
 ## License and Author
 

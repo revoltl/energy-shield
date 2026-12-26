@@ -58,7 +58,7 @@ public final class ElementalShields {
 
     private static final class Chill {
         int amount;
-        long decayAt, frozenUntil, immuneUntil;
+        long decayAt, frozenUntil;
     }
 
     private static Meter meter(ServerPlayer p, ItemStack stack, ShieldSpecialization type) {
@@ -251,13 +251,12 @@ public final class ElementalShields {
         if (!(e instanceof Mob mob) || e.getType().is(Tags.EntityTypes.BOSSES)) return;
         long now = e.level().getGameTime();
         var c = CHILL.computeIfAbsent(e,k -> new Chill());
-        if (now < c.immuneUntil) return;
+        if (now < c.frozenUntil) return;
         c.amount = Math.min(100,c.amount+30+10*level);
         c.decayAt = now+80;
         if (c.amount >= 100) {
             c.amount = 0;
-            c.frozenUntil = now+20+10L*level;
-            c.immuneUntil = c.frozenUntil+100;
+            c.frozenUntil = now + 60 + 30L*level;
             mob.getNavigation().stop();
             e.level().playSound(null,e.blockPosition(),SoundEvents.GLASS_PLACE,SoundSource.HOSTILE,1,.65f);
         }
@@ -292,7 +291,7 @@ public final class ElementalShields {
                 if (c.amount == 0) syncChill(mob,c,now);
             }
             if (c.amount > 0 && now%10==0) syncChill(mob,c,now);
-        } else if (now >= c.immuneUntil) CHILL.remove(mob);
+        } else CHILL.remove(mob);
     }
 
     static void preventAttack(LivingIncomingDamageEvent event) {
