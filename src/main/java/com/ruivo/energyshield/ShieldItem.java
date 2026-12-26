@@ -79,7 +79,10 @@ public final class ShieldItem extends Item implements ICurioItem {
 
     @Override
     public void curioTick(SlotContext ctx, ItemStack stack) {
-        if (ctx.entity() instanceof ServerPlayer player) ShieldEvents.recharge(player, stack);
+        if (ctx.entity() instanceof ServerPlayer player) {
+            ShieldEvents.recharge(player, stack);
+            ElementalShields.tick(player, stack);
+        }
     }
 
     @Override

@@ -38,6 +38,8 @@ public final class EnergyShieldMod {
                 }).build());
         tabs.register(modBus);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::tick);
+        NeoForge.EVENT_BUS.addListener(ElementalShields::tickChill);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ElementalShields::preventAttack);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::knockback);
         container.registerConfig(ModConfig.Type.COMMON, ShieldConfig.SPEC, ShieldConfig.FILE_NAME);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);

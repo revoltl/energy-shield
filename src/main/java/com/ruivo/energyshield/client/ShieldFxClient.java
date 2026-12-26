@@ -26,6 +26,7 @@ public final class ShieldFxClient {
     static final class Instance {
         final int entityId;
         int style = -1;
+        float meter;
         byte move;
         double until, burstAt = -1000, burstRadius;
         net.minecraft.world.phys.Vec3 axis = net.minecraft.world.phys.Vec3.ZERO;
@@ -55,6 +56,13 @@ public final class ShieldFxClient {
 
     static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
 
+    record Burst(net.minecraft.world.phys.Vec3 center, float radius, double start) {}
+    record Arc(net.minecraft.world.phys.Vec3 start, net.minecraft.world.phys.Vec3 end, double time) {}
+    record Frost(float amount, double until) {}
+    static final List<Burst> BURSTS = new ArrayList<>();
+    static final List<Arc> ARCS = new ArrayList<>();
+    static final Map<Integer,Frost> FROST = new LinkedHashMap<>();
+
     private ShieldFxClient() {}
 
     /** 服务端消息已切到客户端主线程，可以直接修改记录。 */
@@ -69,6 +77,21 @@ public final class ShieldFxClient {
         double now = mc.level.getGameTime();
         int id = msg.entityId();
         switch (msg.kind()) {
+            case ShieldFxNet.METER -> {
+                var inst = INSTANCES.get(id);
+                if (inst != null) inst.meter = msg.power();
+            }
+            case ShieldFxNet.CHILL -> {
+                if (msg.power() <= 0) FROST.remove(id);
+                else FROST.put(id, new Frost(msg.power(), now + (msg.x() > 0 ? msg.x() : 12)));
+            }
+            case ShieldFxNet.NOVA, ShieldFxNet.ARC -> {
+                var e = mc.level.getEntity(id);
+                if (e == null || hidden(mc,id) || !ClientConfig.SHOW_EFFECTS.get()) return;
+                var center = e.getBoundingBox().getCenter();
+                if (msg.kind() == ShieldFxNet.NOVA) BURSTS.add(new Burst(center,msg.power(),now));
+                else ARCS.add(new Arc(center,center.add(msg.x(),msg.y(),msg.z()),now));
+            }
             case ShieldFxNet.SAVE -> {
                 Entity wearer = mc.level.getEntity(id);
                 if (wearer == null) return;
@@ -213,13 +236,15 @@ public final class ShieldFxClient {
 
     static void tick() {
         ShieldHud.tick();
-        if (INSTANCES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
-            INSTANCES.clear();
+            clear();
             return;
         }
         long tick = mc.level.getGameTime();
+        BURSTS.removeIf(b -> tick-b.start() >= 14);
+        ARCS.removeIf(a -> tick-a.time() >= 7);
+        FROST.values().removeIf(f -> tick >= f.until());
         double now = tick;
         Iterator<Instance> it = INSTANCES.values().iterator();
         while (it.hasNext()) {
@@ -253,6 +278,9 @@ public final class ShieldFxClient {
 
     static void clear() {
         INSTANCES.clear();
+        BURSTS.clear();
+        ARCS.clear();
+        FROST.clear();
         ShieldHud.clear();
     }
 }

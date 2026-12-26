@@ -86,6 +86,10 @@ public final class ShieldEvents {
         }
         ItemStack stack = equipped(player);
         if (stack.isEmpty()) return;
+        if (ElementalShields.immune(player, stack, event.getSource())) {
+            event.setCanceled(true);
+            return;
+        }
         double available = ShieldStats.charge(stack);
         double absorbed = Math.min(available, event.getAmount() * ShieldConfig.ABSORPTION_PERCENT.get() / 100.0);
         if (!(absorbed > 0)) return;
@@ -104,7 +108,7 @@ public final class ShieldEvents {
         LivingEntity thornsTarget = null;
         double thornsDamage = 0.0;
         double thornsRatio = ShieldStats.thornsRatio(stack);
-        if (thornsRatio > 0 && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypes.THORNS)
+        if (!ElementalShields.reacting() && thornsRatio > 0 && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypes.THORNS)
                 && source.getDirectEntity() instanceof LivingEntity attacker && attacker != player && attacker.isAlive()) {
             thornsTarget = attacker;
             thornsDamage = absorbed * thornsRatio;
@@ -113,7 +117,10 @@ public final class ShieldEvents {
         // Keep the pre-hit balance until armor and resistance have reduced the overflowing hit.
         if (!event.isCanceled() && available > player.getHealth() && ShieldStats.level(stack, Enchantments.INFINITY) > 0) {
             PENDING.put(event.getContainer(), new Payment(stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage));
-        } else spend(player, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage);
+        } else {
+            spend(player, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage);
+            ElementalShields.absorbed(player, stack, source, absorbed);
+        }
     }
 
     private record Payment(ItemStack stack, double cost, Vec3 dir, double absorbed, byte kind,
@@ -136,8 +143,11 @@ public final class ShieldEvents {
             event.setNewDamage(0);
             return;
         }
-        if (payment != null) spend(player, payment.stack, payment.cost, payment.dir, payment.absorbed,
-                payment.kind, payment.target, payment.reflected);
+        if (payment != null) {
+            spend(player, payment.stack, payment.cost, payment.dir, payment.absorbed,
+                    payment.kind, payment.target, payment.reflected);
+            ElementalShields.absorbed(player, payment.stack, event.getSource(), payment.absorbed);
+        }
     }
 
     private static boolean save(ServerPlayer player, ItemStack stack, float hp) {
@@ -163,12 +173,14 @@ public final class ShieldEvents {
         double baseCost = ShieldStats.reflectBaseCost(stack);
         double signedCost = baseCost * ShieldStats.reflectCostMultiplier(stack);
         if (available <= 0 || (signedCost > 0 && available < signedCost)) return;
+        Entity originalOwner = shot.getOwner();
         if (!shot.deflect(ProjectileDeflection.REVERSE, player, player, true)) return;
         shot.hurtMarked = true;
         event.setCanceled(true);
         Vec3 d = shot.position().add(0, shot.getBbHeight() * 0.5, 0).subtract(bodyCentre(player));
         Vec3 dir = d.lengthSqr() < 1e-4 ? DEFAULT_IMPACT_DIRECTION : d.normalize();
         spend(player, stack, signedCost, dir, Math.max(baseCost, 0.0), ShieldFxNet.HIT, null, 0.0);
+        ElementalShields.reflected(player, stack, originalOwner);
     }
 
     private static Vec3 bodyCentre(ServerPlayer player) {
@@ -302,6 +314,7 @@ public final class ShieldEvents {
     }
 
     static void unequip(ServerPlayer player) {
+        ElementalShields.remove(player);
         REGEN_START.remove(player.getUUID());
         INVULNERABLE_UNTIL.remove(player.getUUID());
         clearFx(player, ShieldFxNet.FADE, new Vec3(0, 0.25, 1).normalize());
@@ -315,6 +328,7 @@ public final class ShieldEvents {
                 event.setCanceled(true);
                 return;
             }
+            ElementalShields.remove(player);
             REGEN_START.remove(player.getUUID());
             INVULNERABLE_UNTIL.remove(player.getUUID());
             clearFx(player, ShieldFxNet.FADE, new Vec3(0, 0.35, 1).normalize());
@@ -322,6 +336,7 @@ public final class ShieldEvents {
     }
 
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) ElementalShields.remove(p);
         SpecialMoves.remove(event.getEntity().getUUID());
         LOOPS.remove(event.getEntity().getUUID());
         REGEN_START.remove(event.getEntity().getUUID());
@@ -351,6 +366,7 @@ public final class ShieldEvents {
         PENDING.clear();
         BEFORE_DEATH.clear();
         SpecialMoves.clear();
+        ElementalShields.clear();
         LOOPS.clear();
         REGEN_START.clear();
         INVULNERABLE_UNTIL.clear();

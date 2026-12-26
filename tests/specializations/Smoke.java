@@ -10,6 +10,109 @@ final class Smoke {
         if (!ok) throw new IllegalStateException(msg);
         System.out.println("PASS " + msg);
     }
+    private static void elements(FakePlayer p) {
+        var w = p.serverLevel();
+        var slots = CuriosApi.getCuriosInventory(p).orElseThrow().getStacksHandler("curio").orElseThrow().getStacks();
+        var frost = ShieldSpecialization.FROST.example(w.registryAccess());
+        slots.setStackInSlot(0,frost);
+        p.setPos(8.5,180,8.5);
+        p.baseTick();
+        p.setOnGround(true);
+        var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+        var ice = net.minecraft.world.level.block.Blocks.FROSTED_ICE;
+        var floor = p.blockPosition().below();
+        w.setBlockAndUpdate(floor,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        w.setBlockAndUpdate(floor.east(1),water);
+        w.setBlockAndUpdate(floor.east(5),water);
+        w.setBlockAndUpdate(floor.north(1),water);
+        w.setBlockAndUpdate(floor.north(1).above(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        ElementalShields.tick(p,frost);
+        check(w.getBlockState(floor.east()).is(ice),"vanilla frosted ice");
+        check(w.getBlockTicks().hasScheduledTick(floor.east(),ice),"frosted ice has vanilla melt tick");
+        check(!w.getBlockState(floor.east(5)).is(ice) && !w.getBlockState(floor.north()).is(ice),"range and cover");
+        check(ElementalShields.immune(p,frost,p.damageSources().hotFloor()),"magma walk");
+        check(!ElementalShields.immune(p,frost,p.damageSources().lava()),"lava not immune");
+        var boots = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_BOOTS);
+        boots.enchant(w.registryAccess().holderOrThrow(Enchantments.FROST_WALKER),2);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,boots);
+        p.setPos(9.5,180,8.5);
+        ElementalShields.tick(p,frost);
+        check(!w.getBlockState(floor.east(5)).is(ice),"boots do not stack radius");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,net.minecraft.world.item.ItemStack.EMPTY);
+        p.setPos(10.5,180,8.5);
+        p.setOnGround(false);
+        ElementalShields.tick(p,frost);
+        check(!w.getBlockState(floor.east(5)).is(ice),"airborne no ice");
+        p.setPos(8.5,180,8.5);
+        var zombies = new java.util.ArrayList<net.minecraft.world.entity.monster.Zombie>();
+        for (int i=0;i<4;i++) {
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(w);
+            z.setPos(8.5,180,10+i*1.2);
+            w.addFreshEntity(z);
+            zombies.add(z);
+        }
+        var z = zombies.getFirst();
+        var melee = p.damageSources().mobAttack(z);
+        ElementalShields.absorbed(p,frost,melee,3);
+        check(z.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && !ElementalShields.frozen(z),"first frost slow");
+        ElementalShields.absorbed(p,frost,melee,3);
+        check(ElementalShields.frozen(z),"second frost freezes");
+        var attack = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(melee,5));
+        ElementalShields.preventAttack(attack);
+        check(attack.isCanceled(),"frozen attacker blocked");
+        w.getServer().getWorldData().overworldData().setGameTime(w.getGameTime()+41);
+        for(int i=0;i<3;i++) ElementalShields.absorbed(p,frost,melee,2);
+        check(!ElementalShields.frozen(z),"thaw and immunity");
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,frost,tag->tag.putDouble(ShieldData.ENERGY,0));
+        ElementalShields.reflected(p,frost,z);
+        check(zombies.get(1).getTicksFrozen()>0,"cold wave on break");
+        p.setOnGround(true);
+        p.setPos(10.5,180,8.5);
+        ElementalShields.tick(p,frost);
+        check(!w.getBlockState(floor.east(5)).is(ice) && !ElementalShields.immune(p,frost,p.damageSources().hotFloor()),"broken frost disabled");
+        p.setPos(8.5,180,8.5);
+        var fire = ShieldSpecialization.FLAME.example(w.registryAccess());
+        slots.setStackInSlot(0,fire);
+        ElementalShields.absorbed(p,fire,melee,2);
+        check(z.isOnFire() && z.getHealth()==20,"ignite before threshold");
+        ElementalShields.absorbed(p,fire,p.damageSources().lava(),7);
+        check(z.getHealth()<20 && zombies.get(3).getHealth()==20,"double heat and radius");
+        for(var mob:zombies){mob.setHealth(20);mob.invulnerableTime=0;mob.clearFire();}
+        var lightning = ShieldSpecialization.LIGHTNING.example(w.registryAccess());
+        slots.setStackInSlot(0,lightning);
+        ElementalShields.reflected(p,lightning,z);
+        ElementalShields.reflected(p,lightning,z);
+        check(z.getHealth()==20,"two reflections charge");
+        ElementalShields.reflected(p,lightning,null);
+        ElementalShields.reflected(p,lightning,z);
+        check(zombies.stream().filter(e->e.getHealth()<20).count()==3,"third reflection chain hits 3");
+        for(var mob:zombies){mob.setHealth(20);mob.invulnerableTime=0;}
+        for(int i=0;i<3;i++){
+            var arrow = net.minecraft.world.entity.EntityType.ARROW.create(w);
+            arrow.setOwner(z);
+            arrow.setPos(p.getX(),p.getEyeY(),p.getZ()+.3);
+            arrow.setDeltaMovement(0,0,-1);
+            var hit = new net.neoforged.neoforge.event.entity.ProjectileImpactEvent(arrow,new net.minecraft.world.phys.EntityHitResult(p));
+            ShieldEvents.impact(hit);
+            check(hit.isCanceled() && arrow.getOwner()==p, "arrow reflection "+i);
+            if (i<2) check(z.getHealth()==20,"no premature discharge");
+        }
+        check(z.getHealth()<20 && ShieldStats.charge(lightning)==85,"strike original shooter");
+        for(var mob:zombies){mob.setHealth(20);mob.invulnerableTime=0;}
+        fire = ShieldSpecialization.FLAME.example(w.registryAccess());
+        fire.enchant(w.registryAccess().holderOrThrow(Enchantments.INFINITY),1);
+        slots.setStackInSlot(0,fire);
+        p.setHealth(12);
+        p.kill();
+        ElementalShields.absorbed(p,fire,melee,5);
+        check(z.getHealth()==20 && ShieldStats.charge(fire)==88,"Infinity does not build heat");
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,fire,tag->tag.putDouble(ShieldData.ENERGY,0));
+        ElementalShields.reflected(p,fire,z);
+        check(z.getHealth()>15 && z.getHealth()<20,"partial eruption on shield break");
+        for(var mob:zombies) mob.discard();
+        ElementalShields.remove(p);
+    }
     static void run(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
         var server = event.getServer();
         try {
@@ -186,6 +289,7 @@ final class Smoke {
             SpecialMoves.request(p,1);
             check(p.getDeltaMovement().length()==0,"broken shield");
             stack = ShieldSpecialization.NORMAL.example(w.registryAccess());
+            elements(p);
             var infinity = w.registryAccess().holderOrThrow(Enchantments.INFINITY);
             check(stack.supportsEnchantment(infinity), "infinity allowed");
             stack.enchant(infinity, 1);

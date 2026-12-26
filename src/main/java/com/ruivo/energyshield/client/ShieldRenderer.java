@@ -99,7 +99,9 @@ final class ShieldRenderer {
 
     static void onRender(RenderLevelStageEvent event) {
         if (!ClientConfig.SHOW_EFFECTS.get()) return;
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ShieldFxClient.INSTANCES.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (ShieldFxClient.INSTANCES.isEmpty() && ShieldFxClient.BURSTS.isEmpty()
+                && ShieldFxClient.ARCS.isEmpty() && ShieldFxClient.FROST.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -126,6 +128,7 @@ final class ShieldRenderer {
                 }
             }
         }
+        drawElementEvents(mc, now, partial);
         if (TRIS.n == 0 && QUADS.n == 0 && SPRITES.n == 0 && FRAGS.n == 0 && SOLID_QUADS.n == 0) return;
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
@@ -136,6 +139,91 @@ final class ShieldRenderer {
         } finally {
             mv.popMatrix();
             RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    private static void drawElementEvents(Minecraft mc, double now, float partial) {
+        for (var b : ShieldFxClient.BURSTS) {
+            double t = Math.clamp((now-b.start())/14,0,1);
+            boolean cold = b.radius() < 0;
+            var o = b.center();
+            double r = Math.abs(b.radius())*(1-(1-t)*(1-t));
+            float alpha = (float)(1-t);
+            float red = cold ? .31f : 1, green = cold ? .83f : .23f, blue = cold ? 1 : .02f;
+            for (int k=0;k<3;k++) {
+                addRing(HORIZONTAL,o.x,o.y-.59+k*.24,o.z,r*(1-.055*k),.12-.035*k,
+                        red,green,blue,alpha*(.84f-.19f*k),72);
+            }
+            for (int i=0;i<80;i++) {
+                double a = i*TAU/80 + t*.24;
+                double x = o.x+r*Math.cos(a), z = o.z+r*Math.sin(a);
+                double y = o.y-.58 + Math.sin(t*Math.PI)*ShieldGeometry.hash(i,476)*1.3;
+                addSprite(x,y,z,.13f,.36f,red,green,blue,alpha,false);
+                if (cold) addShardQuad(x,y,z,.04f,.18f,(float)a,.8f,1,1,alpha);
+                else addSprite(x,y+.16,z,.045f,.14f,1,.8f,.16f,alpha,true);
+            }
+        }
+        for (var arc : ShieldFxClient.ARCS) {
+            Vec3 o = arc.start(), d = arc.end().subtract(o);
+            double t = Math.clamp((now-arc.time())/7,0,1);
+            int count = Math.clamp((int)(d.length()*4),6,80);
+            Vec3 side = d.cross(new Vec3(CAM_X,CAM_Y,CAM_Z).subtract(o)).normalize();
+            Vec3 previous = o;
+            for (int k=1;k<=count;k++) {
+                double u = k/(double)count;
+                double noise = .42*Math.sin(u*Math.PI);
+                int seed = (int)(now*1.5)+k*41;
+                Vec3 v = o.add(d.scale(u)).add((ShieldGeometry.hash(seed,1)-.5)*noise,
+                        (ShieldGeometry.hash(seed,2)-.5)*noise,(ShieldGeometry.hash(seed,3)-.5)*noise);
+                float alpha = (float)(1-t*t);
+                bolt(previous,v,side.scale(.082),.12f,.38f,1,alpha*.52f);
+                bolt(previous,v,side.scale(.022),.78f,.97f,1,alpha);
+                if (k%3==0) addSprite(v.x,v.y,v.z,.16f,.16f,.25f,.56f,1,alpha*.57f,false);
+                previous = v;
+            }
+            addSprite(arc.end().x,arc.end().y,arc.end().z,.48f,.48f,.55f,.88f,1,(float)(1-t),false);
+        }
+        for (var entry : ShieldFxClient.FROST.entrySet()) {
+            Entity e = mc.level.getEntity(entry.getKey());
+            if (e == null || !e.isAlive()) continue;
+            var pos = e.getPosition(partial);
+            var frost = entry.getValue();
+            double r = e.getBbWidth()*.76+.09, h = e.getBbHeight()+.12;
+            float fade = (float)Math.clamp((frost.until()-now)/4,0,1);
+            int count = (int)Math.ceil(frost.amount()*12);
+            for (int i=0;i<count;i++) {
+                double a = i*2.4+now*.04;
+                double y = pos.y + (.18+.73*ShieldGeometry.hash(i,502))*h;
+                addShardQuad(pos.x+r*Math.cos(a), y, pos.z+r*Math.sin(a),.026f,.095f,
+                        (float)a,.58f,.95f,1,.8f*fade);
+            }
+            if (frost.amount() < 1) continue;
+            // Eight translucent facets with bevelled rims around the victim.
+            for (int i=0;i<8;i++) {
+                double a = i*TAU/8, b = a+TAU/8;
+                for (int layer=0;layer<3;layer++) {
+                    for (int corner=0;corner<4;corner++) {
+                        double angle = corner==0 || corner==3 ? a : b;
+                        int ring = layer+(corner>=2 ? 1 : 0);
+                        double radius = ring==3 ? 0 : ring==0 ? r*.73 : r;
+                        double y = switch (ring) { case 0 -> 0; case 1 -> h*.16; case 2 -> h*.87; default -> h; };
+                        float alpha = (ring==1 || ring==2 ? .17f : .52f) + .09f*(i%2);
+                        SOLID_QUADS.add7((float)(pos.x+radius*Math.cos(angle)-CAM_X),(float)(pos.y+y-CAM_Y),
+                                (float)(pos.z+radius*Math.sin(angle)-CAM_Z),.42f+.1f*ring,.83f,1,alpha*fade);
+                    }
+                }
+                addSprite(pos.x+r*Math.cos(a),pos.y+h*.87,pos.z+r*Math.sin(a),.086f,.086f,.62f,.96f,1,fade,true);
+            }
+            addRing(HORIZONTAL,pos.x,pos.y+h*.87,pos.z,r,.014,.72f,1,1,.8f*fade,8);
+        }
+    }
+
+    private static void bolt(Vec3 a, Vec3 b, Vec3 side, float r, float g, float blue, float alpha) {
+        for (int i=0;i<4;i++) {
+            Vec3 v = i<2 ? a : b;
+            int sign = i==0 || i==3 ? -1 : 1;
+            QUADS.add7((float)(v.x+sign*side.x-CAM_X),(float)(v.y+sign*side.y-CAM_Y),
+                    (float)(v.z+sign*side.z-CAM_Z),r,g,blue,alpha);
         }
     }
 
@@ -256,11 +344,11 @@ final class ShieldRenderer {
         }
         if (!inst.breaking && inst.state != ShieldFxClient.State.NONE && now > inst.stateStart) {
             if (palette == ShieldSpecialization.FLAME || palette == ShieldSpecialization.FROST
-                    || palette == ShieldSpecialization.LIGHTNING) elemental(CTX, palette);
+                    || palette == ShieldSpecialization.LIGHTNING) elemental(CTX, palette, inst.meter);
         }
     }
 
-    private static void elemental(Ctx c, ShieldSpecialization palette) {
+    private static void elemental(Ctx c, ShieldSpecialization palette, float meter) {
         float opacity = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1));
         if (opacity < .005f) return;
         double t = c.t, r = c.radius;
@@ -288,7 +376,7 @@ final class ShieldRenderer {
             }
             if (fire && i<24) {
                 double angle = TAU*i/24+t*.32;
-                double h = r*(.19+.25*seed+.08*Math.sin(t*9+i)) + pulse*.48;
+                double h = r*(.19+.25*seed+.08*Math.sin(t*9+i)) + pulse*.48 + meter*.36;
                 double baseY = r*(.28+.12*Math.sin(i*4+t*3));
                 double bx = r*.93*Math.cos(angle), bz = r*.93*Math.sin(angle);
                 double dx = .095*Math.sin(angle), dz = -.095*Math.cos(angle);
@@ -314,7 +402,7 @@ final class ShieldRenderer {
         for (int i=0; i<5; i++) {
             double phase = t*2.8+i*.61;
             double start = i*TAU/5 + Math.floor(phase)*.73;
-            float alpha = (float)(opacity*Math.min(1,pulse+Math.pow(1-fract(phase),1.45)+.15));
+            float alpha = (float)(opacity*Math.min(1,pulse+Math.pow(1-fract(phase),1.45)+.15 + (meter >= 1 && i==0 ? .85 : .21*meter)));
             double x0=0,y0=0,z0=0;
             for (int k=0; k<=12; k++) {
                 double angle = start + k*.11;

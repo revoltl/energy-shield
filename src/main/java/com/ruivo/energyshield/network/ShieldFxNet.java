@@ -42,7 +42,19 @@ public final class ShieldFxNet {
         @Override public Type<Dash> type() { return TYPE; }
     }
 
-    public static final byte SURGE = 9, DASH = 10, STOMP = 11, JUMP_VELOCITY = 12, COLLISION = 13, SAVE = 14;
+    public static final byte SURGE = 9, DASH = 10, STOMP = 11, JUMP_VELOCITY = 12, COLLISION = 13, SAVE = 14,
+            METER = 15, NOVA = 16, ARC = 17, CHILL = 18;
+
+    public static void arc(net.minecraft.world.entity.LivingEntity from, net.minecraft.world.entity.LivingEntity to) {
+        var d = to.getBoundingBox().getCenter().subtract(from.getBoundingBox().getCenter());
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(from, new Msg(from.getId(), ARC,
+                (float)d.x, (float)d.y, (float)d.z, 1));
+    }
+
+    public static void frost(net.minecraft.world.entity.LivingEntity target, int amount, int duration) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new Msg(target.getId(), CHILL,
+                duration, 0, 0, amount/100f));
+    }
 
     // Send the exact equipped stack only to its owner, never to observers.
     public record Activation(ItemStack stack) implements CustomPacketPayload {
