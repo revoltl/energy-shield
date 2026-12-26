@@ -192,7 +192,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.5.0.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.5.1.jar`.
 
 ## License and Author
 

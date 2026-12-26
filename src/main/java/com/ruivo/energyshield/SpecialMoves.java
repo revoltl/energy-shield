@@ -136,11 +136,16 @@ public final class SpecialMoves {
     }
 
     private void push(ServerPlayer p) {
-        Vec3 v = direction.scale(Math.min(speed, remaining));
-        if (mode == ShieldFxNet.DASH) v = new Vec3(v.x, p.getDeltaMovement().y, v.z);
-        else p.resetFallDistance();
-        p.setDeltaMovement(v);
-        p.hurtMarked = true;
+        // A fractional final step would brake the player just before vanilla drag takes over.
+        Vec3 v = direction.scale(p.onGround() ? Math.min(speed, remaining) : speed);
+        if (mode == ShieldFxNet.DASH) {
+            p.setDeltaMovement(v.x, p.getDeltaMovement().y, v.z);
+            ShieldFxNet.dashVelocity(p, v);
+        } else {
+            p.resetFallDistance();
+            p.setDeltaMovement(v);
+            p.hurtMarked = true;
+        }
     }
 
     static void tick(PlayerTickEvent.Post event) {
@@ -221,9 +226,7 @@ public final class SpecialMoves {
             remaining -= Math.max(0, delta.dot(direction));
             if (now >= expires || remaining < .12 || p.horizontalCollision
                     || direction.y > 0 && p.verticalCollision && !p.onGround()) {
-                Vec3 v = p.getDeltaMovement();
-                p.setDeltaMovement(0, mode == ShieldFxNet.DASH ? v.y : 0, 0);
-                p.hurtMarked = true;
+                // Leave collision response and residual velocity to the local movement simulation.
                 finish(p);
             } else push(p);
         }

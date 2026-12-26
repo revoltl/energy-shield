@@ -192,7 +192,7 @@
 ./gradlew build
 ```
 
-Windows 环境可使用 `gradlew.bat build`。构建产物位于 `build/libs/energy_shield-2.5.0.jar`。
+Windows 环境可使用 `gradlew.bat build`。构建产物位于 `build/libs/energy_shield-2.5.1.jar`。
 
 ## 许可与作者
 

@@ -548,14 +548,17 @@ final class ShieldRenderer {
                     double d = radius - (rim ? 0 : width);
                     double z = Math.sin(angle)*d;
                     float a = (float)(opacity*(rim ? .94 : .12)*Math.pow(u,.72));
-                    QUADS.add7((float)(c.px+d*Math.cos(angle)-CAM_X),
-                            (float)(c.py+z*sin-CAM_Y), (float)(c.pz+z*cos-CAM_Z),
+                    double x = d*Math.cos(angle);
+                    QUADS.add7((float)(c.worldX(x,z*sin,z*cos)-CAM_X),
+                            (float)(c.worldY(x,z*sin,z*cos)-CAM_Y), (float)(c.worldZ(x,z*sin,z*cos)-CAM_Z),
                             1, rim ? .87f : .22f, 1, a);
                 }
             }
             double head = phase + sign*1.12;
             double z = radius*Math.sin(head);
-            addSprite(c.px+radius*Math.cos(head),c.py+z*sin,c.pz+z*cos,.06f,.06f,1,.84f,1,.8f*opacity,true);
+            addSprite(c.worldX(radius*Math.cos(head),z*sin,z*cos),
+                    c.worldY(radius*Math.cos(head),z*sin,z*cos),
+                    c.worldZ(radius*Math.cos(head),z*sin,z*cos),.06f,.06f,1,.84f,1,.8f*opacity,true);
         }
     }
 
@@ -567,7 +570,9 @@ final class ShieldRenderer {
             double angle = TAU*ShieldGeometry.hash(i,23)+.15*Math.sin(c.t*3+i);
             double d = c.radius*Math.sqrt(1-h*h)+.04;
             float size = .024f+.05f*ShieldGeometry.hash(i,84);
-            addSprite(c.px+d*Math.cos(angle),c.py+h*c.radius,c.pz+d*Math.sin(angle),size,size,
+            addSprite(c.worldX(d*Math.cos(angle),h*c.radius,d*Math.sin(angle)),
+                    c.worldY(d*Math.cos(angle),h*c.radius,d*Math.sin(angle)),
+                    c.worldZ(d*Math.cos(angle),h*c.radius,d*Math.sin(angle)),size,size,
                     .58f,1,.86f,opacity*(float)Math.sin(u*Math.PI),false);
         }
     }
@@ -595,8 +600,9 @@ final class ShieldRenderer {
         if (c.style == ShieldSpecialization.TIDE.model) bubbles(c);
         boolean tide = active ? inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE : c.style == 2;
         boolean dash = active && !tide;
-        Vec3 axis = active ? inst.axis : new Vec3(0,1,0);
-        Vec3 u = axis.cross(Math.abs(axis.y) > .95 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize();
+        Vec3 axis = active ? inst.axis : new Vec3(c.upX,c.upY,c.upZ);
+        Vec3 u = active ? axis.cross(Math.abs(axis.y) > .95 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize()
+                : new Vec3(c.exX,c.exY,c.exZ);
         Vec3 v = axis.cross(u);
         float alpha = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1)
                 * (active ? Math.min(1, (inst.until-now)/2) : .45));

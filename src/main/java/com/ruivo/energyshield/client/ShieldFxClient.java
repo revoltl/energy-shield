@@ -110,6 +110,11 @@ public final class ShieldFxClient {
                             random.nextGaussian()*.22, random.nextGaussian()*.22, random.nextGaussian()*.22);
                 }
             }
+            case ShieldFxNet.DASH_VELOCITY -> {
+                if (mc.player != null && mc.player.getId() == id) {
+                    mc.player.setDeltaMovement(msg.x(), mc.player.getDeltaMovement().y, msg.z());
+                }
+            }
             case ShieldFxNet.JUMP_VELOCITY -> {
                 if (mc.player != null && mc.player.getId() == id) {
                     var velocity = mc.player.getDeltaMovement();

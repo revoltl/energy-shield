@@ -43,7 +43,7 @@ public final class ShieldFxNet {
     }
 
     public static final byte SURGE = 9, DASH = 10, STOMP = 11, JUMP_VELOCITY = 12, COLLISION = 13, SAVE = 14,
-            METER = 15, NOVA = 16, ARC = 17, CHILL = 18;
+            METER = 15, NOVA = 16, ARC = 17, CHILL = 18, DASH_VELOCITY = 19;
 
     public static void arc(net.minecraft.world.entity.LivingEntity from, net.minecraft.world.entity.LivingEntity to) {
         var d = to.getBoundingBox().getCenter().subtract(from.getBoundingBox().getCenter());
@@ -67,6 +67,10 @@ public final class ShieldFxNet {
     public static void activate(ServerPlayer player, ItemStack stack) {
         PacketDistributor.sendToPlayer(player, new Activation(stack.copy()));
         send(player, SAVE, Vec3.ZERO, 1);
+    }
+
+    public static void dashVelocity(ServerPlayer player, Vec3 v) {
+        PacketDistributor.sendToPlayer(player, new Msg(player.getId(), DASH_VELOCITY, (float)v.x, 0, (float)v.z, 0));
     }
 
     public static void jumpVelocity(ServerPlayer player, double y) {

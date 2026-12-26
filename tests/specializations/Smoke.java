@@ -188,6 +188,15 @@ final class Smoke {
             p.setPos(0,200,2.4);
             SpecialMoves.tick(tick);
             check(mob.getHealth()<20,"swept impact");
+            p.setOnGround(false);
+            p.setDeltaMovement(0,-.25,2.4);
+            for (double z : new double[]{5,7.4,9.8,11.8,14.2}) {
+                server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+                p.setPos(0,200,z);
+                SpecialMoves.tick(tick);
+                check(p.getDeltaMovement().z>2.39 && p.getDeltaMovement().y==-.25,"air dash carry "+z);
+            }
+            p.setPos(0,200,2.4);
             SpecialMoves.stop(p);
             p.startFallFlying();
             server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
@@ -250,6 +259,13 @@ final class Smoke {
             check(w.isRainingAt(p.blockPosition().above()),"rain exposure");
             SpecialMoves.request(p,1);
             check(p.getDeltaMovement().y>2.8,"rain launch V");
+            var launch = p.getDeltaMovement();
+            for (int i=0;i<8;i++) {
+                server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+                p.setPos(p.position().add(launch));
+                SpecialMoves.tick(tick);
+            }
+            check(p.getDeltaMovement().distanceTo(launch)<.001,"rain carry after surge");
             SpecialMoves.stop(p);
             p.startFallFlying();
             server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
