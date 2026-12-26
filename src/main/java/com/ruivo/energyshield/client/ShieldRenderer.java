@@ -208,6 +208,7 @@ final class ShieldRenderer {
         float exX = 1f, exY = 0f, exZ = 0f;
         float upX = 0f, upY = 1f, upZ = 0f;
         float ezX = 0f, ezY = 0f, ezZ = 1f;
+        int style;
         int hitCount;
         final float[] hx = new float[4], hy = new float[4], hz = new float[4], hAge = new float[4], hPower = new float[4];
         // 着色结果
@@ -261,6 +262,7 @@ final class ShieldRenderer {
         c.exX = inst.exX; c.exY = inst.exY; c.exZ = inst.exZ;
         c.upX = inst.upX; c.upY = inst.upY; c.upZ = inst.upZ;
         c.ezX = inst.ezX; c.ezY = inst.ezY; c.ezZ = inst.ezZ;
+        c.style = Math.max(0, inst.style);
         c.t = t;
         c.fade = fade;
         c.recharge = inst.state == ShieldFxClient.State.RECHARGE;
@@ -307,6 +309,72 @@ final class ShieldRenderer {
         if (c.recharge) addRechargeDust(c);
         else addIdleDust(c);
         addHitSprites(c);
+        motion(c, inst, now);
+    }
+
+    // Curved strips are batched with the shell. World-space axes keep wakes aligned with motion.
+    private static final Ctx HORIZONTAL = new Ctx();
+
+    private static void motion(Ctx c, ShieldFxClient.Instance inst, double now) {
+        double age = (now - inst.burstAt) / 14;
+        if (age >= 0 && age < 1) {
+            var o = inst.origin;
+            double radius = inst.burstRadius * (1 - (1-age)*(1-age));
+            float alpha = (float)((1-age)*.86);
+            addRing(HORIZONTAL, o.x,o.y,o.z, radius,.065, .65f,1,1,alpha,64);
+            addRing(HORIZONTAL, o.x,o.y+.12,o.z, radius*.8,.15, .35f,.48f,1,alpha*.55f,64);
+            for (int i=0; i<42; i++) {
+                double angle = TAU*i/42 + age;
+                addSprite(o.x + radius*Math.cos(angle), o.y + age*(1+i%4), o.z + radius*Math.sin(angle),
+                        .07f,.16f,.67f,.96f,1,alpha,true);
+            }
+        }
+        boolean active = now < inst.until;
+        if (!active && (c.style & 6) == 0) return;
+        boolean tide = active ? inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE : (c.style & 2) != 0;
+        boolean dash = active && !tide;
+        Vec3 axis = active ? inst.axis : new Vec3(0,1,0);
+        Vec3 u = axis.cross(Math.abs(axis.y) > .95 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize();
+        Vec3 v = axis.cross(u);
+        float alpha = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1)
+                * (active ? Math.min(1, (inst.until-now)/2) : .45));
+        if (alpha < .004) return;
+        int arms = dash ? 8 : 3;
+        int segments = dash ? 8 : 30;
+        for (int k=0; k<arms; k++) {
+            // Dash strips travel along the axis, so their width must be tangential.
+            double angle = TAU*k/arms;
+            Vec3 across = dash ? v.scale(Math.cos(angle)).subtract(u.scale(Math.sin(angle))) : axis;
+            float x0=0,y0=0,z0=0,w0=0,a0=0;
+            for (int i=0; i<=segments; i++) {
+                double f = (double)i/segments;
+                double a = TAU*k/arms + (dash ? .1*f : now*(active ? .41 : .065) + f*(active ? 7 : 1.75));
+                double along = active ? .8 - f*(dash ? 3.8 : 4.6) :
+                        .42*Math.sin(2*a + now*.08) + .12*(k-1);
+                double radius = active ? .55 + .52*f : Math.sqrt(Math.max(.01,c.radius*c.radius-along*along))+.045;
+                double dx = Math.cos(a)*radius, dy = Math.sin(a)*radius;
+                double x = c.px + along*axis.x + dx*u.x + dy*v.x;
+                double y = c.py + along*axis.y + dx*u.y + dy*v.y;
+                double z = c.pz + along*axis.z + dx*u.z + dy*v.z;
+                float h = (float)Math.sin(Math.PI*f);
+                float w = h*(dash ? .045f : tide ? .066f : .048f);
+                float r = dash ? 1 : tide ? .06f : .54f;
+                float g = dash ? .62f : tide ? .93f : .77f;
+                float b = dash ? .14f : 1;
+                float xx=(float)(x-CAM_X), yy=(float)(y-CAM_Y), zz=(float)(z-CAM_Z);
+                if (i > 0) {
+                    for (int side=-1; side<=1; side+=2) {
+                        float wa = side*w0, wb = side*w;
+                        QUADS.add7(x0,y0,z0, .94f,1,1,a0);
+                        QUADS.add7(x0+wa*(float)across.x,y0+wa*(float)across.y,z0+wa*(float)across.z,r,g,b,0);
+                        QUADS.add7(xx+wb*(float)across.x,yy+wb*(float)across.y,zz+wb*(float)across.z,r,g,b,0);
+                        QUADS.add7(xx,yy,zz, .94f,1,1,h*alpha);
+                    }
+                }
+                if ((i+k)%4==0) addSprite(x,y,z,.055f,.055f,r,g,b,h*alpha,true);
+                x0=xx; y0=yy; z0=zz; w0=w; a0=h*alpha;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ 旋转、菲涅尔与受击
@@ -452,6 +520,17 @@ final class ShieldRenderer {
             r += (1.0 - r) * wm; g += (0.93 - g) * wm; b += (0.70 - b) * wm;
         }
 
+        if ((c.style & 2) != 0) {
+            r *= .38;
+            g = kind == KIND_FILL ? .42 + lift : .92;
+            b = kind == KIND_FILL ? .91 : .82 + lift;
+        } else if ((c.style & 4) != 0) {
+            r = .35 + .38 * fres;
+            g = kind == KIND_FILL ? .4 + lift : .9;
+            b = 1;
+        } else if ((c.style & 1) != 0 && kind != KIND_FILL) {
+            r = 1; g = .60 + lift; b = .16 + lift;
+        }
         if (c.hitAdd > 1e-4) {
             alpha += c.hitAdd * (kind == KIND_FILL ? 0.62 : 1.0);
             double hm = c.hitWarm;

@@ -28,7 +28,7 @@ public final class SpecialMoves {
     private long ready, nextBounce, lastTick, expires;
     private byte mode;
     private boolean refunded, swimming;
-    private Object world;
+    private net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world;
 
     static void clear() { ACTIVE.clear(); }
     static void remove(UUID id) { ACTIVE.remove(id); }
@@ -36,7 +36,7 @@ public final class SpecialMoves {
     static void stop(ServerPlayer p) {
         var m = ACTIVE.get(p.getUUID());
         if (m != null) {
-            m.mode = 0;
+            m.finish(p);
             m.last = null;
             m.fall = 0;
             m.hits.clear();
@@ -93,6 +93,13 @@ public final class SpecialMoves {
                 SoundSource.PLAYERS, .8f, 1.15f);
     }
 
+    // Velocity packets clamp each component at 3.9. Preserve normal levels and
+    // taper extreme command levels toward the wire limit instead of flattening at V.
+    private static double scaledSpeed(double speed) {
+        if (speed <= 2.5) return speed;
+        return 2.5 + 1.39 * (speed - 2.5) / (speed - 1.11);
+    }
+
     private void push(ServerPlayer p) {
         Vec3 v = direction.scale(Math.min(speed, remaining));
         if (mode == ShieldFxNet.DASH) v = new Vec3(v.x, p.getDeltaMovement().y, v.z);
@@ -117,7 +124,10 @@ public final class SpecialMoves {
         int dash = ShieldStats.level(stack, Enchantments.PUNCH);
         int tide = ShieldStats.level(stack, Enchantments.RIPTIDE);
         int storm = ShieldStats.level(stack, Enchantments.WIND_BURST);
-        if (dash + tide + storm == 0) { stop(p); return; }
+        if (dash + tide + storm == 0) {
+            stop(p);
+            return;
+        }
         var m = ACTIVE.computeIfAbsent(id, k -> new SpecialMoves());
         if (m.world != p.level().dimension() || now != m.lastTick + 1
                 || m.last != null && p.position().distanceToSqr(m.last) > 100) stop(p);
@@ -129,19 +139,32 @@ public final class SpecialMoves {
         m.fall = storm > 0 ? p.fallDistance : 0;
     }
 
+    private void finish(ServerPlayer p) {
+        if (mode != 0) ShieldFxNet.send(p, mode, direction, 0);
+        mode = 0;
+        swimming = false;
+    }
+
     private void update(ServerPlayer p, long now, int dash, int tide, int storm) {
         Vec3 delta = p.position().subtract(last);
         boolean water = tide > 0 && p.isInWater() && p.isSwimming();
-        if (mode == ShieldFxNet.DASH && dash == 0 || mode == ShieldFxNet.SURGE && tide == 0) mode = 0;
+        if ((mode == ShieldFxNet.DASH && dash == 0) || (mode == ShieldFxNet.SURGE && tide == 0)) {
+            finish(p);
+        }
         if (storm > 0 && now >= nextBounce && delta.y < 0 && !p.isInWater()
                 && Math.max(p.fallDistance, fall - delta.y) > 1.5 && stomp(p, storm, now, delta)) {
             mode = 0;
+            swimming = false;
             return;
         }
         if (mode != 0 && delta.lengthSqr() > .001) strike(p, now, delta, dash);
+        if (swimming && !water) {
+            finish(p);
+            return;
+        }
         if (water) {
             direction = p.getLookAngle();
-            remaining = speed = Math.min(3.8, .3 * (1 + tide));
+            remaining = speed = scaledSpeed(.3 * (1 + tide));
             if (!swimming || mode != ShieldFxNet.SURGE) {
                 swimming = true;
                 begin(p, ShieldFxNet.SURGE);
@@ -149,14 +172,12 @@ public final class SpecialMoves {
             push(p);
         } else if (mode != 0) {
             remaining -= Math.max(0, delta.dot(direction));
-            if (swimming || now >= expires || remaining < .12 || p.horizontalCollision
+            if (now >= expires || remaining < .12 || p.horizontalCollision
                     || direction.y > 0 && p.verticalCollision && !p.onGround()) {
-                if (!swimming) {
-                    Vec3 v = p.getDeltaMovement();
-                    p.setDeltaMovement(0, mode == ShieldFxNet.DASH ? v.y : 0, 0);
-                    p.hurtMarked = true;
-                }
-                mode = 0;
+                Vec3 v = p.getDeltaMovement();
+                p.setDeltaMovement(0, mode == ShieldFxNet.DASH ? v.y : 0, 0);
+                p.hurtMarked = true;
+                finish(p);
             } else push(p);
         }
     }
@@ -211,7 +232,7 @@ public final class SpecialMoves {
         if (!p.isShiftKeyDown()) {
             double height = (level+1)*(level+2)*.5 + 2;
             Vec3 v = p.getDeltaMovement();
-            p.setDeltaMovement(v.x, Math.min(3.8, Math.sqrt(.16*height) + .014*height - .04), v.z);
+            p.setDeltaMovement(v.x, scaledSpeed(Math.sqrt(.16*height) + .014*height - .04), v.z);
             p.hurtMarked = true;
         }
         ShieldFxNet.send(p, ShieldFxNet.STOMP, center.subtract(p.position()), (float)radius);

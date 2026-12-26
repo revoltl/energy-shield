@@ -25,7 +25,7 @@ public final class ShieldFxClient {
 
     static final class Instance {
         final int entityId;
-        int style;
+        int style = -1;
         byte move;
         double until, burstAt = -1000, burstRadius;
         net.minecraft.world.phys.Vec3 axis = net.minecraft.world.phys.Vec3.ZERO;
@@ -65,6 +65,11 @@ public final class ShieldFxClient {
         int id = msg.entityId();
         switch (msg.kind()) {
             case ShieldFxNet.SURGE, ShieldFxNet.DASH, ShieldFxNet.STOMP -> {
+                if (msg.power() <= 0) {
+                    Instance current = INSTANCES.get(id);
+                    if (current != null) current.until = 0;
+                    return;
+                }
                 if (!INSTANCES.containsKey(id)) enterLoop(mc, id, State.IDLE, now);
                 Instance inst = INSTANCES.get(id);
                 var v = new net.minecraft.world.phys.Vec3(msg.x(), msg.y(), msg.z());
@@ -192,7 +197,7 @@ public final class ShieldFxClient {
             Entity e = mc.level.getEntity(inst.entityId);
             if (e != null && !e.isRemoved()) {
                 inst.entity = e;
-                if (e instanceof net.minecraft.world.entity.player.Player p && (tick % 5 == 0 || inst.style == 0)) {
+                if (e instanceof net.minecraft.world.entity.player.Player p && (tick % 5 == 0 || inst.style < 0)) {
                     inst.style = MoveInput.style(p);
                 }
                 inst.missingTicks = 0;
