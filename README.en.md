@@ -90,7 +90,13 @@ Specializations are mutually exclusive on shields. For command-made combinations
 
 Air jumps and stomps reset the current fall distance. Stomps do not refill jumps. Air jumps and stomps are disabled while gliding. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
 
-Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker add a flame crown, electrical arcs and ice crystals respectively. These three forms currently have visual effects only.
+Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Elemental counters use damage absorbed before protection discounts. Infinity saves do not build charge or heat.
+
+### Elemental counters
+
+- **Fire Aspect** ignites melee attackers for 2 + 2L seconds. Absorbed hits build heat, doubled for fire. At 16 heat a ring deals 4 + 3L fire damage within 3 + L blocks and ignites enemies. A break releases a proportional burst, at most once per hit. Heat decays by 2 per second after 5 seconds without hits.
+- **Frost Walker** applies vanilla frosted ice and hot-floor immunity while charged. Boot and shield radii do not stack. Melee attackers are slowed for 2 seconds and gain 30 + 10L percentage points of chill. Full chill encases mobs for 1 + 0.5L seconds, followed by 5 seconds of freeze immunity. Chill decays by 20 points per second after 4 seconds. A break applies chill within 3 + L blocks. Players and bosses are only slowed. Freeze-immune entities are exempt.
+- **Channeling** stores up to 12 charge. Gain 1 per point absorbed, 6 per reflection or 2 per second exposed to thunderstorms. The next block or reflection at full charge chains from the visible attacker to the nearest visible enemy within 5 + L blocks per hop, hitting up to 2 + L distinct targets for 4 + 2L damage each. Without a target the charge is retained. Removing or breaking the shield clears stored heat and charge.
 
 ### Infinity
 
@@ -186,7 +192,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.4.0.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.5.0.jar`.
 
 ## License and Author
 

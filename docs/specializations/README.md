@@ -1,4 +1,4 @@
-# 2.4.0 特化护盾实现说明
+# 2.5.0 特化护盾实现说明
 
 六种特化在护盾上互斥，保留原版获取渠道和等级上限。效果读取 ShieldStats.level 的实际等级 L。多附魔按表格顺序从上到下匹配，所有子系统使用同一个结果。
 
@@ -12,6 +12,12 @@
 | 冰霜 | 冰霜行者 II | #DAFAFF | 冰白晶格和六角霜晶 |
 
 客户端在加载物品图集时保留 energy_shield_base.png 的冷暖分区，分别映射双主色并还原阴影和高光，继承原始帧序列、透明度和动画元数据。资源包可用 assets/energy_shield/textures/item/specialization/ 下的 impact、tide、flame、storm、lightning、frost 同名 PNG 和动画元数据覆盖对应主体。
+
+[元素护盾的战斗数值与原版冰霜行者规则](元素护盾玩法草案.md)
+
+| 火焰爆发 | 冰封与霜冰 | 连锁放电 |
+| --- | --- | --- |
+| ![火环](flame-action.png) | ![冰封](frost-action.png) | ![电弧](lightning-action.png) |
 
 ## 首批效果与验证要点
 
