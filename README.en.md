@@ -66,6 +66,24 @@ After the shield absorbs a melee hit, Thorns deals `absorbed damage × Thorns le
 - **Accelerating recovery:** Enabled by default. Recovery starts at the starting speed ratio and ramps up linearly over time until it reaches the cap. Defaults are a 0% starting ratio, +5% per second and a 400% cap; the ramp resets after a hit or a break.
 - **Efficiency:** In both recovery modes, base recovery is multiplied by `1 + Efficiency level × 10%`.
 
+### Specialized shields
+
+| Impact | Tide | Storm |
+| --- | --- | --- |
+| ![Impact](docs/specializations/impact.png) | ![Tide](docs/specializations/tide.png) | ![Storm](docs/specializations/storm.png) |
+
+Equip a charged shield in Curios. Moves cost no additional energy. Breaking the shield, removing it or gliding stops propulsion. Movement uses your bound keys and supports diagonals.
+
+| Enchantment | Controls | Scaling at level L |
+| --- | --- | --- |
+| Punch | Double-tap a direction within seven ticks, even in midair. The first hit refunds half the one-second cooldown. | Aim for 2 + 2L blocks and deal 1 + 3L damage. |
+| Riptide | Swim to propel yourself along your view direction. Double-tap in exposed rain to launch every 0.6 seconds. | About 6 + 6L blocks/s in water and 4 + 4L blocks per rain launch at normal levels. |
+| Wind Burst | Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
+
+Swimming takes priority over rain launches, which take priority over dashes. A stomp resets the current fall distance. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
+
+Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Fire Aspect, Channeling and Frost Walker are accepted but have no special shield ability yet.
+
 ## Enchantments
 
 Energy Shield can receive the following vanilla enchantments at an enchanting table or an anvil. Vanilla enchantments outside this list, including Mending, cannot be applied to the item. The vanilla exclusivity rules for protection enchantments are kept: Protection is mutually exclusive with Fire Protection, Blast Protection and Projectile Protection, while Feather Falling may coexist with the other protection enchantments.
@@ -152,7 +170,7 @@ JDK 21 is required. Run the following from the project root:
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.2.5.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.3.0.jar`.
 
 ## License and Author
 

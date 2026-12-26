@@ -1,0 +1,92 @@
+package com.ruivo.energyshield;
+
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import top.theillusivec4.curios.api.CuriosApi;
+
+final class Smoke {
+    static void check(boolean ok, String msg) {
+        if (!ok) throw new IllegalStateException(msg);
+        System.out.println("PASS " + msg);
+    }
+    static void run(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        var server = event.getServer();
+        try {
+            var w = server.overworld();
+            var p = FakePlayerFactory.getMinecraft(w);
+            p.setPos(0, 200, 0);
+            var stack = EnergyShieldMod.SHIELD.get().getDefaultInstance();
+            for (var k : java.util.List.of(Enchantments.PUNCH,Enchantments.RIPTIDE,Enchantments.WIND_BURST,
+                    Enchantments.FIRE_ASPECT,Enchantments.FROST_WALKER,Enchantments.CHANNELING)) {
+                var h = w.registryAccess().holderOrThrow(k);
+                check(stack.supportsEnchantment(h), k.location().toString());
+                stack.enchant(h,5);
+                check(ShieldStats.level(stack,k)==5,"level V");
+            }
+            var inv = CuriosApi.getCuriosInventory(p).orElseThrow();
+            inv.getStacksHandler("curio").orElseThrow().getStacks().setStackInSlot(0,stack);
+            check(!ShieldEvents.equipped(p).isEmpty(),"Curios equipped");
+            var tick = new PlayerTickEvent.Post(p);
+            SpecialMoves.tick(tick);
+            SpecialMoves.request(p,1);
+            check(p.getDeltaMovement().z > 2.39,"punch V");
+            SpecialMoves.request(p,2);
+            check(p.getDeltaMovement().z > 2.39,"cooldown");
+            var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(w);
+            mob.setPos(0,200,1);
+            w.addFreshEntity(mob);
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+            p.setPos(0,200,2.4);
+            SpecialMoves.tick(tick);
+            check(mob.getHealth()<20,"swept impact");
+            SpecialMoves.stop(p);
+            p.setPos(0,204,1);
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+            SpecialMoves.tick(tick);
+            p.fallDistance=3;
+            p.setPos(0,201.8,1);
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+            SpecialMoves.tick(tick);
+            check(p.getDeltaMovement().y>1.8 && p.fallDistance==0,"wind bounce V");
+            SpecialMoves.stop(p);
+            p.setPos(0,280,0);
+            w.setWeatherParameters(0,6000,true,false);
+            w.setRainLevel(1);
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
+            SpecialMoves.tick(tick);
+            p.setXRot(-60);
+            check(w.isRainingAt(p.blockPosition().above()),"rain exposure");
+            SpecialMoves.request(p,1);
+            check(p.getDeltaMovement().y>2.8,"rain launch V");
+            SpecialMoves.stop(p);
+            p.setPos(3.5,220,3.5);
+            w.setBlockAndUpdate(p.blockPosition(),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+            w.setBlockAndUpdate(p.blockPosition().above(),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+            p.baseTick();
+            p.setSwimming(true);
+            p.setXRot(0);
+            check(p.isInWater() && p.isSwimming(),"swim condition");
+            for(int i=0;i<5;i++) {
+                server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+                p.setDeltaMovement(0,0,0);
+                SpecialMoves.tick(tick);
+                check(p.getDeltaMovement().z>1.79,"swim propulsion");
+            }
+            p.setSwimming(false);
+            p.setDeltaMovement(0,0,0);
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+1);
+            SpecialMoves.tick(tick);
+            check(p.getDeltaMovement().length()==0,"swim exit");
+            var shield=ShieldEvents.equipped(p);
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,shield, tag -> tag.putDouble(ShieldData.ENERGY,0));
+            p.setSwimming(true);
+            server.getWorldData().overworldData().setGameTime(w.getGameTime()+30);
+            SpecialMoves.tick(tick);
+            SpecialMoves.request(p,1);
+            check(p.getDeltaMovement().length()==0,"broken shield");
+            System.out.println("SMOKE COMPLETE");
+        } catch(Throwable ex) { ex.printStackTrace(); }
+        finally { server.halt(false); }
+    }
+}
