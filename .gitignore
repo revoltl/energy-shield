@@ -19,3 +19,7 @@ tools/
 gradle/install-mod.gradle
 /*.vfx.json
 *.miora
+.eclipse/
+tests/
+art/
+gallery/
