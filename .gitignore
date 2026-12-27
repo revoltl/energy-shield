@@ -17,5 +17,5 @@ build.bat
 modpacks.txt
 tools/
 gradle/install-mod.gradle
-AutoMods-*.json
+/*.vfx.json
 *.miora
