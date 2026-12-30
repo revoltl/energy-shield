@@ -1,19 +1,17 @@
-> Forge 1.20.1 的风暴护盾使用力量 III。以下为 1.21.1 基线，移植进度见[分支计划](../forge-1.20.1.md)。
-
 # 2.6.2 特化护盾实现说明
 
-六种特化在护盾上互斥，保留原版获取渠道和等级上限。效果读取 ShieldStats.level 的实际等级 L。多附魔按表格顺序从上到下匹配，所有子系统使用同一个结果。
+六种特化在护盾上互斥。力量在护盾上限为 III，弓仍为 V。其余附魔沿用原版等级上限。效果读取 ShieldStats.level 的实际等级 L。多附魔按表格顺序从上到下匹配，所有子系统使用同一个结果。
 
 | 形态 | 附魔 | 字色 | 画面 |
 | --- | --- | --- | --- |
 | 冲击 | 冲击 II | #FFDF36 | 琥珀金晶格与黄色尾迹 |
 | 洋流 | 激流 III | #24F99A | 翠绿水波与上浮气泡 |
 | 火焰 | 火焰附加 II | #FF503C | 赤红火冠和余烬 |
-| 风暴 | 风爆 III | #D787FF | 紫色双向风刃与起跳风环 |
+| 风暴 | 力量 III | #D787FF | 紫色双向风刃与起跳风环 |
 | 雷电 | 引雷 I | #498BFF | 钴蓝导线与青白电弧 |
 | 冰霜 | 冰霜行者 II | #DAFAFF | 冰白晶格和六角霜晶 |
 
-客户端在加载物品图集时保留 energy_shield_base.png 的冷暖分区，分别映射双主色并还原阴影和高光，继承原始帧序列、透明度和动画元数据。资源包可用 assets/energy_shield/textures/item/specialization/ 下的 impact、tide、flame、storm、lightning、frost 同名 PNG 和动画元数据覆盖对应主体。
+Forge 版内置六套预生成的动画贴图。生成时保留 energy_shield_base.png 的冷暖分区，分别映射双主色并还原阴影和高光，继承原始帧序列、透明度和动画元数据。资源包可用 assets/energy_shield/textures/item/specialization/ 下的 impact、tide、flame、storm、lightning、frost 同名 PNG 和动画元数据覆盖对应主体。
 
 [元素护盾的战斗数值与原版冰霜行者规则](元素护盾玩法草案.md)
 

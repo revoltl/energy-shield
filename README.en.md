@@ -1,6 +1,6 @@
-> **Forge 1.20.1 development branch** · [Port status and plan (Chinese)](docs/forge-1.20.1.md). Damage absorption is not implemented yet. The original 1.21.1 feature overview follows.
-
 # Energy Shield
+
+[Forge 1.20.1 port notes (Chinese)](docs/forge-1.20.1.md)
 
 [简体中文](README.md) | English
 
@@ -8,7 +8,7 @@
 
 Energy Shield is a protective curio that can be worn in a Curios slot. Once equipped, it projects a spherical barrier around the wearer that absorbs most incoming damage, deflects arrows, fireballs and shulker bullets, and recharges on its own after the wearer leaves combat. Its capacity, recovery behaviour, projectile costs and enchantment scaling are all configurable, and the item itself can be enchanted like regular equipment.
 
-The mod targets Minecraft 1.21.1 and NeoForge, and ships with complete English and Simplified Chinese text, instance-wide global rules separate from local display settings, and a three-dimensional shield effect that works alongside shaders.
+The mod targets Minecraft 1.20.1 and Forge, and ships with complete English and Simplified Chinese text, instance-wide global rules separate from local display settings, and a three-dimensional shield effect.
 
 ## In-Game Footage
 
@@ -84,15 +84,15 @@ Equip a charged shield in Curios. Moves cost no additional energy. Breaking or r
 | --- | --- | --- |
 | Punch | Double-tap a direction within seven ticks, even in midair. The first hit refunds half the one-second cooldown. | Aim for 2 + 2L blocks and deal 1 + 3L damage. |
 | Riptide | Swim to propel yourself along your view direction. Double-tap in exposed rain to launch every 0.6 seconds. | About 6 + 6L blocks/s in water and 4 + 4L blocks per rain launch at normal levels. |
-| Wind Burst | Release and press jump in midair for one extra jump per level. Land to refill. Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
+| Power | Release and press jump in midair for one extra jump per level. Land to refill. Fall over 1.5 blocks onto a foe. Sneak to skip the bounce. | Radius of 2 + L blocks, with increasing damage and bounce height. |
 
-The Energy Shield creative tab and JEI list a plain shield and six variants at vanilla maximum levels. They share one item ID. Their names, icons and fields follow their enchantments. A grindstone restores the plain appearance once the specialization is removed. Custom names take precedence.
+The Energy Shield creative tab and JEI list a plain shield and six variants at their shield-specific level limits. They share one item ID. Their names, icons and fields follow their enchantments. A grindstone restores the plain appearance once the specialization is removed. Custom names take precedence.
 
-Specializations are mutually exclusive on shields. For command-made combinations, the first matching entry wins in this order — Punch, Riptide, Fire Aspect, Wind Burst, Channeling, Frost Walker. Other enchantments stay on the stack. Ordinary protection rules are unchanged.
+Specializations are mutually exclusive on shields. For command-made combinations, the first matching entry wins in this order — Punch, Riptide, Fire Aspect, Power, Channeling, Frost Walker. Other enchantments stay on the stack. Ordinary protection rules are unchanged.
 
 Air jumps and stomps reset the current fall distance. A successful stomp refills all air jumps. Air jumps and stomps are disabled while gliding. The next landing can still hurt. Momentum, collisions and latency affect travel distance.
 
-Vanilla acquisition and level limits apply. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Elemental counters use damage absorbed before protection discounts. Infinity saves do not build charge or heat.
+Power grants Storm up to III on shields. Bows retain Power V. Other enchantments follow their vanilla limits. Higher command levels still scale, with diminishing speed gains near the vanilla velocity packet limit. Elemental counters use damage absorbed before protection discounts. Infinity saves do not build charge or heat.
 
 ### Elemental counters
 
@@ -102,7 +102,7 @@ Vanilla acquisition and level limits apply. Higher command levels still scale, w
 
 ### Infinity
 
-Infinity works with any specialization. If charge strictly exceeds current health, a lethal hit after absorption, a `/kill` command or a forced death routed through the NeoForge death event can trigger a save. The shield pays the current health amount once and preserves health. Equal charge is insufficient. At 16 health, two saves reduce 40 charge to 24 and then 8.
+Infinity works with any specialization. If charge strictly exceeds current health, a lethal hit after absorption, a `/kill` command or a forced death routed through the Forge death event can trigger a save. The shield pays the current health amount once and preserves health. Equal charge is insufficient. At 16 health, two saves reduce 40 charge to 24 and then 8.
 
 The activation shows the equipped shield with totem sound and particles. It consumes no totem and grants no status effects. The command may still report a kill. All shield forms keep their animated icons without the default enchantment glint.
 
@@ -130,11 +130,11 @@ Craft Energy Shield in a crafting table using the following 3×3 shaped recipe, 
 | Turtle Scute | Shulker Shell | Turtle Scute |
 | --- | --- | --- |
 | Nautilus Shell | Shield | Nautilus Shell |
-| Armadillo Scute | Shulker Shell | Armadillo Scute |
+| Turtle Scute | Shulker Shell | Turtle Scute |
 
 ## Configuration
 
-Configuration is available through NeoForge's mod configuration screens, accessible from the title screen or the in-game pause menu. Settings are split into global rules and display options.
+Configuration is available through Forge's mod configuration screens, accessible from the Mods list. Settings are split into global rules and display options.
 
 ### Global Rules
 
@@ -180,7 +180,7 @@ The file is `config/energy_shield-client.toml`. These options apply only to the 
 
 ## Compatibility and Notes
 
-- **Requirements:** Minecraft 1.21.1, NeoForge 21.1 or newer, and Curios 9.5.1 through 9.x. Both client and server must install the mod.
+- **Requirements:** Minecraft 1.20.1, Forge 47.4.30 or newer, and Curios 5.14.1 through 5.x. Both client and server must install the mod.
 - **Multiplayer:** Damage absorption, recovery, deflection and enchantment settlement are handled on the server. Global rules follow the server configuration, while display options are chosen locally by each client.
 - **Shaders:** Shield effects are drawn in world space and work alongside common shader packs, but no shader mod is required.
 - **Enchantment limits:** Mending is not supported, and protection enchantments retain their vanilla exclusivity rules.
@@ -188,13 +188,13 @@ The file is `config/energy_shield-client.toml`. These options apply only to the 
 
 ## Building
 
-JDK 21 is required. Run the following from the project root:
+JDK 17 is required. Run the following from the project root:
 
 ```bash
 ./gradlew build
 ```
 
-On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-2.6.2.jar`.
+On Windows, use `gradlew.bat build`. The built jar is written to `build/libs/energy_shield-forge-1.20.1-2.6.2.jar`.
 
 ## License and Author
 
