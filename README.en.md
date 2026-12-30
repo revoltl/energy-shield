@@ -1,3 +1,5 @@
+> **Forge 1.20.1 development branch** · [Port status and plan (Chinese)](docs/forge-1.20.1.md). Damage absorption is not implemented yet. The original 1.21.1 feature overview follows.
+
 # Energy Shield
 
 [简体中文](README.md) | English

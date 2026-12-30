@@ -1,4 +1,16 @@
 pluginManagement {
-    repositories { gradlePluginPortal(); maven { url = 'https://maven.neoforged.net/releases' } }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'net.neoforged.moddev.legacyforge') useModule("net.neoforged:moddev-gradle:${requested.version}")
+        }
+    }
+    repositories {
+        maven {
+            name = 'GradlePluginPortal'
+            url = uri('https://plugins.gradle.org/m2/')
+        }
+        gradlePluginPortal()
+    }
 }
-rootProject.name = 'energy-shield'
+
+rootProject.name = 'energy-shield-forge'

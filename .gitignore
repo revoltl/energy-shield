@@ -23,3 +23,6 @@ gradle/install-mod.gradle
 tests/
 art/
 gallery/
+
+/libs/
+/bin/

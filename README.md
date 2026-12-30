@@ -1,3 +1,5 @@
+> **Forge 1.20.1 移植开发中** · [工程状态、配方和验收计划](docs/forge-1.20.1.md)。当前开发包尚无伤害结算。下方保留 1.21.1 功能参考。
+
 # 能量护盾（Energy Shield）
 
 简体中文 | [English](README.en.md)

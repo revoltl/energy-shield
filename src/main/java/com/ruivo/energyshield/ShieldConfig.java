@@ -2,60 +2,57 @@ package com.ruivo.energyshield;
 
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.TranslatableEnum;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /** 全局规则配置：护盾数值、恢复方式、反弹方式与附魔系数。界面标签由语言文件提供。 */
 public final class ShieldConfig {
     public static final String FILE_NAME = "energy_shield-common.toml";
-    public enum RegenMode implements TranslatableEnum {
+    public enum RegenMode {
         PERCENT, FLAT;
 
-        @Override
         public Component getTranslatedName() {
             return Component.translatable("energy_shield.configuration.regenMode." + name().toLowerCase(Locale.ROOT));
         }
     }
 
-    public enum ReflectCostMode implements TranslatableEnum {
+    public enum ReflectCostMode {
         FLAT, PERCENT;
 
-        @Override
         public Component getTranslatedName() {
             return Component.translatable("energy_shield.configuration.reflectCostMode." + name().toLowerCase(Locale.ROOT));
         }
     }
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ForgeConfigSpec.Builder B = new ForgeConfigSpec.Builder();
 
     // 基础
-    public static final ModConfigSpec.DoubleValue CAPACITY;
-    public static final ModConfigSpec.DoubleValue ABSORPTION_PERCENT;
-    public static final ModConfigSpec.IntValue INVULNERABILITY_TICKS;
+    public static final ForgeConfigSpec.DoubleValue CAPACITY;
+    public static final ForgeConfigSpec.DoubleValue ABSORPTION_PERCENT;
+    public static final ForgeConfigSpec.IntValue INVULNERABILITY_TICKS;
     // 恢复
-    public static final ModConfigSpec.EnumValue<RegenMode> REGEN_MODE;
-    public static final ModConfigSpec.DoubleValue REGEN_PERCENT_PER_SECOND;
-    public static final ModConfigSpec.DoubleValue REGEN_FLAT_PER_SECOND;
-    public static final ModConfigSpec.BooleanValue ACCELERATION_ENABLED;
-    public static final ModConfigSpec.DoubleValue ACCELERATION_START_PERCENT;
-    public static final ModConfigSpec.DoubleValue ACCELERATION_RAMP_PER_SECOND;
-    public static final ModConfigSpec.DoubleValue ACCELERATION_MAX_PERCENT;
-    public static final ModConfigSpec.DoubleValue RECHARGE_DELAY_SECONDS;
-    public static final ModConfigSpec.DoubleValue BREAK_DELAY_SECONDS;
+    public static final ForgeConfigSpec.EnumValue<RegenMode> REGEN_MODE;
+    public static final ForgeConfigSpec.DoubleValue REGEN_PERCENT_PER_SECOND;
+    public static final ForgeConfigSpec.DoubleValue REGEN_FLAT_PER_SECOND;
+    public static final ForgeConfigSpec.BooleanValue ACCELERATION_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue ACCELERATION_START_PERCENT;
+    public static final ForgeConfigSpec.DoubleValue ACCELERATION_RAMP_PER_SECOND;
+    public static final ForgeConfigSpec.DoubleValue ACCELERATION_MAX_PERCENT;
+    public static final ForgeConfigSpec.DoubleValue RECHARGE_DELAY_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue BREAK_DELAY_SECONDS;
     // 弹射物
-    public static final ModConfigSpec.BooleanValue REFLECT_PROJECTILES;
-    public static final ModConfigSpec.EnumValue<ReflectCostMode> REFLECT_COST_MODE;
-    public static final ModConfigSpec.DoubleValue REFLECT_FLAT_COST;
-    public static final ModConfigSpec.DoubleValue REFLECT_PERCENT_COST;
+    public static final ForgeConfigSpec.BooleanValue REFLECT_PROJECTILES;
+    public static final ForgeConfigSpec.EnumValue<ReflectCostMode> REFLECT_COST_MODE;
+    public static final ForgeConfigSpec.DoubleValue REFLECT_FLAT_COST;
+    public static final ForgeConfigSpec.DoubleValue REFLECT_PERCENT_COST;
     // 附魔系数
-    public static final ModConfigSpec.DoubleValue UNBREAKING_EXPONENT_PER_LEVEL;
-    public static final ModConfigSpec.DoubleValue PROTECTION_PER_LEVEL;
-    public static final ModConfigSpec.DoubleValue SPECIALIZED_PROTECTION_PER_LEVEL;
-    public static final ModConfigSpec.DoubleValue EFFICIENCY_BONUS_PER_LEVEL;
-    public static final ModConfigSpec.DoubleValue THORNS_REFLECT_PER_LEVEL;
-    public static final ModConfigSpec.BooleanValue THORNS_ENERGY_COST_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue UNBREAKING_EXPONENT_PER_LEVEL;
+    public static final ForgeConfigSpec.DoubleValue PROTECTION_PER_LEVEL;
+    public static final ForgeConfigSpec.DoubleValue SPECIALIZED_PROTECTION_PER_LEVEL;
+    public static final ForgeConfigSpec.DoubleValue EFFICIENCY_BONUS_PER_LEVEL;
+    public static final ForgeConfigSpec.DoubleValue THORNS_REFLECT_PER_LEVEL;
+    public static final ForgeConfigSpec.BooleanValue THORNS_ENERGY_COST_ENABLED;
 
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
 
     static {
         B.translation("energy_shield.configuration.basic").push("basic");

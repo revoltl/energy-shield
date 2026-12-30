@@ -1,6 +1,5 @@
 package com.ruivo.energyshield.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.ruivo.energyshield.ShieldItem;
 import com.ruivo.energyshield.ShieldSpecialization;
 import java.util.ArrayList;
@@ -11,23 +10,26 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(EnchantmentHelper.class)
 abstract class EnchantingMixin {
-    @ModifyReturnValue(method = "selectEnchantment", at = @At("RETURN"))
-    private static List<EnchantmentInstance> energyShield$single(List<EnchantmentInstance> choices,
-            RandomSource random, ItemStack stack) {
-        if (!(stack.getItem() instanceof ShieldItem)) return choices;
+    @Inject(method = "selectEnchantment", at = @At("RETURN"), cancellable = true)
+    private static void energyShield$single(RandomSource random, ItemStack stack, int level, boolean treasure,
+            CallbackInfoReturnable<List<EnchantmentInstance>> callback) {
+        if (!(stack.getItem() instanceof ShieldItem)) return;
         var result = new ArrayList<EnchantmentInstance>();
-        var selected = ShieldSpecialization.resolve(stack);
-        boolean taken = selected != ShieldSpecialization.NORMAL;
-        for (var entry : choices) {
+        boolean taken = ShieldSpecialization.resolve(stack) != ShieldSpecialization.NORMAL;
+        for (var entry : callback.getReturnValue()) {
             if (ShieldSpecialization.special(entry.enchantment)) {
-                if (taken && (selected.key == null || !entry.enchantment.is(selected.key))) continue;
+                if (taken) continue;
                 taken = true;
+                int cap = ShieldSpecialization.maxLevel(entry.enchantment);
+                if (entry.level > cap) entry = new EnchantmentInstance(entry.enchantment, cap);
             }
             result.add(entry);
         }
-        return result;
+        callback.setReturnValue(result);
     }
 }

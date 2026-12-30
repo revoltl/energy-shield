@@ -1,38 +1,24 @@
 package com.ruivo.energyshield.client;
 
 import com.ruivo.energyshield.EnergyShieldMod;
-import com.ruivo.energyshield.SyncedRules;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import com.ruivo.energyshield.ShieldSpecialization;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-/** 客户端入口：配置页面注册、每刻状态推进与护盾特效绘制。只在客户端加载。 */
 public final class ShieldClient {
-    private ShieldClient() {}
-
-    public static void init(IEventBus modBus, ModContainer container) {
-        modBus.addListener(ShieldSprites::register);
-        modBus.addListener(ShieldSprites::properties);
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        NeoForge.EVENT_BUS.addListener(ShieldClient::onTick);
-        NeoForge.EVENT_BUS.addListener(ShieldRenderer::onRender);
-        NeoForge.EVENT_BUS.addListener(MoveInput::rotate);
-        NeoForge.EVENT_BUS.addListener(MoveInput::jump);
-        NeoForge.EVENT_BUS.addListener(ShieldClient::onLogout);
+    public static void init(ModLoadingContext context, IEventBus bus) {
+        context.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new ConfigScreenHandler.ConfigScreenFactory(ShieldConfigScreen::new));
+        bus.addListener(ShieldClient::setup);
     }
 
-    private static void onTick(ClientTickEvent.Post event) {
-        ShieldFxClient.tick();
-        MoveInput.tick();
-    }
-
-    private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        MoveInput.reset();
-        SyncedRules.clear();
-        ShieldFxClient.clear();
+    private static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(EnergyShieldMod.SHIELD.get(),
+                ResourceLocation.fromNamespaceAndPath(EnergyShieldMod.MOD_ID, "specialization"),
+                (stack, world, entity, seed) -> ShieldSpecialization.resolve(stack).model));
     }
 }

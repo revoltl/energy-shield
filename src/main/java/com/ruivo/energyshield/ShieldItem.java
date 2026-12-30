@@ -1,16 +1,12 @@
 package com.ruivo.energyshield;
 
-import java.util.List;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
@@ -31,14 +27,14 @@ public final class ShieldItem extends Item implements ICurioItem {
     @Override
     public boolean canEquip(SlotContext ctx, ItemStack stack) {
         if (!(ctx.entity() instanceof Player player)) return false;
-        return CuriosApi.getCuriosInventory(player).flatMap(inv -> inv.findFirstCurio(this))
+        return CuriosApi.getCuriosInventory(player).resolve().flatMap(inv -> inv.findFirstCurio(this))
                 .map(slot -> slot.slotContext().identifier().equals(ctx.identifier())
                         && slot.slotContext().index() == ctx.index()).orElse(true);
     }
 
     @Override
     public boolean canUnequip(SlotContext ctx, ItemStack stack) {
-        return !ShieldStats.bound(stack);
+        return !net.minecraft.world.item.enchantment.EnchantmentHelper.hasBindingCurse(stack);
     }
 
     @Override
@@ -57,42 +53,12 @@ public final class ShieldItem extends Item implements ICurioItem {
     }
 
     @Override
-    public boolean isPrimaryItemFor(ItemStack stack, Holder<Enchantment> enchantment) {
-        return ShieldStats.supports(enchantment);
-    }
-
-    @Override
-    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
-        return ShieldStats.supports(enchantment);
-    }
-
-    @Override
-    public void onEquip(SlotContext ctx, ItemStack previous, ItemStack stack) {
-        // Curios 在同步物品数据时也会触发这些回调，先确认换上的确实是另一件物品。
-        if (!previous.is(this) && ctx.entity() instanceof ServerPlayer player) ShieldEvents.equip(player, stack);
-    }
-
-    @Override
-    public void onUnequip(SlotContext ctx, ItemStack replacement, ItemStack stack) {
-        if (!replacement.is(this) && ctx.entity() instanceof ServerPlayer player) ShieldEvents.unequip(player);
-    }
-
-    @Override
-    public void curioTick(SlotContext ctx, ItemStack stack) {
-        if (ctx.entity() instanceof ServerPlayer player) {
-            ShieldEvents.reconcile(player, stack);
-            ShieldEvents.recharge(player, stack);
-            ElementalShields.tick(player, stack);
-        }
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        if (ShieldConfig.SPEC.isLoaded()) {
-            lines.add(ShieldStats.tooltipChargeText(stack));
-        }
-        lines.add(Component.translatable("tooltip.energy_shield.defend").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.energy_shield.recover").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.energy_shield.enchant").withStyle(ChatFormatting.GRAY));
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        return ShieldSpecialization.special(enchantment)
+                || enchantment == Enchantments.UNBREAKING || enchantment == Enchantments.ALL_DAMAGE_PROTECTION
+                || enchantment == Enchantments.FIRE_PROTECTION || enchantment == Enchantments.BLAST_PROTECTION
+                || enchantment == Enchantments.PROJECTILE_PROTECTION || enchantment == Enchantments.FALL_PROTECTION
+                || enchantment == Enchantments.BLOCK_EFFICIENCY || enchantment == Enchantments.THORNS
+                || enchantment == Enchantments.INFINITY_ARROWS || enchantment == Enchantments.BINDING_CURSE;
     }
 }

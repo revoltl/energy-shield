@@ -1,22 +1,29 @@
 package com.ruivo.energyshield.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.ruivo.energyshield.ShieldItem;
 import com.ruivo.energyshield.ShieldSpecialization;
-import net.minecraft.core.Holder;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(AnvilMenu.class)
 abstract class AnvilMixin {
-    @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/item/enchantment/Enchantment;areCompatible(Lnet/minecraft/core/Holder;Lnet/minecraft/core/Holder;)Z"))
-    private boolean energyShield$compatible(Holder<Enchantment> a, Holder<Enchantment> b, Operation<Boolean> original) {
-        if (((AnvilMenu)(Object)this).getSlot(0).getItem().getItem() instanceof ShieldItem
-                && ShieldSpecialization.special(a) && ShieldSpecialization.special(b) && !a.equals(b)) return false;
-        return original.call(a, b);
+    private boolean energyShield$isShield() {
+        return ((AnvilMenu)(Object)this).getSlot(0).getItem().getItem() instanceof ShieldItem;
+    }
+
+    @Redirect(method = "createResult", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/Enchantment;isCompatibleWith(Lnet/minecraft/world/item/enchantment/Enchantment;)Z"))
+    private boolean energyShield$compatible(Enchantment a, Enchantment b) {
+        if (energyShield$isShield() && ShieldSpecialization.special(a) && ShieldSpecialization.special(b)) return false;
+        return a.isCompatibleWith(b);
+    }
+
+    @Redirect(method = "createResult", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
+    private int energyShield$maxLevel(Enchantment enchantment) {
+        return energyShield$isShield() ? ShieldSpecialization.maxLevel(enchantment) : enchantment.getMaxLevel();
     }
 }

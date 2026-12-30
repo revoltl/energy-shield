@@ -4,14 +4,13 @@
   "pattern": [
     "TST",
     "NDN",
-    "ASA"
+    "TST"
   ],
   "key": {
-    "T": {"item": "minecraft:turtle_scute"},
+    "T": {"item": "minecraft:scute"},
     "S": {"item": "minecraft:shulker_shell"},
     "N": {"item": "minecraft:nautilus_shell"},
-    "D": {"item": "minecraft:shield"},
-    "A": {"item": "minecraft:armadillo_scute"}
+    "D": {"item": "minecraft:shield"}
   },
-  "result": {"id": "energy_shield:energy_shield", "count": 1}
+  "result": {"item": "energy_shield:energy_shield", "count": 1}
 }

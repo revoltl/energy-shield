@@ -1,4 +1,5 @@
 {
+  "energy_shield.configuration.resetPage": "本页恢复默认",
   "item.energy_shield.energy_shield": "能量护盾",
   "item.energy_shield.impact": "冲击护盾",
   "item.energy_shield.tide": "洋流护盾",

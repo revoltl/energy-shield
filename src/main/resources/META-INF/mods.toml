@@ -1,29 +1,27 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
-[[mixins]]
-config="energy_shield.mixins.json"
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="Ruivo"
-description='''能量护盾：可在任意通用兼容的 Curios 饰品槽佩戴，吸收伤害、拦截弹射物，并在脱战后自动恢复。'''
+description='''Forge 移植开发版，尚未实现伤害结算。'''
 [[dependencies.${mod_id}]]
 modId="curios"
-type="required"
-versionRange="[9.5.1,10)"
+mandatory=true
+versionRange="[5.14.1,6)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.${mod_id}]]
-modId="neoforge"
-type="required"
-versionRange="[21.1,)"
+modId="forge"
+mandatory=true
+versionRange="[47.4.30,)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.${mod_id}]]
 modId="minecraft"
-type="required"
+mandatory=true
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
