@@ -3,7 +3,7 @@ package com.ruivo.energyshield.client;
 import com.ruivo.energyshield.network.ShieldFxNet;
 import net.minecraft.client.Minecraft;
 import com.ruivo.energyshield.ShieldSpecialization;
-import net.neoforged.neoforge.network.PacketDistributor;
+
 
 final class MoveInput {
     private static int held;
@@ -17,12 +17,12 @@ final class MoveInput {
     }
 
     static int style(net.minecraft.world.entity.player.Player p) {
-        return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
+        return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p).resolve()
                 .flatMap(inv -> inv.findFirstCurio(s -> s.is(com.ruivo.energyshield.EnergyShieldMod.SHIELD.get())))
                 .map(slot -> ShieldSpecialization.resolve(slot.stack()).model).orElse(0);
     }
 
-    static void rotate(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
+    static void rotate(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
         var p = event.getEntity();
         var inst = ShieldFxClient.INSTANCES.get(p.getId());
         if (inst == null || inst.breaking || inst.move != ShieldFxNet.SURGE || p.isAutoSpinAttack() || p.isFallFlying()) return;
@@ -42,14 +42,14 @@ final class MoveInput {
     }
 
     // Read the edge before vanilla moves the player off the ground.
-    static void jump(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event) {
+    static void jump(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
         var mc = Minecraft.getInstance();
         if (event.getEntity() != mc.player || mc.player == null) return;
         boolean down = mc.options.keyJump.isDown();
         if (down && !jumpHeld && mc.screen == null && mc.isWindowActive()
                 && !mc.player.onGround() && !mc.player.isFallFlying()
                 && style(mc.player) == ShieldSpecialization.STORM.model) {
-            PacketDistributor.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
+            ShieldFxNet.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
         }
         jumpHeld = down;
     }
@@ -75,7 +75,7 @@ final class MoveInput {
         held = keys;
         if (trigger) {
             int model = style(mc.player);
-            if (model == 1 || model == 2) PacketDistributor.sendToServer(new ShieldFxNet.Dash(keys));
+            if (model == 1 || model == 2) ShieldFxNet.sendToServer(new ShieldFxNet.Dash(keys));
         }
     }
 }

@@ -149,6 +149,7 @@ final class ShieldConfigScreen extends Screen {
             }
         }
         changed.forEach(ForgeConfigSpec::save);
+        if (changed.contains(ShieldConfig.SPEC)) com.ruivo.energyshield.ShieldEvents.syncRules();
         onClose();
     }
 

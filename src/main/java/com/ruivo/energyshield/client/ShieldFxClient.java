@@ -95,10 +95,11 @@ public final class ShieldFxClient {
             case ShieldFxNet.SAVE -> {
                 Entity wearer = mc.level.getEntity(id);
                 if (wearer == null) return;
-                mc.particleEngine.createTrackingEmitter(wearer, net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, 30);
+                if (ClientConfig.SHOW_EFFECTS.get() && !hidden(mc, id))
+                    mc.particleEngine.createTrackingEmitter(wearer, net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, 30);
                 mc.level.playLocalSound(wearer.getX(), wearer.getY(), wearer.getZ(),
                         net.minecraft.sounds.SoundEvents.TOTEM_USE, wearer.getSoundSource(),
-                        ClientConfig.SOUND_VOLUME.get().floatValue(), 1, false);
+                        ClientConfig.SOUND_VOLUME.get().floatValue() / 100f, 1, false);
             }
             case ShieldFxNet.COLLISION -> {
                 Entity wearer = mc.level.getEntity(id);

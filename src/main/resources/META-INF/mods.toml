@@ -6,7 +6,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="Ruivo"
-description='''Forge 移植开发版，尚未实现伤害结算。'''
+description='''可在 Curios 饰品槽佩戴的能量护盾，具备自动充能、弹射物反射和六种特化能力。'''
 [[dependencies.${mod_id}]]
 modId="curios"
 mandatory=true

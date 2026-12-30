@@ -5,6 +5,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.*;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import com.ruivo.energyshield.network.ShieldFxNet;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -22,6 +25,21 @@ public final class EnergyShieldMod {
     public EnergyShieldMod(FMLJavaModLoadingContext context) {
         var bus = context.getModEventBus();
         ITEMS.register(bus);
+        ShieldFxNet.register();
+        bus.addListener(ShieldEvents::configReload);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::attack);
+        MinecraftForge.EVENT_BUS.addListener(SpecialMoves::tick);
+        MinecraftForge.EVENT_BUS.addListener(ElementalShields::tickChill);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ElementalShields::preventAttack);
+        MinecraftForge.EVENT_BUS.addListener(SpecialMoves::knockback);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::incoming);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::impact);
+        MinecraftForge.EVENT_BUS.addListener(ShieldEvents::login);
+        MinecraftForge.EVENT_BUS.addListener(ShieldEvents::tracking);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ShieldEvents::lethal);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldEvents::death);
+        MinecraftForge.EVENT_BUS.addListener(ShieldEvents::logout);
+        MinecraftForge.EVENT_BUS.addListener(ShieldEvents::serverStopped);
         var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
         tabs.register("shields", () -> CreativeModeTab.builder()
                 .title(Component.translatable("item.energy_shield.energy_shield"))

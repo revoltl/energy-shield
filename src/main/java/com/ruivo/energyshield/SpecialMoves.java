@@ -13,8 +13,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
 
 /** Only the server decides which move is legal and which targets were crossed. */
 public final class SpecialMoves {
@@ -116,7 +116,7 @@ public final class SpecialMoves {
         // Player motion is simulated locally. A full velocity packet would erase sprint momentum.
         ShieldFxNet.jumpVelocity(p, y);
         ShieldFxNet.send(p, ShieldFxNet.STOMP, Vec3.ZERO, 1.5f);
-        p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_THROW, SoundSource.PLAYERS, .7f, 1.3f);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, .7f, 1.3f);
     }
 
     private void begin(ServerPlayer p, byte kind) {
@@ -124,7 +124,7 @@ public final class SpecialMoves {
         hits.clear();
         ShieldFxNet.send(p, kind, direction, swimming ? 6 : (float)(remaining / speed + 2));
         p.level().playSound(null, p.blockPosition(), kind == ShieldFxNet.DASH ?
-                SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.TRIDENT_RIPTIDE_2.value(),
+                SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.TRIDENT_RIPTIDE_2,
                 SoundSource.PLAYERS, .8f, 1.15f);
     }
 
@@ -148,8 +148,9 @@ public final class SpecialMoves {
         }
     }
 
-    static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+    static void tick(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        if (!(event.player instanceof ServerPlayer p)) return;
         UUID id = p.getUUID();
         ItemStack stack = ShieldEvents.equipped(p);
         long now = p.level().getGameTime();
@@ -265,7 +266,7 @@ public final class SpecialMoves {
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class, area, x -> target(p, x))) {
             AABB b = e.getBoundingBox();
             if (b.maxY > last.y + .1 || b.maxY < p.getY() - .1 || b.maxY <= top) continue;
-            Vec3 cross = last.add(delta.scale(Math.clamp((b.maxY - last.y) / delta.y, 0, 1)));
+            Vec3 cross = last.add(delta.scale(net.minecraft.util.Mth.clamp((b.maxY - last.y) / delta.y, 0, 1)));
             if (b.inflate(.4).contains(cross.x, b.maxY, cross.z)) { victim = e; top = b.maxY; }
         }
         if (victim == null) return false;
@@ -288,7 +289,7 @@ public final class SpecialMoves {
             ShieldFxNet.jumpVelocity(p, y);
         }
         ShieldFxNet.send(p, ShieldFxNet.STOMP, center.subtract(p.position()), (float)radius);
-        p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1, 1);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1, 1);
         return true;
     }
 }

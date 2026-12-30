@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
@@ -22,9 +21,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
@@ -60,7 +58,7 @@ final class ShieldRenderer {
 
     /** 第一人称时晶格可见度的百分比系数。 */
     private static double firstPersonOpacity() {
-        return Math.clamp(ClientConfig.FIRST_PERSON_OPACITY.get() / 100.0, 0.0, 1.0);
+        return net.minecraft.util.Mth.clamp(ClientConfig.FIRST_PERSON_OPACITY.get() / 100.0, 0.0, 1.0);
     }
 
     // ------------------------------------------------------------------ 顶点缓冲
@@ -104,7 +102,7 @@ final class ShieldRenderer {
                 && ShieldFxClient.ARCS.isEmpty() && ShieldFxClient.FROST.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partial = event.getPartialTick();
         double now = mc.level.getGameTime() + partial;
         Camera cam = event.getCamera();
         Vec3 eye = cam.getPosition();
@@ -130,21 +128,21 @@ final class ShieldRenderer {
         }
         drawElementEvents(mc, now, partial, event.getPoseStack());
         if (TRIS.n == 0 && QUADS.n == 0 && SPRITES.n == 0 && FRAGS.n == 0 && SOLID_QUADS.n == 0) return;
-        Matrix4fStack mv = RenderSystem.getModelViewStack();
-        mv.pushMatrix();
-        mv.identity();
+        var mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
         RenderSystem.applyModelViewMatrix();
         try {
             flush(POSE);
         } finally {
-            mv.popMatrix();
+            mv.popPose();
             RenderSystem.applyModelViewMatrix();
         }
     }
 
     private static void drawElementEvents(Minecraft mc, double now, float partial, com.mojang.blaze3d.vertex.PoseStack pose) {
         for (var b : ShieldFxClient.BURSTS) {
-            double t = Math.clamp((now-b.start())/14,0,1);
+            double t = net.minecraft.util.Mth.clamp((now-b.start())/14,0,1);
             boolean cold = b.radius() < 0;
             var o = b.center();
             double r = Math.abs(b.radius())*(1-(1-t)*(1-t));
@@ -171,8 +169,8 @@ final class ShieldRenderer {
         }
         for (var arc : ShieldFxClient.ARCS) {
             Vec3 o = arc.start(), d = arc.end().subtract(o);
-            double t = Math.clamp((now-arc.time())/7,0,1);
-            int count = Math.clamp((int)(d.length()*4),6,80);
+            double t = net.minecraft.util.Mth.clamp((now-arc.time())/7,0,1);
+            int count = net.minecraft.util.Mth.clamp((int)(d.length()*4),6,80);
             Vec3 side = d.cross(new Vec3(CAM_X,CAM_Y,CAM_Z).subtract(o)).normalize();
             Vec3 previous = o;
             for (int k=1;k<=count;k++) {
@@ -195,7 +193,7 @@ final class ShieldRenderer {
             var pos = e.getPosition(partial);
             var frost = entry.getValue();
             double r = e.getBbWidth()*.76+.09, h = e.getBbHeight()+.12;
-            float fade = (float)Math.clamp((frost.until()-now)/4,0,1);
+            float fade = (float)net.minecraft.util.Mth.clamp((frost.until()-now)/4,0,1);
             int count = (int)Math.ceil(frost.amount()*12);
             for (int i=0;i<count;i++) {
                 double a = i*2.4+now*.04;
@@ -206,7 +204,7 @@ final class ShieldRenderer {
             if (frost.amount() < 1) continue;
             // Render the resource pack's ice model without changing any world blocks.
             var buffers = mc.renderBuffers().bufferSource();
-            int layers = Math.clamp((int)Math.round(h/(2*r)),1,6);
+            int layers = net.minecraft.util.Mth.clamp((int)Math.round(h/(2*r)),1,6);
             float width = (float)(2*r*(.8+.2*fade));
             for (int i=0;i<layers;i++) {
                 pose.pushPose();
@@ -269,24 +267,26 @@ final class ShieldRenderer {
 
     private static void colored(Matrix4f pose, Floats f, VertexFormat.Mode mode) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(mode, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(mode, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < f.n; i += 7) {
-            b.addVertex(pose, f.a[i], f.a[i + 1], f.a[i + 2]).setColor(f.a[i + 3], f.a[i + 4], f.a[i + 5], f.a[i + 6]);
+            b.vertex(pose, f.a[i], f.a[i + 1], f.a[i + 2]).color(f.a[i + 3], f.a[i + 4], f.a[i + 5], f.a[i + 6]).endVertex();
         }
-        MeshData mesh = b.build();
+        var mesh = b.endOrDiscardIfEmpty();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
     private static void textured(Matrix4f pose) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (int i = 0; i < SPRITES.n; i += 9) {
-            b.addVertex(pose, SPRITES.a[i], SPRITES.a[i + 1], SPRITES.a[i + 2])
-                    .setUv(SPRITES.a[i + 3], SPRITES.a[i + 4])
-                    .setColor(SPRITES.a[i + 5], SPRITES.a[i + 6], SPRITES.a[i + 7], SPRITES.a[i + 8]);
+            b.vertex(pose, SPRITES.a[i], SPRITES.a[i + 1], SPRITES.a[i + 2])
+                    .uv(SPRITES.a[i + 3], SPRITES.a[i + 4])
+                    .color(SPRITES.a[i + 5], SPRITES.a[i + 6], SPRITES.a[i + 7], SPRITES.a[i + 8]).endVertex();
         }
-        MeshData mesh = b.build();
+        var mesh = b.endOrDiscardIfEmpty();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
@@ -325,7 +325,7 @@ final class ShieldRenderer {
     private static void tint(Floats data, int first, int stride, ShieldSpecialization palette) {
         int low = palette.base, high = palette.highlight;
         for (int i = first + stride - 4; i < data.n; i += stride) {
-            float light = Math.clamp((data.a[i] + data.a[i+1] + data.a[i+2] - 1.25f) * .55f, 0f, 1f);
+            float light = net.minecraft.util.Mth.clamp((data.a[i] + data.a[i+1] + data.a[i+2] - 1.25f) * .55f, 0f, 1f);
             for (int channel = 0; channel < 3; channel++) {
                 int shift = 16 - channel*8;
                 float a = (low >> shift) & 255, b = (high >> shift) & 255;
@@ -537,7 +537,7 @@ final class ShieldRenderer {
 
     // Staggered, tapered blades on two inclined orbits. A burst briefly accelerates the vortex.
     private static void windBlades(Ctx c, double age) {
-        double boost = Math.clamp(1-age, 0, 1);
+        double boost = net.minecraft.util.Mth.clamp(1-age, 0, 1);
         float opacity = (float)(c.fade * (c.inside ? firstPersonOpacity() : 1));
         for (int i=0; i<6; i++) {
             int sign = i%2==0 ? 1 : -1;
@@ -709,7 +709,7 @@ final class ShieldRenderer {
                 hot = Math.exp(-(hdy * hdy) / 0.09) * Math.exp(-ht / 0.13) * c.hPower[h];
             } else {
                 double dt = wx * c.hx[h] + wy * c.hy[h] + wz * c.hz[h];
-                double ang = Math.acos(Math.clamp(dt, -1.0, 1.0));
+                double ang = Math.acos(net.minecraft.util.Mth.clamp(dt, -1.0, 1.0));
                 double front = ht * 4.6;
                 double dr = (ang - front) / 0.22;
                 ring = Math.exp(-dr * dr) * c.hPower[h] * (0.35 + 0.65 * left);
@@ -813,10 +813,10 @@ final class ShieldRenderer {
             b += (c.hitB - b) * hm;
         }
 
-        c.r = (float) Math.clamp(r, 0.0, 1.0);
-        c.g = (float) Math.clamp(g, 0.0, 1.0);
-        c.b = (float) Math.clamp(b, 0.0, 1.0);
-        c.a = (float) Math.clamp(alpha * c.fade * nearFade(c.dist) * (c.inside ? firstPersonOpacity() : 1.0), 0.0, 1.0);
+        c.r = (float) net.minecraft.util.Mth.clamp(r, 0.0, 1.0);
+        c.g = (float) net.minecraft.util.Mth.clamp(g, 0.0, 1.0);
+        c.b = (float) net.minecraft.util.Mth.clamp(b, 0.0, 1.0);
+        c.a = (float) net.minecraft.util.Mth.clamp(alpha * c.fade * nearFade(c.dist) * (c.inside ? firstPersonOpacity() : 1.0), 0.0, 1.0);
     }
 
     private static void addBall(Floats list, Ctx c, float wx, float wy, float wz, float r, float g, float b, float a) {
@@ -1450,7 +1450,7 @@ final class ShieldRenderer {
     }
 
     private static double smooth(double edge0, double edge1, double x) {
-        double t = Math.clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+        double t = net.minecraft.util.Mth.clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
         return t * t * (3.0 - 2.0 * t);
     }
 }

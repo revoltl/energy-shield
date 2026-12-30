@@ -114,7 +114,7 @@ final class ShieldHud {
     }
 
     private static int lerpColor(int from, int to, double t) {
-        t = Math.clamp(t, 0.0, 1.0);
+        t = net.minecraft.util.Mth.clamp(t, 0.0, 1.0);
         int r = (int) Math.round(((from >> 16) & 255) * (1 - t) + ((to >> 16) & 255) * t);
         int g = (int) Math.round(((from >> 8) & 255) * (1 - t) + ((to >> 8) & 255) * t);
         int b = (int) Math.round((from & 255) * (1 - t) + (to & 255) * t);

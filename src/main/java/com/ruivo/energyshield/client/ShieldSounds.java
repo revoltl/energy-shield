@@ -35,7 +35,7 @@ public final class ShieldSounds {
         float v = (float) (volume * gain);
         if (v <= 0.001f) return;
         float p = jitter ? pitch * (0.96f + RANDOM.nextFloat() * 0.08f) : pitch;
-        mc.level.playLocalSound(entity, sound, SoundSource.PLAYERS, v, p);
+        mc.level.playLocalSound(entity.getX(), entity.getY(), entity.getZ(), sound, SoundSource.PLAYERS, v, p, false);
         plays++;
     }
 

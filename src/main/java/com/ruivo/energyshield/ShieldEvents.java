@@ -6,9 +6,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.minecraft.core.component.DataComponents;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -19,20 +18,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Fireball;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import net.neoforged.fml.event.config.ModConfigEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
 
@@ -56,7 +53,7 @@ public final class ShieldEvents {
     private ShieldEvents() {}
 
     static ItemStack equipped(ServerPlayer player) {
-        return CuriosApi.getCuriosInventory(player)
+        return CuriosApi.getCuriosInventory(player).resolve()
                 .flatMap(inv -> inv.findFirstCurio(s -> s.is(EnergyShieldMod.SHIELD.get())))
                 .map(SlotResult::stack).orElse(ItemStack.EMPTY);
     }
@@ -71,7 +68,8 @@ public final class ShieldEvents {
 
     // ------------------------------------------------------------------ 伤害与弹射物
 
-    static void incoming(LivingIncomingDamageEvent event) {
+    // Cancel fully shielded hits before vanilla applies hurt animation, knockback and cooldown.
+    static void attack(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()
                 || player.isSpectator() || !(event.getAmount() > 0)) return;
         if (event.getSource().is(DamageTypes.GENERIC_KILL)) {
@@ -91,14 +89,30 @@ public final class ShieldEvents {
             event.setCanceled(true);
             return;
         }
+        if (ShieldStats.charge(stack) >= event.getAmount() && ShieldConfig.ABSORPTION_PERCENT.get() >= 100) {
+            event.setCanceled(true);
+            absorb(player, stack, event.getSource(), event.getAmount(), false);
+        }
+    }
+
+    static void incoming(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()
+                || player.getAbilities().invulnerable || event.getSource().is(DamageTypes.GENERIC_KILL)) return;
+        ItemStack stack = equipped(player);
+        if (stack.isEmpty()) return;
         double available = ShieldStats.charge(stack);
         double absorbed = Math.min(available, event.getAmount() * ShieldConfig.ABSORPTION_PERCENT.get() / 100.0);
         if (!(absorbed > 0)) return;
         DamageSource source = event.getSource();
-        Vec3 dir = impactDirection(player, source);
         if (absorbed >= event.getAmount()) event.setCanceled(true);
         else event.setAmount((float) (event.getAmount() - absorbed));
 
+        absorb(player, stack, source, absorbed, !event.isCanceled());
+    }
+
+    private static void absorb(ServerPlayer player, ItemStack stack, DamageSource source, double absorbed, boolean overflow) {
+        long now = player.level().getGameTime();
+        Vec3 dir = impactDirection(player, source);
         // 保护系：扣盾 = 吸收伤害 × (1 - 适用等级总和 × 系数)，结果为负时转为回复护盾。
         double signedCost = absorbed * ShieldStats.protectionMultiplier(stack, source);
 
@@ -116,17 +130,18 @@ public final class ShieldEvents {
         }
         byte hitKind = signedCost < 0 ? ShieldFxNet.HEAL : ShieldFxNet.HIT;
         // Keep the pre-hit balance until armor and resistance have reduced the overflowing hit.
-        if (!event.isCanceled() && available > player.getHealth() && ShieldStats.level(stack, Enchantments.INFINITY) > 0) {
-            PENDING.put(event.getContainer(), new Payment(stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage));
+        if (overflow && ShieldStats.charge(stack) > player.getHealth() && ShieldStats.level(stack, Enchantments.INFINITY_ARROWS) > 0) {
+            PENDING.put(player, new Payment(source, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage));
         } else {
             spend(player, stack, signedCost, dir, absorbed, hitKind, thornsTarget, thornsDamage);
             ElementalShields.absorbed(player, stack, source, absorbed);
         }
     }
 
-    private record Payment(ItemStack stack, double cost, Vec3 dir, double absorbed, byte kind,
+    // Forge reports final damage after absorption. Match both victim and source for nested hits.
+    private record Payment(DamageSource source, ItemStack stack, double cost, Vec3 dir, double absorbed, byte kind,
                            LivingEntity target, double reflected) {}
-    private static final Map<DamageContainer, Payment> PENDING = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Payment> PENDING = new WeakHashMap<>();
     private static final Map<ServerPlayer, Float> BEFORE_DEATH = new WeakHashMap<>();
 
     // Some integrations call setHealth(0) then die() without creating a damage container.
@@ -135,13 +150,15 @@ public final class ShieldEvents {
         else if (player.getHealth() > 0) BEFORE_DEATH.put(player, player.getHealth());
     }
 
-    static void lethal(LivingDamageEvent.Pre event) {
+    static void lethal(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Payment payment = PENDING.remove(event.getContainer());
+        Payment payment = PENDING.get(player);
+        if (payment != null && payment.source == event.getSource()) PENDING.remove(player);
+        else payment = null;
         float hp = player.getHealth();
-        if (event.getNewDamage() >= hp + player.getAbsorptionAmount()
+        if (event.getAmount() >= hp
                 && save(player, equipped(player), hp)) {
-            event.setNewDamage(0);
+            event.setAmount(0);
             return;
         }
         if (payment != null) {
@@ -152,7 +169,7 @@ public final class ShieldEvents {
     }
 
     private static boolean save(ServerPlayer player, ItemStack stack, float hp) {
-        if (player.isSpectator() || !(hp > 0) || stack.isEmpty() || ShieldStats.level(stack, Enchantments.INFINITY) == 0
+        if (player.isSpectator() || !(hp > 0) || stack.isEmpty() || ShieldStats.level(stack, Enchantments.INFINITY_ARROWS) == 0
                 || !(ShieldStats.charge(stack) > hp)) return false;
         if (player.getHealth() <= 0) player.setHealth(hp);
         spend(player, stack, hp, DEFAULT_IMPACT_DIRECTION, hp, ShieldFxNet.HIT, null, 0);
@@ -161,6 +178,7 @@ public final class ShieldEvents {
     }
 
     static void impact(ProjectileImpactEvent event) {
+        if (event.getImpactResult() != ProjectileImpactEvent.ImpactResult.DEFAULT) return;
         if (!(event.getRayTraceResult() instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof ServerPlayer player) || !player.isAlive()
                 || player.isSpectator() || player.getAbilities().invulnerable || !ShieldConfig.REFLECT_PROJECTILES.get()) return;
@@ -175,9 +193,22 @@ public final class ShieldEvents {
         double signedCost = baseCost * ShieldStats.reflectCostMultiplier(stack);
         if (available <= 0 || (signedCost > 0 && available < signedCost)) return;
         Entity originalOwner = shot.getOwner();
-        if (!shot.deflect(ProjectileDeflection.REVERSE, player, player, true)) return;
+        if (shot instanceof ShulkerBullet && originalOwner != null) {
+            var bullet = new ShulkerBullet(player.level(), player, originalOwner, net.minecraft.core.Direction.Axis.Y);
+            bullet.setPos(shot.position());
+            if (!player.level().addFreshEntity(bullet)) return;
+            shot.discard();
+        } else {
+            shot.setOwner(player);
+            shot.setDeltaMovement(shot.getDeltaMovement().reverse());
+            if (shot instanceof Fireball ball) {
+                ball.xPower *= -1;
+                ball.yPower *= -1;
+                ball.zPower *= -1;
+            }
+        }
         shot.hurtMarked = true;
-        event.setCanceled(true);
+        event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
         Vec3 d = shot.position().add(0, shot.getBbHeight() * 0.5, 0).subtract(bodyCentre(player));
         Vec3 dir = d.lengthSqr() < 1e-4 ? DEFAULT_IMPACT_DIRECTION : d.normalize();
         spend(player, stack, signedCost, dir, Math.max(baseCost, 0.0), ShieldFxNet.HIT, null, 0.0);
@@ -222,7 +253,7 @@ public final class ShieldEvents {
         long now = player.level().getGameTime();
         int delay = broken ? breakDelayTicks() : rechargeDelayTicks();
         double stored = Math.max(0.0, next);
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        ShieldData.update(stack, tag -> {
             if (full) {
                 tag.remove(ShieldData.ENERGY);
                 tag.remove(ShieldData.READY);
@@ -238,7 +269,7 @@ public final class ShieldEvents {
         } else {
             // 刚挨打的一段时间不会自然回复，护盾切回常驻状态，再叠加受击特效与对应音效。
             if (LOOPS.get(player.getUUID()) == Loop.RECHARGE) setLoop(player, Loop.IDLE);
-            float power = (float) Math.clamp(Math.abs(fxAmount) / Math.max(1.0, max * 0.4), 0.55, 1.0);
+            float power = (float) net.minecraft.util.Mth.clamp(Math.abs(fxAmount) / Math.max(1.0, max * 0.4), 0.55, 1.0);
             ShieldFxNet.send(player, hitKind, dir, power);
         }
 
@@ -249,7 +280,7 @@ public final class ShieldEvents {
                 if (ShieldConfig.THORNS_ENERGY_COST_ENABLED.get()) {
                     double after = Math.max(0.0, ShieldStats.charge(stack) - thornsAmount);
                     boolean nowBroken = after <= 0.0 && !broken;
-                    CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                    ShieldData.update(stack, tag -> {
                         tag.putDouble(ShieldData.ENERGY, after);
                         tag.putLong(ShieldData.READY, now + (after <= 0 ? breakDelayTicks() : rechargeDelayTicks()));
                     });
@@ -292,7 +323,7 @@ public final class ShieldEvents {
             factor = Math.max(0.0, speedPercent / 100.0);
         }
         double updated = Math.min(max, current + perSecond * factor / 2.0);
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        ShieldData.update(stack, tag -> {
             tag.remove(ShieldData.READY);
             if (updated >= max) tag.remove(ShieldData.ENERGY);
             else tag.putDouble(ShieldData.ENERGY, updated);
@@ -353,6 +384,8 @@ public final class ShieldEvents {
 
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         WORN.remove(event.getEntity());
+        PENDING.remove(event.getEntity());
+        BEFORE_DEATH.remove(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer p) ElementalShields.remove(p);
         SpecialMoves.remove(event.getEntity().getUUID());
         LOOPS.remove(event.getEntity().getUUID());
@@ -372,7 +405,7 @@ public final class ShieldEvents {
 
     static void tracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer target)
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(viewer, snapshot(target));
+            ShieldFxNet.sendToPlayer(viewer, snapshot(target));
     }
 
     /** 玩家登录时把规则里物品提示需要的数值发给客户端，多人游戏中提示以服主配置为准。 */
@@ -384,7 +417,10 @@ public final class ShieldEvents {
 
     /** 规则配置重新加载后，把新的上限数值同步给在线玩家；事件可能来自文件监听线程，转到服务端线程发送。 */
     static void configReload(ModConfigEvent.Reloading event) {
-        if (event.getConfig().getSpec() != ShieldConfig.SPEC) return;
+        if (event.getConfig().getSpec() == ShieldConfig.SPEC) syncRules();
+    }
+
+    public static void syncRules() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         server.execute(() -> {

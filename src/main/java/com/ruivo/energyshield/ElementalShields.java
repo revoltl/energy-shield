@@ -23,14 +23,11 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantedItemInUse;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent;
 
 /** Server-thread state. No charge components are written to the stack or the save. */
 public final class ElementalShields {
@@ -110,20 +107,13 @@ public final class ElementalShields {
         m.lastStep = pos;
         int level = ShieldStats.level(m.stack, Enchantments.FROST_WALKER);
         // Boots already run their own location effects. Never mutate their active effect set.
-        if (p.getItemBySlot(EquipmentSlot.FEET).getEnchantmentLevel(
-                p.registryAccess().holderOrThrow(Enchantments.FROST_WALKER)) >= level) return;
-        var world = p.serverLevel();
-        var frost = world.registryAccess().holderOrThrow(Enchantments.FROST_WALKER).value();
-        var use = new EnchantedItemInUse(m.stack, EquipmentSlot.FEET, p);
-        Enchantment.applyEffects(frost.getEffects(EnchantmentEffectComponents.LOCATION_CHANGED),
-                Enchantment.locationContext(world, level, p, false),
-                effect -> effect.onChangedBlock(world, level, use, p, p.position(), true));
+        if (p.getItemBySlot(EquipmentSlot.FEET).getEnchantmentLevel(Enchantments.FROST_WALKER) >= level) return;
+        net.minecraft.world.item.enchantment.FrostWalkerEnchantment.onEntityMoved(p, p.level(), pos, level);
     }
 
     static boolean immune(ServerPlayer p, ItemStack stack, DamageSource source) {
-        if (ShieldSpecialization.resolve(stack) != ShieldSpecialization.FROST || ShieldStats.charge(stack) <= 0) return false;
-        var frost = p.registryAccess().holderOrThrow(Enchantments.FROST_WALKER).value();
-        return frost.isImmuneToDamage(p.serverLevel(), ShieldStats.level(stack, Enchantments.FROST_WALKER), p, source);
+        return source.is(DamageTypes.HOT_FLOOR) && ShieldSpecialization.resolve(stack) == ShieldSpecialization.FROST
+                && ShieldStats.charge(stack) > 0;
     }
 
     private static boolean valid(ServerPlayer p, LivingEntity e) {
@@ -161,12 +151,12 @@ public final class ElementalShields {
         retaliationDepth++;
         try {
             if (type == ShieldSpecialization.FLAME) {
-                if (direct) attacker.igniteForSeconds(2 + 2*level);
+                if (direct) attacker.setSecondsOnFire(2 + 2*level);
                 if (amount > 0) m.lastHit = p.level().getGameTime();
                 double total = m.value + amount*(fire ? 2 : 1);
                 if (total >= 16 || broken && total > 0) {
                     erupt(p, level, Math.min(1, total/16));
-                    total = Math.clamp(total-16, 0, 15);
+                    total = net.minecraft.util.Mth.clamp(total-16, 0, 15);
                 }
                 m.set(p, broken ? 0 : total);
             } else if (type == ShieldSpecialization.FROST) {
@@ -191,11 +181,11 @@ public final class ElementalShields {
         int radius = 3 + level;
         ShieldFxNet.send(p, ShieldFxNet.NOVA, Vec3.ZERO, radius);
         p.level().playSound(null, p.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1, .72f);
-        var fire = new DamageSource(p.registryAccess().holderOrThrow(DamageTypes.ON_FIRE), p);
+        var fire = new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ON_FIRE), p);
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                 e -> nearby(p,e,p,radius))) {
             e.hurt(fire, (float)((4+3*level)*fraction));
-            e.igniteForSeconds((float)((2+2*level)*fraction));
+            e.setSecondsOnFire((int)Math.ceil((2+2*level)*fraction));
         }
     }
 
@@ -205,7 +195,7 @@ public final class ElementalShields {
         m.set(p, full ? Math.min(11,charge-12) : charge);
         boolean strike = attacker != null && valid(p,attacker);
         if (!strike && !full) return;
-        var shock = new DamageSource(p.registryAccess().holderOrThrow(DamageTypes.LIGHTNING_BOLT), p);
+        var shock = new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.LIGHTNING_BOLT), p);
         var world = p.serverLevel();
         // Also guard discharges triggered by weather outside react().
         retaliationDepth++;
@@ -222,7 +212,7 @@ public final class ElementalShields {
             if (full) {
                 int radius = 4+level;
                 ShieldFxNet.send(p, ShieldFxNet.ELECTRIC_NOVA, Vec3.ZERO, radius);
-                world.playSound(null,p.blockPosition(),SoundEvents.TRIDENT_THUNDER.value(),SoundSource.PLAYERS,.65f,1.45f);
+                world.playSound(null,p.blockPosition(),SoundEvents.TRIDENT_THUNDER,SoundSource.PLAYERS,.65f,1.45f);
                 var roots = world.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
                         e -> nearby(p,e,p,radius));
                 // Reserve every primary target before any chain can consume a neighbour.
@@ -291,7 +281,7 @@ public final class ElementalShields {
         return c != null && e.level().getGameTime() < c.frozenUntil;
     }
 
-    static void tickChill(EntityTickEvent.Pre event) {
+    static void tickChill(LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide() || CHILL.isEmpty()) return;
         var c = CHILL.get(mob);
         if (c == null) return;
@@ -310,7 +300,7 @@ public final class ElementalShields {
         } else CHILL.remove(mob);
     }
 
-    static void preventAttack(LivingIncomingDamageEvent event) {
+    static void preventAttack(LivingAttackEvent event) {
         if (event.getSource().getDirectEntity() instanceof Mob mob && frozen(mob)) event.setCanceled(true);
     }
 }

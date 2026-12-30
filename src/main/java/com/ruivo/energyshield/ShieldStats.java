@@ -1,39 +1,22 @@
 package com.ruivo.energyshield;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
- * 附魔与配置共同决定的护盾数值。读取物品自带的附魔组件，不依赖注册表查询，
+ * 附魔与配置共同决定的护盾数值。读取物品自带的附魔，不依赖注册表查询，
  * 服务端结算与客户端提示都可以直接调用。
  */
 public final class ShieldStats {
     private ShieldStats() {}
 
-    public static int level(ItemStack stack, net.minecraft.resources.ResourceKey<Enchantment> key) {
-        ItemEnchantments enchants = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        for (var entry : enchants.entrySet()) {
-            if (entry.getKey().is(key)) return entry.getIntValue();
-        }
-        return 0;
-    }
-
-    /** 本模组的饰品可以接受的原版附魔白名单。 */
-    public static boolean supports(Holder<Enchantment> enchantment) {
-        return ShieldSpecialization.special(enchantment)
-                || enchantment.is(Enchantments.UNBREAKING) || enchantment.is(Enchantments.PROTECTION)
-                || enchantment.is(Enchantments.FIRE_PROTECTION) || enchantment.is(Enchantments.BLAST_PROTECTION)
-                || enchantment.is(Enchantments.PROJECTILE_PROTECTION) || enchantment.is(Enchantments.FEATHER_FALLING)
-                || enchantment.is(Enchantments.EFFICIENCY) || enchantment.is(Enchantments.THORNS)
-                || enchantment.is(Enchantments.INFINITY) || enchantment.is(Enchantments.BINDING_CURSE);
+    public static int level(ItemStack stack, Enchantment key) {
+        return stack.getEnchantmentLevel(key);
     }
 
     /** 有效护盾上限：护盾上限 ^ (1 + 耐久等级 × 指数增量)。 */
@@ -70,12 +53,12 @@ public final class ShieldStats {
      * 返回值可以超过 1，此时扣盾为负，差额转为回复护盾。
      */
     public static double protectionReduction(ItemStack stack, DamageSource source) {
-        double general = level(stack, Enchantments.PROTECTION) * ShieldConfig.PROTECTION_PER_LEVEL.get();
+        double general = level(stack, Enchantments.ALL_DAMAGE_PROTECTION) * ShieldConfig.PROTECTION_PER_LEVEL.get();
         int special = 0;
         if (source.is(DamageTypeTags.IS_FIRE)) special += level(stack, Enchantments.FIRE_PROTECTION);
         if (source.is(DamageTypeTags.IS_EXPLOSION)) special += level(stack, Enchantments.BLAST_PROTECTION);
         if (source.is(DamageTypeTags.IS_PROJECTILE)) special += level(stack, Enchantments.PROJECTILE_PROTECTION);
-        if (source.is(DamageTypeTags.IS_FALL)) special += level(stack, Enchantments.FEATHER_FALLING);
+        if (source.is(DamageTypeTags.IS_FALL)) special += level(stack, Enchantments.FALL_PROTECTION);
         return general + special * ShieldConfig.SPECIALIZED_PROTECTION_PER_LEVEL.get();
     }
 
@@ -98,7 +81,7 @@ public final class ShieldStats {
 
     /** 效率对基础恢复量的倍率：1 + 效率等级 × 系数。 */
     public static double efficiencyMultiplier(ItemStack stack) {
-        return 1.0 + level(stack, Enchantments.EFFICIENCY) * ShieldConfig.EFFICIENCY_BONUS_PER_LEVEL.get();
+        return 1.0 + level(stack, Enchantments.BLOCK_EFFICIENCY) * ShieldConfig.EFFICIENCY_BONUS_PER_LEVEL.get();
     }
 
     public static double thornsRatio(ItemStack stack) {

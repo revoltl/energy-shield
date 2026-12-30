@@ -1,6 +1,10 @@
 package com.ruivo.energyshield;
 
 import net.minecraft.network.chat.Component;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -34,7 +38,7 @@ public final class ShieldItem extends Item implements ICurioItem {
 
     @Override
     public boolean canUnequip(SlotContext ctx, ItemStack stack) {
-        return !net.minecraft.world.item.enchantment.EnchantmentHelper.hasBindingCurse(stack);
+        return !ShieldStats.bound(stack);
     }
 
     @Override
@@ -60,5 +64,35 @@ public final class ShieldItem extends Item implements ICurioItem {
                 || enchantment == Enchantments.PROJECTILE_PROTECTION || enchantment == Enchantments.FALL_PROTECTION
                 || enchantment == Enchantments.BLOCK_EFFICIENCY || enchantment == Enchantments.THORNS
                 || enchantment == Enchantments.INFINITY_ARROWS || enchantment == Enchantments.BINDING_CURSE;
+    }
+
+    @Override
+    public void onEquip(SlotContext ctx, ItemStack previous, ItemStack stack) {
+        // Curios 在同步物品数据时也会触发这些回调，先确认换上的确实是另一件物品。
+        if (!previous.is(this) && ctx.entity() instanceof ServerPlayer player) ShieldEvents.equip(player, stack);
+    }
+
+    @Override
+    public void onUnequip(SlotContext ctx, ItemStack replacement, ItemStack stack) {
+        if (!replacement.is(this) && ctx.entity() instanceof ServerPlayer player) ShieldEvents.unequip(player);
+    }
+
+    @Override
+    public void curioTick(SlotContext ctx, ItemStack stack) {
+        if (ctx.entity() instanceof ServerPlayer player) {
+            ShieldEvents.reconcile(player, stack);
+            ShieldEvents.recharge(player, stack);
+            ElementalShields.tick(player, stack);
+        }
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, List<Component> lines, TooltipFlag flag) {
+        if (ShieldConfig.SPEC.isLoaded()) {
+            lines.add(ShieldStats.tooltipChargeText(stack));
+        }
+        lines.add(Component.translatable("tooltip.energy_shield.defend").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.energy_shield.recover").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.energy_shield.enchant").withStyle(ChatFormatting.GRAY));
     }
 }

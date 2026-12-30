@@ -19,7 +19,7 @@ legacyForge {
     version = "${minecraft_version}-${forge_version}"
     runs {
         client { client() }
-        server { server(); programArgument '--nogui' }
+        server { server(); gameDirectory = project.layout.projectDirectory.dir('run/server'); programArgument '--nogui' }
     }
     mods { "${mod_id}" { sourceSet sourceSets.main } }
 }

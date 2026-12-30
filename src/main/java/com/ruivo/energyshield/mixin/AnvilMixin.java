@@ -14,6 +14,8 @@ abstract class AnvilMixin {
         return ((AnvilMenu)(Object)this).getSlot(0).getItem().getItem() instanceof ShieldItem;
     }
 
+    // Forge exposes no per-item compatibility or level hook inside vanilla anvil merging.
+    // Redirect only these two checks so vanilla still calculates costs and book consumption.
     @Redirect(method = "createResult", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/enchantment/Enchantment;isCompatibleWith(Lnet/minecraft/world/item/enchantment/Enchantment;)Z"))
     private boolean energyShield$compatible(Enchantment a, Enchantment b) {
