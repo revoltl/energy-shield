@@ -2,9 +2,9 @@
 
 Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void. It recharges when you stop taking hits.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/idle.gif" alt="Idle shield" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/arrow-hit.gif" alt="Arrow deflection" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/break.gif" alt="Shield breaking" width="32%">
+![Idle shield, arrow deflection and shield break](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/shield.gif)
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/en/recharge.gif" alt="Recharging" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/swim.gif" alt="Swimming" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/elytra.gif" alt="Gliding with elytra" width="32%">
+![Recharging, swimming and gliding](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/recharge.gif)
 
 ## General enchantments
 
@@ -27,37 +27,37 @@ Choose one specialization per shield. You can pair it with any general enchantme
 
 Double-tap a movement key to dash and damage enemies in your path. Do the same while gliding to boost your elytra.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact-dash.gif" alt="Dash" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact.gif" alt="Ramming a husk" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact-flight.gif" alt="Elytra boost" width="32%">
+![Dashing, ramming an enemy and boosting elytra flight](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/impact.gif)
 
 ### Tide Shield (Riptide)
 
 Surge forward as you swim. In the rain, double-tap a movement key to launch into the air or boost your elytra.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide-swim.gif" alt="Underwater propulsion" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide.gif" alt="Launching into the rain" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide-flight.gif" alt="Elytra boost in the rain" width="32%">
+![Swimming with Riptide, launching in the rain and boosting elytra flight](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/tide.gif)
 
 ### Storm Shield (Wind Burst)
 
 Each level grants one extra midair jump. Fall more than 1.5 blocks onto an enemy to bounce and regain all your jumps. On Forge 1.20.1, use Power up to level III instead of Wind Burst.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/storm-jump.gif" alt="Extra midair jumps" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/storm.gif" alt="Consecutive stomps" width="49%">
+![Midair jumps and consecutive stomps](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/storm.gif)
 
 ### Lightning Shield (Channeling)
 
 Lightning strikes your attacker. At full charge, a ring of lightning erupts around you. Each chain can hit up to three enemies.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/lightning-strike.gif" alt="Lightning striking an attacker" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/lightning.gif" alt="Chain lightning spreading through a crowd" width="49%">
+![Direct lightning strikes and chain lightning](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/lightning.gif)
 
 ### Frost Shield (Frost Walker)
 
 Freeze water beneath your feet. Melee attackers are slowed and build up chill with each hit until they freeze solid.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/frost-walk.gif" alt="Freezing water underfoot" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/frost.gif" alt="Freezing a melee attacker" width="49%">
+![Walking on water and freezing a melee attacker](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/frost.gif)
 
 ### Flame Shield (Fire Aspect)
 
 Set melee attackers on fire. At full heat, release a ring of fire that burns nearby enemies.
 
-<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/flame-ignite.gif" alt="Igniting a melee attacker" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/flame.gif" alt="Releasing a ring of fire" width="49%">
+![Igniting attackers and releasing a ring of fire](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/flame.gif)
 
 When commands combine specializations, the shield uses the first match in this order (Impact, Tide, Flame, Storm, Lightning, Frost).
 
