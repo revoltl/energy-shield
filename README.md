@@ -1,53 +1,66 @@
-# 能量护盾
+# Energy Shield
 
-简体中文 · [English](README.en.md)
+[简体中文](README.zh-CN.md)
 
-右键佩戴能量护盾，或将它放入 Curios 饰品栏。护盾会弹开箭矢和火球，吸收大部分伤害，包括魔法、饥饿、溺水和虚空伤害。
+Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void. It recharges when you stop taking hits.
 
-停止受击后，护盾会自动恢复。通过原版附魔，你可以提高护盾上限、加快恢复，或选择六种特化形态之一。
+<img src="docs/images/idle.gif" alt="Idle shield" width="32%"> <img src="docs/images/arrow-hit.gif" alt="Arrow deflection" width="32%"> <img src="docs/images/break.gif" alt="Shield breaking" width="32%">
 
-| 待机 | 受击反弹 | 护盾破碎 |
-| :---: | :---: | :---: |
-| <img src="docs/images/idle.gif" width="284" alt="蓝金色护盾环绕玩家"> | <img src="docs/images/arrow-hit.gif" width="284" alt="箭矢击中护盾，受击处亮起"> | <img src="docs/images/break.gif" width="284" alt="护盾耗尽后碎片向外散开"> |
-| **自动恢复** | **游泳** | **鞘翅滑翔** |
-| <img src="docs/images/recharge.gif" width="284" alt="金色波纹扫过正在恢复的护盾"> | <img src="docs/images/swim.gif" width="284" alt="护盾随游泳姿态转动"> | <img src="docs/images/elytra.gif" width="284" alt="护盾贴合滑翔中的玩家"> |
+<img src="docs/images/en/recharge.gif" alt="Recharging" width="32%"> <img src="docs/images/swim.gif" alt="Swimming" width="32%"> <img src="docs/images/elytra.gif" alt="Gliding with elytra" width="32%">
 
-## 常规附魔
+## General enchantments
 
-| 附魔 | 默认效果 |
-| --- | --- |
-| 保护 | 吸收伤害时，每级少消耗 5% 护盾。 |
-| 火焰保护、爆炸保护、摔落缓冲 | 受到对应类型的伤害时，每级少消耗 10% 护盾。 |
-| 弹射物保护 | 吸收弹射物伤害或反弹弹射物时，每级少消耗 10% 护盾。 |
-| 耐久 | 护盾上限 = 基础上限 ^ (1 + 0.1 × 等级)。默认上限为 100 点，耐久 III 显示为 399 点。 |
-| 效率 | 每级增加 10% 的护盾恢复量。 |
-| 荆棘 | 受到近战攻击时，每级反弹已吸收伤害的 15%。 |
-| 无限 | **护盾值高于当前生命值**时，可挡下致命伤害，包括 `/kill`。消耗与当前生命值等量的护盾，保留原有生命值。 |
-| 绑定诅咒 | 佩戴后无法主动取下。 |
+- **Protection** reduces shield cost by 5% per level.
+- **Fire Protection**, **Blast Protection** and **Feather Falling** reduce shield cost by 10% per level for the matching damage type.
+- **Projectile Protection** reduces the cost of absorbing or deflecting projectiles by 10% per level.
+- **Unbreaking** raises shield capacity to `base capacity ^ (1 + 0.1 × level)`.
+- **Efficiency** increases the amount restored by 10% per level.
+- **Thorns** reflects 15% of absorbed melee damage per level.
+- **Infinity** blocks lethal damage, even `/kill`, when shield points exceed your current health. You keep your health and spend that many shield points.
+- **Curse of Binding** prevents you from removing the shield.
 
-保护类附魔沿用原版互斥规则。通过指令等方式叠加时，适用的减耗效果相加。超过 100% 的部分会转为护盾恢复量。
+Protection enchantments follow vanilla compatibility rules. If commands combine them, all applicable reductions stack. Any reduction above 100% recharges the shield.
 
-## 特化附魔
+## Shield specializations
 
-六种特化附魔互斥，均可与常规附魔搭配。
+Choose one specialization per shield. You can pair it with any general enchantment.
 
-| 冲击护盾 · 冲击 | 洋流护盾 · 激流 |
-| :---: | :---: |
-| <img src="docs/images/impact.gif" width="400" alt="冲刺撞伤尸壳"> | <img src="docs/images/tide.gif" width="400" alt="在雨中借激流升空"> |
-| 双击移动键冲刺，撞伤沿途的敌人。滑翔时可为鞘翅加速。 | 游泳时持续向前推进。淋雨时双击移动键可腾空冲刺，也能为鞘翅加速。 |
-| **风暴护盾 · 风爆** | **雷电护盾 · 引雷** |
-| <img src="docs/images/storm.gif" width="400" alt="连续踩踏敌人并弹起"> | <img src="docs/images/lightning.gif" width="400" alt="闪电在怪群中连锁爆发"> |
-| 每级多一次空中跳跃。下落超过 1.5 格后踩中敌人，弹起并补满跳跃次数。 | 雷击攻击者。蓄满电后释放雷击光环，闪电会在敌人之间传导。 |
-| **冰霜护盾 · 冰霜行者** | **火焰护盾 · 火焰附加** |
-| <img src="docs/images/frost.gif" width="400" alt="近战攻击者被封入冰块"> | <img src="docs/images/flame.gif" width="400" alt="火环向四周扩散"> |
-| 踏水结冰。近战攻击者会积攒寒意，寒意叠满后被冰封。 | 点燃近战攻击者。热量蓄满时释放火环，灼烧周围的敌人。 |
+### Impact Shield (Punch)
 
-指令叠加多种特化时，按以下顺序取第一种。**冲击 → 洋流 → 火焰 → 风暴 → 雷电 → 冰霜**
+Double-tap a movement key to dash and damage enemies in your path. Do the same while gliding to boost your elytra.
 
----
+<img src="docs/images/impact-dash.gif" alt="Dash" width="32%"> <img src="docs/images/impact.gif" alt="Ramming a husk" width="32%"> <img src="docs/images/impact-flight.gif" alt="Elytra boost" width="32%">
 
-- Minecraft 1.21.1 · NeoForge 21.1+ · Curios API 9.5.1–9.x
+### Tide Shield (Riptide)
 
-客户端和服务端均需安装本模组及 Curios API。
+Surge forward as you swim. In the rain, double-tap a movement key to launch into the air or boost your elytra.
 
-[下载](https://github.com/revoltl/energy-shield/releases) · [问题反馈](https://github.com/revoltl/energy-shield/issues) · Ruivo · [MIT](LICENSE)
+<img src="docs/images/tide-swim.gif" alt="Underwater propulsion" width="32%"> <img src="docs/images/tide.gif" alt="Launching into the rain" width="32%"> <img src="docs/images/tide-flight.gif" alt="Elytra boost in the rain" width="32%">
+
+### Storm Shield (Wind Burst)
+
+Each level grants one extra midair jump. Fall more than 1.5 blocks onto an enemy to bounce and regain all your jumps.
+
+<img src="docs/images/storm-jump.gif" alt="Extra midair jumps" width="49%"> <img src="docs/images/storm.gif" alt="Consecutive stomps" width="49%">
+
+### Lightning Shield (Channeling)
+
+Lightning strikes your attacker. At full charge, a ring of lightning erupts around you. Each chain can hit up to three enemies.
+
+<img src="docs/images/lightning-strike.gif" alt="Lightning striking an attacker" width="49%"> <img src="docs/images/lightning.gif" alt="Chain lightning spreading through a crowd" width="49%">
+
+### Frost Shield (Frost Walker)
+
+Freeze water beneath your feet. Melee attackers are slowed and build up chill with each hit until they freeze solid.
+
+<img src="docs/images/frost-walk.gif" alt="Freezing water underfoot" width="49%"> <img src="docs/images/frost.gif" alt="Freezing a melee attacker" width="49%">
+
+### Flame Shield (Fire Aspect)
+
+Set melee attackers on fire. At full heat, release a ring of fire that burns nearby enemies.
+
+<img src="docs/images/flame-ignite.gif" alt="Igniting a melee attacker" width="49%"> <img src="docs/images/flame.gif" alt="Releasing a ring of fire" width="49%">
+
+When commands combine specializations, the shield uses the first match in this order (Impact, Tide, Flame, Storm, Lightning, Frost).
+
+For Minecraft 1.21.1 (NeoForge), install Energy Shield and Curios API on both the client and the server.

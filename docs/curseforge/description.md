@@ -1,54 +1,64 @@
 # Energy Shield
 
-Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void.
+Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void. It recharges when you stop taking hits.
 
-The shield recharges when you stop taking hits. Use vanilla enchantments to increase its capacity, speed up recovery or unlock one of six shield forms.
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/idle.gif" alt="Idle shield" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/arrow-hit.gif" alt="Arrow deflection" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/break.gif" alt="Shield breaking" width="32%">
 
-| Idle | Deflection | Shield break |
-| :---: | :---: | :---: |
-| ![A blue and gold barrier surrounds the player](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/idle.gif) | ![The shield flashes where an arrow hits](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/arrow-hit.gif) | ![The depleted shield shatters](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/break.gif) |
-| **Recharge** | **Swimming** | **Elytra flight** |
-| ![A golden pulse sweeps across the recharging shield](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/en/recharge.gif) | ![The shield tilts as the player swims](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/swim.gif) | ![The shield follows the player into a glide](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/elytra.gif) |
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/en/recharge.gif" alt="Recharging" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/swim.gif" alt="Swimming" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/elytra.gif" alt="Gliding with elytra" width="32%">
 
 ## General enchantments
 
-| Enchantment | Default effect |
-| --- | --- |
-| Protection | Reduces the cost of absorbing damage by 5% per level. |
-| Fire Protection, Blast Protection, Feather Falling | Reduces shield cost by 10% per level against the matching damage type. |
-| Projectile Protection | Reduces the cost of absorbing and deflecting projectiles by 10% per level. |
-| Unbreaking | Capacity = base capacity ^ (1 + 0.1 × level). With default settings, Unbreaking III raises the displayed capacity from 100 to 399. |
-| Efficiency | Restores 10% more shield per level. |
-| Thorns | Reflects 15% of absorbed melee damage per level back at the attacker. |
-| Infinity | If **shield points exceed your health**, the shield blocks lethal damage, even `/kill`. You keep your health and lose an equal number of shield points. |
-| Curse of Binding | Prevents you from removing the shield once equipped. |
+- **Protection** reduces shield cost by 5% per level.
+- **Fire Protection**, **Blast Protection** and **Feather Falling** reduce shield cost by 10% per level for the matching damage type.
+- **Projectile Protection** reduces the cost of absorbing or deflecting projectiles by 10% per level.
+- **Unbreaking** raises shield capacity to `base capacity ^ (1 + 0.1 × level)`.
+- **Efficiency** increases the amount restored by 10% per level.
+- **Thorns** reflects 15% of absorbed melee damage per level.
+- **Infinity** blocks lethal damage, even `/kill`, when shield points exceed your current health. You keep your health and spend that many shield points.
+- **Curse of Binding** prevents you from removing the shield.
 
-Protection enchantments follow vanilla compatibility rules. If combined by commands, all applicable reductions stack. Any reduction above 100% recharges the shield.
+Protection enchantments follow vanilla compatibility rules. If commands combine them, all applicable reductions stack. Any reduction above 100% recharges the shield.
 
 ## Shield specializations
 
-Choose one specialization per shield. You can combine it with general enchantments.
+Choose one specialization per shield. You can pair it with any general enchantment.
 
-On Forge 1.20.1, the Storm Shield uses **Power** instead of Wind Burst, up to level III.
+### Impact Shield (Punch)
 
-| Impact Shield · Punch | Tide Shield · Riptide |
-| :---: | :---: |
-| ![Dashing into a husk](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact.gif) | ![Launching into the rain with Riptide](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide.gif) |
-| Double-tap a movement key to dash through enemies and damage them, or to boost your elytra mid-flight. | Keep surging forward as you swim. In the rain, double-tap a movement key to launch into the air or boost your elytra. |
-| **Storm Shield · Wind Burst** | **Lightning Shield · Channeling** |
-| ![Bouncing off enemies in succession](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/storm.gif) | ![Lightning arcs through a crowd](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/lightning.gif) |
-| Each level adds one midair jump. Fall more than 1.5 blocks onto an enemy to bounce and regain all jumps. | Lightning strikes your attacker. At full charge, a ring of lightning hits nearby enemies and arcs between them. |
-| **Frost Shield · Frost Walker** | **Flame Shield · Fire Aspect** |
-| ![A melee attacker encased in ice](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/frost.gif) | ![A ring of fire spreads through the crowd](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/flame.gif) |
-| Freeze water underfoot. Melee attackers build up chill with each hit until they freeze solid. | Ignite melee attackers. At full heat, unleash a ring of fire that burns nearby enemies. |
+Double-tap a movement key to dash and damage enemies in your path. Do the same while gliding to boost your elytra.
 
-If commands add multiple specializations, only the first matching form applies. **Impact → Tide → Flame → Storm → Lightning → Frost**
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact-dash.gif" alt="Dash" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact.gif" alt="Ramming a husk" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact-flight.gif" alt="Elytra boost" width="32%">
 
----
+### Tide Shield (Riptide)
 
-- Minecraft 1.21.1 · NeoForge 21.1+ · Curios API 9.5.1–9.x
-- Minecraft 1.20.1 · Forge 47.4.30+ · Curios API 5.14.1–5.x
+Surge forward as you swim. In the rain, double-tap a movement key to launch into the air or boost your elytra.
 
-Install Energy Shield and Curios API on both the client and the server.
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide-swim.gif" alt="Underwater propulsion" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide.gif" alt="Launching into the rain" width="32%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide-flight.gif" alt="Elytra boost in the rain" width="32%">
 
-[Report an issue](https://github.com/revoltl/energy-shield/issues)
+### Storm Shield (Wind Burst)
+
+Each level grants one extra midair jump. Fall more than 1.5 blocks onto an enemy to bounce and regain all your jumps. On Forge 1.20.1, use Power up to level III instead of Wind Burst.
+
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/storm-jump.gif" alt="Extra midair jumps" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/storm.gif" alt="Consecutive stomps" width="49%">
+
+### Lightning Shield (Channeling)
+
+Lightning strikes your attacker. At full charge, a ring of lightning erupts around you. Each chain can hit up to three enemies.
+
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/lightning-strike.gif" alt="Lightning striking an attacker" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/lightning.gif" alt="Chain lightning spreading through a crowd" width="49%">
+
+### Frost Shield (Frost Walker)
+
+Freeze water beneath your feet. Melee attackers are slowed and build up chill with each hit until they freeze solid.
+
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/frost-walk.gif" alt="Freezing water underfoot" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/frost.gif" alt="Freezing a melee attacker" width="49%">
+
+### Flame Shield (Fire Aspect)
+
+Set melee attackers on fire. At full heat, release a ring of fire that burns nearby enemies.
+
+<img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/flame-ignite.gif" alt="Igniting a melee attacker" width="49%"> <img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/flame.gif" alt="Releasing a ring of fire" width="49%">
+
+When commands combine specializations, the shield uses the first match in this order (Impact, Tide, Flame, Storm, Lightning, Frost).
+
+For Minecraft 1.21.1 with NeoForge or Minecraft 1.20.1 with Forge, install Energy Shield and Curios API on both the client and the server.
