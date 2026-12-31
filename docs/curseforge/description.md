@@ -1,80 +1,54 @@
 # Energy Shield
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/stage-orbit.gif" width="680" alt="Energy Shield orbit view on a stage at night"></p>
+Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void.
 
-Energy Shield is a wearable curio for Minecraft 1.21.1 (NeoForge). Once equipped, it projects a spherical barrier around the wearer that absorbs most incoming damage, deflects arrows, fireballs and shulker bullets, and recharges automatically after combat. The item supports a full enchantment set, and its capacity, recovery, deflection costs and enchantment scaling can be configured through instance-wide global rules and local display settings.
+The shield recharges when you stop taking hits. Use vanilla enchantments to increase its capacity, speed up recovery or unlock one of six shield forms.
 
-## Showcase
+| Idle | Deflection | Shield break |
+| :---: | :---: | :---: |
+| ![A blue and gold barrier surrounds the player](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/idle.gif) | ![The shield flashes where an arrow hits](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/arrow-hit.gif) | ![The depleted shield shatters](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/break.gif) |
+| **Recharge** | **Swimming** | **Elytra flight** |
+| ![A golden pulse sweeps across the recharging shield](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/en/recharge.gif) | ![The shield tilts as the player swims](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/swim.gif) | ![The shield follows the player into a glide](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/elytra.gif) |
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/idle.gif" width="620" alt="Idle spherical shield around the wearer"></p>
+## General enchantments
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/arrow-hit.gif" width="620" alt="Deflecting an arrow with a directional impact burst"></p>
+| Enchantment | Default effect |
+| --- | --- |
+| Protection | Reduces the cost of absorbing damage by 5% per level. |
+| Fire Protection, Blast Protection, Feather Falling | Reduces shield cost by 10% per level against the matching damage type. |
+| Projectile Protection | Reduces the cost of absorbing and deflecting projectiles by 10% per level. |
+| Unbreaking | Capacity = base capacity ^ (1 + 0.1 × level). With default settings, Unbreaking III raises the displayed capacity from 100 to 399. |
+| Efficiency | Restores 10% more shield per level. |
+| Thorns | Reflects 15% of absorbed melee damage per level back at the attacker. |
+| Infinity | If **shield points exceed your health**, the shield blocks lethal damage, even `/kill`. You keep your health and lose an equal number of shield points. |
+| Curse of Binding | Prevents you from removing the shield once equipped. |
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/break.gif" width="620" alt="Shield shattering with golden fragments and a shockwave"></p>
+Protection enchantments follow vanilla compatibility rules. If combined by commands, all applicable reductions stack. Any reduction above 100% recharges the shield.
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/elytra.gif" width="620" alt="Shield aligned with elytra flight"></p>
+## Shield specializations
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/en/recharge.gif" width="620" alt="Shield recharging with animated HUD deltas"></p>
+Choose one specialization per shield. You can combine it with general enchantments.
 
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/natural-rain.gif" width="620" alt="Energy Shield in a thunderstorm at night"></p>
+On Forge 1.20.1, the Storm Shield uses **Power** instead of Wind Burst, up to level III.
 
-## Features
+| Impact Shield · Punch | Tide Shield · Riptide |
+| :---: | :---: |
+| ![Dashing into a husk](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/impact.gif) | ![Launching into the rain with Riptide](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/tide.gif) |
+| Double-tap a movement key to dash through enemies and damage them, or to boost your elytra mid-flight. | Keep surging forward as you swim. In the rain, double-tap a movement key to launch into the air or boost your elytra. |
+| **Storm Shield · Wind Burst** | **Lightning Shield · Channeling** |
+| ![Bouncing off enemies in succession](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/storm.gif) | ![Lightning arcs through a crowd](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/lightning.gif) |
+| Each level adds one midair jump. Fall more than 1.5 blocks onto an enemy to bounce and regain all jumps. | Lightning strikes your attacker. At full charge, a ring of lightning hits nearby enemies and arcs between them. |
+| **Frost Shield · Frost Walker** | **Flame Shield · Fire Aspect** |
+| ![A melee attacker encased in ice](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/frost.gif) | ![A ring of fire spreads through the crowd](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/images/flame.gif) |
+| Freeze water underfoot. Melee attackers build up chill with each hit until they freeze solid. | Ignite melee attackers. At full heat, unleash a ring of fire that burns nearby enemies. |
 
-- **Spherical shield**: a 3D barrier with a ground glow that follows the wearer's body axes during standing, sneaking, riding, elytra flight, swimming and crawling.
-- **Damage absorption**: absorbs the configured share of most damage types and grants brief invulnerability frames after each absorbed hit.
-- **Projectile deflection**: arrows, fireballs and shulker bullets are turned aside, with a configurable flat or percentage energy cost.
-- **Out-of-combat recharge**: recovery starts after a configurable delay, in percent or flat mode, with an optional acceleration ramp.
-- **Shield states and effects**: idle, recovery pulses, directional impacts, healing, shatter with fragments and shockwaves, and fade-out.
-- **Animated HUD**: shows current shield and capacity above the hotbar with blue-to-orange gradient text and red or green deltas.
-- **Four-layer animated item icon** and layered vanilla-style sound effects.
-- **Global rules and local display settings**, editable from NeoForge's configuration screens.
-- **Void damage handling**: `out_of_world` damage can be absorbed while `generic_kill` (`/kill`) bypasses the shield.
+If commands add multiple specializations, only the first matching form applies. **Impact → Tide → Flame → Storm → Lightning → Frost**
 
-## Enchantments
+---
 
-Energy Shield accepts the following vanilla enchantments at an enchanting table or an anvil. Mending is not supported. Protection enchantments keep their vanilla exclusivity rules: Protection is mutually exclusive with Fire Protection, Blast Protection and Projectile Protection, while Feather Falling may coexist with them.
+- Minecraft 1.21.1 · NeoForge 21.1+ · Curios API 9.5.1–9.x
+- Minecraft 1.20.1 · Forge 47.4.30+ · Curios API 5.14.1–5.x
 
-| Enchantment | Effect | Calculation | Default per level |
-| --- | --- | --- | --- |
-| Unbreaking | Raises effective shield capacity | `effective capacity = capacity ^ (1 + level × coefficient)` | 0.10 |
-| Protection | Reduces shield cost for all damage | +5% reduction per level | 0.05 |
-| Fire Protection | Reduces shield cost for fire damage | +10% reduction per level | 0.10 |
-| Blast Protection | Reduces shield cost for explosion damage | +10% reduction per level | 0.10 |
-| Projectile Protection | Reduces projectile damage and deflection cost | +10% reduction per level | 0.10 |
-| Feather Falling | Reduces shield cost for fall damage | +10% reduction per level | 0.10 |
-| Efficiency | Increases shield recovery | `recovery = base recovery × (1 + level × coefficient)` | 0.10 |
-| Thorns | Reflects part of absorbed melee damage | `reflected = absorbed damage × level × coefficient` | 0.15 |
-| Curse of Binding | Prevents removing the item once equipped | Vanilla behaviour | — |
+Install Energy Shield and Curios API on both the client and the server.
 
-When the combined protection reduction exceeds 100%, shield cost becomes negative and the difference heals the shield instead.
-
-## Crafting
-
-Craft Energy Shield in a crafting table with the following 3×3 shaped recipe, yielding one item:
-
-| Turtle Scute | Shulker Shell | Turtle Scute |
-| --- | --- | --- |
-| Nautilus Shell | Shield | Nautilus Shell |
-| Armadillo Scute | Shulker Shell | Armadillo Scute |
-
-## Configuration
-
-Global rules are stored in `config/energy_shield-common.toml` and shared by every world in the instance. On a dedicated server the server's file is authoritative, and clients receive the current values for tooltips. Defaults include 100 capacity, 100% absorption, 10 invulnerability ticks, 1% recovery per second, +5% acceleration per second up to 400%, 5-second recovery delay after a hit, 10-second delay after breaking, and a flat 5-point deflection cost.
-
-Client display options are stored in `config/energy_shield-client.toml` and only affect the local player: shield scale, first-person lattice opacity, effect visibility, HUD visibility and shield sound volume.
-
-## Requirements
-
-- Minecraft 1.21.1
-- NeoForge 21.1 or newer
-- Curios API 9.5.1 to 9.x (required dependency)
-- Install on both client and server
-
-## Links
-
-- Source and documentation: https://github.com/revoltl/energy-shield
-- Issue tracker: https://github.com/revoltl/energy-shield/issues
-
-## License
-
-MIT
+[Report an issue](https://github.com/revoltl/energy-shield/issues)
