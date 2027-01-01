@@ -532,15 +532,6 @@ final class ShieldRenderer {
             start = end;
         }
 
-        // Shorter, free-moving arcs sweep the gaps between the pentagons.
-        for (int i = 0; i < (flash > 0 ? 4 : 2); i++) {
-            double angle = now*.094 + i*2.4 + inst.entityId;
-            float y = (float)Math.sin(angle*.73)*.7f;
-            float d = (float)Math.sqrt(1-y*y);
-            rotate(c,d*(float)Math.cos(angle),y,d*(float)Math.sin(angle),W1);
-            rotate(c,d*(float)Math.cos(angle+.83),y,d*(float)Math.sin(angle+.83),W2);
-            discharge(c,W1,W2,r,(float)c.fade*(.52f+.32f*meter),flicker+i*53,scale*.68f);
-        }
         if (pulse > .20f) {
             int hit = c.hitCount-1;
             float x = c.hx[hit], y = c.hy[hit], z = c.hz[hit];
