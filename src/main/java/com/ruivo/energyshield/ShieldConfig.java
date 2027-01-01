@@ -144,11 +144,11 @@ public final class ShieldConfig {
         B.pop();
 
         B.translation("energy_shield.configuration.mobility").push("mobility");
-        IMPACT_DASH_COOLDOWN_TICKS = cooldown("impactDashCooldownTicks", 20, "冲击护盾冲刺");
-        IMPACT_GLIDE_COOLDOWN_TICKS = cooldown("impactGlideCooldownTicks", 20, "冲击护盾鞘翅加速");
-        TIDE_SURGE_COOLDOWN_TICKS = cooldown("tideSurgeCooldownTicks", 12, "洋流护盾雨中激流");
-        TIDE_GLIDE_COOLDOWN_TICKS = cooldown("tideGlideCooldownTicks", 12, "洋流护盾鞘翅加速");
-        STORM_GLIDE_COOLDOWN_TICKS = cooldown("stormGlideCooldownTicks", 6, "风暴护盾鞘翅加速");
+        IMPACT_DASH_COOLDOWN_TICKS = cooldown("impactDashCooldownTicks", 10, "冲击护盾冲刺");
+        IMPACT_GLIDE_COOLDOWN_TICKS = cooldown("impactGlideCooldownTicks", 10, "冲击护盾鞘翅加速");
+        TIDE_SURGE_COOLDOWN_TICKS = cooldown("tideSurgeCooldownTicks", 10, "洋流护盾雨中激流");
+        TIDE_GLIDE_COOLDOWN_TICKS = cooldown("tideGlideCooldownTicks", 10, "洋流护盾鞘翅加速");
+        STORM_GLIDE_COOLDOWN_TICKS = cooldown("stormGlideCooldownTicks", 5, "风暴护盾鞘翅加速");
         B.pop();
 
         SPEC = B.build();
