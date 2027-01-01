@@ -4,6 +4,8 @@
 
 Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void. It recharges when you stop taking hits.
 
+Choose to show the shield always, only when hit, or never. In on-hit mode it starts fading 10 seconds after the last hit. Active abilities still show their brief effects.
+
 <img src="docs/images/idle.gif" alt="Idle shield" width="32%"> <img src="docs/images/arrow-hit.gif" alt="Arrow deflection" width="32%"> <img src="docs/images/break.gif" alt="Shield breaking" width="32%">
 
 <img src="docs/images/en/recharge.gif" alt="Recharging" width="32%"> <img src="docs/images/swim.gif" alt="Swimming" width="32%"> <img src="docs/images/elytra.gif" alt="Gliding with elytra" width="32%">
@@ -23,7 +25,7 @@ Protection enchantments follow vanilla compatibility rules. If commands combine 
 
 ## Shield specializations
 
-Choose one specialization per shield. You can pair it with any general enchantment.
+Fuse two specialized shields on an anvil. Lightning on the left and Tide on the right make a Lightning Tide Shield. The default limit is two specializations, configurable up to six.
 
 ### Impact Shield (Punch)
 
@@ -61,6 +63,6 @@ Set melee attackers on fire. At full heat, release a ring of fire that burns nea
 
 <img src="docs/images/flame-ignite.gif" alt="Igniting a melee attacker" width="49%"> <img src="docs/images/flame.gif" alt="Releasing a ring of fire" width="49%">
 
-When commands combine specializations, the shield uses the first match in this order (Impact, Tide, Flame, Storm, Lightning, Frost).
+With both Impact and Tide, double-tapping a movement key triggers Riptide in open rain and a dash otherwise. You can give the dash priority in the settings.
 
 For Minecraft 1.21.1 (NeoForge), install Energy Shield and Curios API on both the client and the server.

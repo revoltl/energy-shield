@@ -4,6 +4,8 @@
 
 右键佩戴能量护盾，或将它放入 Curios 饰品栏。护盾能弹开箭矢和火球，吸收包括魔法、饥饿、溺水和虚空在内的大部分伤害。停止受击后，护盾会自动恢复。
 
+可选择始终显示、受击时显示或始终隐藏。受击模式默认在最后一次受击 10 秒后淡出，主动技能仍有瞬时特效。
+
 <img src="docs/images/idle.gif" alt="待机" width="32%"> <img src="docs/images/arrow-hit.gif" alt="反弹箭矢" width="32%"> <img src="docs/images/break.gif" alt="护盾破碎" width="32%">
 
 <img src="docs/images/recharge.gif" alt="护盾恢复" width="32%"> <img src="docs/images/swim.gif" alt="游泳姿态" width="32%"> <img src="docs/images/elytra.gif" alt="鞘翅滑翔" width="32%">
@@ -23,7 +25,7 @@
 
 ## 特化附魔
 
-六种特化附魔互斥，均可搭配常规附魔。
+在铁砧上融合两面特化护盾，名称按左右顺序组合。例如，左放雷电护盾，右放洋流护盾，得到雷电洋流护盾。默认可融合两种特化，最多可配置为六种。
 
 ### 冲击护盾（冲击）
 
@@ -61,6 +63,6 @@
 
 <img src="docs/images/flame-ignite.gif" alt="点燃近战攻击者" width="49%"> <img src="docs/images/flame.gif" alt="满热释放火环" width="49%">
 
-如果通过指令叠加多种特化，按冲击、洋流、火焰、风暴、雷电、冰霜的顺序取第一种。
+冲击和洋流共存时，露天雨中双击方向键默认发动激流，其他时候发动冲刺。可在配置中改为优先冲刺。
 
 适用于 Minecraft 1.21.1 (NeoForge)。客户端和服务端均需安装能量护盾与 Curios API。

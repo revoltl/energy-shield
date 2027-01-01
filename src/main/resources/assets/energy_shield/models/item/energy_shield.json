@@ -42,6 +42,12 @@
         "energy_shield:specialization": 6
       },
       "model": "energy_shield:item/frost"
+    },
+    {
+      "predicate": {
+        "energy_shield:specialization": 7
+      },
+      "model": "energy_shield:item/fused"
     }
   ]
 }

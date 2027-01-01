@@ -37,6 +37,7 @@ public final class EnergyShieldMod {
                     }
                 }).build());
         tabs.register(modBus);
+        NeoForge.EVENT_BUS.addListener(ShieldFusion::update);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::tick);
         NeoForge.EVENT_BUS.addListener(ElementalShields::tickChill);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ElementalShields::preventAttack);

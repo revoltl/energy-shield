@@ -126,6 +126,7 @@ final class ShieldRenderer {
             }
         }
         drawElementEvents(mc, now, partial, event.getPoseStack());
+        layerOpacity = 1f;
         if (TRIS.n == 0 && QUADS.n == 0 && SPRITES.n == 0 && FRAGS.n == 0 && SHARDS.n == 0) return;
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
@@ -190,6 +191,8 @@ final class ShieldRenderer {
             }
             addSprite(arc.end().x,arc.end().y,arc.end().z,.48f,.48f,.55f,.88f,1,(float)(1-t) * visibility,false);
         }
+        if (ClientConfig.DISPLAY_MODE.get() == ClientConfig.DisplayMode.HIDDEN || ClientConfig.EFFECT_OPACITY.get() <= 0) return;
+        layerOpacity = (float)(ClientConfig.EFFECT_OPACITY.get() * .01);
         for (var entry : ShieldFxClient.FROST.entrySet()) {
             Entity e = mc.level.getEntity(entry.getKey());
             if (e == null || !e.isAlive()) continue;
@@ -302,6 +305,7 @@ final class ShieldRenderer {
         float upX = 0f, upY = 1f, upZ = 0f;
         float ezX = 0f, ezY = 0f, ezZ = 1f;
         int style;
+        float action;
         int hitCount;
         final float[] hx = new float[4], hy = new float[4], hz = new float[4], hAge = new float[4], hPower = new float[4];
         // 着色结果
@@ -316,15 +320,15 @@ final class ShieldRenderer {
     private static final float[] DUST_W = new float[3];
 
     // A single palette also recolors recharge pulses, contact rings and break fragments.
-    private static void tint(Floats data, int first, int stride, ShieldSpecialization palette) {
-        int low = palette.base, high = palette.highlight;
+    private static void tint(Floats data, int first, int stride, ShieldColors palette) {
+        int low = palette.low(), high = palette.high(), mid = palette.mid();
         for (int i = first + stride - 4; i < data.n; i += stride) {
             float light = Math.clamp((data.a[i] + data.a[i+1] + data.a[i+2] - 1.25f) * .55f, 0f, 1f);
             for (int channel = 0; channel < 3; channel++) {
                 int shift = 16 - channel*8;
                 float a = (low >> shift) & 255, b = (high >> shift) & 255;
-                float mid = (palette.accent >> shift) & 255;
-                float color = light < .5f ? a + (mid-a)*light*2 : mid + (b-mid)*(light*2-1);
+                float accent = (mid >> shift) & 255;
+                float color = light < .5f ? a + (accent-a)*light*2 : accent + (b-accent)*(light*2-1);
                 data.a[i+channel] = (data.a[i+channel]*.1f + .9f*color/255f);
             }
         }
@@ -333,15 +337,19 @@ final class ShieldRenderer {
     private static void drawInstance(ShieldFxClient.Instance inst, Minecraft mc, float partial, double now) {
         int tris = TRIS.n, quads = QUADS.n, sprites = SPRITES.n, fragments = FRAGS.n, shards = SHARDS.n;
         boolean ownView = ShieldFxClient.ownFirstPerson(mc, inst.entityId);
-        CTX.shell = ownView ? (float)(ClientConfig.FIRST_PERSON_OPACITY.get() * .01) : 1f;
-        CTX.ground = !ClientConfig.SHOW_GROUND_RING.get() ? 0f :
-                ownView ? (float)(ClientConfig.FIRST_PERSON_RING_OPACITY.get() * .01) : 1f;
-        CTX.effects = ShieldFxClient.effectOpacity(mc, inst.entityId);
-        if (CTX.shell == 0 && CTX.ground == 0 && CTX.effects == 0) return;
+        float visible = inst.visibility(now);
+        if (visible <= 0 && !inst.moving(now)) return;
+        CTX.shell = visible * (float)(ClientConfig.SHELL_OPACITY.get() * .01)
+                * (ownView ? (float)(ClientConfig.FIRST_PERSON_OPACITY.get() * .01) : 1f);
+        CTX.ground = !ClientConfig.SHOW_GROUND_RING.get() ? 0f : visible * (float)(ClientConfig.RING_OPACITY.get() * .01)
+                * (ownView ? (float)(ClientConfig.FIRST_PERSON_RING_OPACITY.get() * .01) : 1f);
+        CTX.action = ShieldFxClient.effectOpacity(mc, inst.entityId);
+        CTX.effects = CTX.action * visible;
+        if (CTX.shell == 0 && CTX.ground == 0 && CTX.effects == 0 && (CTX.action == 0 || !inst.moving(now))) return;
         CTX.fade = 0;
         drawShell(inst, mc, partial, now);
-        var palette = ShieldSpecialization.fromModel(inst.style);
-        if (palette != ShieldSpecialization.NORMAL) {
+        if (inst.style > 0) {
+            var palette = ShieldColors.sample(inst.style, now);
             tint(TRIS, tris, 7, palette);
             tint(QUADS, quads, 7, palette);
             tint(SPRITES, sprites, 9, palette);
@@ -349,17 +357,22 @@ final class ShieldRenderer {
             tint(SHARDS, shards, 9, palette);
         }
         if (inst.breaking || CTX.fade <= 0) return;
-        if (palette == ShieldSpecialization.IMPACT && CTX.effects > 0) {
-            layerOpacity = CTX.effects;
-            impactSweep(CTX, inst.axis, now - inst.dashAt);
-        } else if (palette == ShieldSpecialization.FLAME || palette == ShieldSpecialization.FROST
-                || palette == ShieldSpecialization.LIGHTNING) {
-            elemental(CTX, palette, inst, now);
+        if (CTX.action > 0 && now - inst.dashAt < 7) {
+            layerOpacity = CTX.action;
+            impactSweep(CTX, inst.dashAxis, now - inst.dashAt);
+        }
+        if (CTX.effects <= 0 || inst.style <= 0) return;
+        int count = ShieldSpecialization.size(inst.style);
+        // Keep one shell. Thin out the persistent emitters as more abilities share it.
+        for (int order = inst.style; order > 0; order >>>= 3) {
+            var type = ShieldSpecialization.fromModel(order & 7);
+            if (type == ShieldSpecialization.FLAME || type == ShieldSpecialization.FROST || type == ShieldSpecialization.LIGHTNING)
+                elemental(CTX, type, inst, now, count);
         }
     }
 
-    private static void elemental(Ctx c, ShieldSpecialization palette, ShieldFxClient.Instance inst, double now) {
-        float meter = inst.meter;
+    private static void elemental(Ctx c, ShieldSpecialization palette, ShieldFxClient.Instance inst, double now, int count) {
+        float meter = inst.heat;
         float opacity = (float)c.fade;
         if (opacity < .005f) return;
         double t = c.t, r = c.radius;
@@ -369,6 +382,7 @@ final class ShieldRenderer {
         layerOpacity = c.effects;
         if (c.effects <= 0) return;
         for (int i=0; i<36; i++) {
+            if (count > 1 && ShieldGeometry.hash(i, 677 + palette.model) > 1.0 / Math.sqrt(count)) continue;
             double seed = ShieldGeometry.hash(i,503);
             double age = fract(t*(fire ? .85 : .32) + seed*13);
             double y = (ice ? 1-2*age : 2*age-1);
@@ -489,7 +503,7 @@ final class ShieldRenderer {
     }
 
     private static void lightning(Ctx c, ShieldFxClient.Instance inst, double now, float pulse) {
-        float meter = Mth.clamp(inst.meter, 0f, 1f);
+        float meter = Mth.clamp(inst.charge, 0f, 1f);
         float flash = (float)Mth.clamp((inst.dischargeUntil - now) / 8, 0, 1);
         float r = (float)c.radius * 1.02f;
         float scale = c.inside ? .55f : 1;
@@ -700,8 +714,8 @@ final class ShieldRenderer {
             if (c.recharge) addRechargeDust(c);
             else addIdleDust(c);
             addHitSprites(c);
-            motion(c, inst, now);
         }
+        if (c.action > 0) motion(c, inst, now);
     }
 
     // Curved strips are batched with the shell. World-space axes keep wakes aligned with motion.
@@ -771,6 +785,7 @@ final class ShieldRenderer {
     }
 
     private static void motion(Ctx c, ShieldFxClient.Instance inst, double now) {
+        layerOpacity = c.action;
         double age = (now - inst.burstAt) / 14;
         if (age >= 0 && age < 1) {
             var o = inst.origin;
@@ -789,13 +804,14 @@ final class ShieldRenderer {
             }
         }
         boolean active = now < inst.until;
-        if (c.style == ShieldSpecialization.STORM.model) {
-            windBlades(c, age);
-            return;
+        if (c.effects > 0) {
+            layerOpacity = c.effects;
+            if (ShieldSpecialization.contains(c.style, ShieldSpecialization.STORM)) windBlades(c, age);
+            if (ShieldSpecialization.contains(c.style, ShieldSpecialization.TIDE)) bubbles(c);
         }
-        if (!active && c.style != ShieldSpecialization.TIDE.model) return;
-        if (c.style == ShieldSpecialization.TIDE.model) bubbles(c);
-        boolean tide = active ? inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE : c.style == 2;
+        if (!active && (c.effects <= 0 || !ShieldSpecialization.contains(c.style, ShieldSpecialization.TIDE))) return;
+        if (active) layerOpacity = c.action;
+        boolean tide = !active || inst.move == com.ruivo.energyshield.network.ShieldFxNet.SURGE;
         boolean dash = active && !tide;
         Vec3 axis = active ? inst.axis : new Vec3(c.upX,c.upY,c.upZ);
         Vec3 u = active ? axis.cross(Math.abs(axis.y) > .95 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize()

@@ -26,7 +26,7 @@ final class ShieldSprites implements SpriteSource {
 
     static void properties(FMLClientSetupEvent event) {
         event.enqueueWork(() -> ItemProperties.register(EnergyShieldMod.SHIELD.get(), id("specialization"),
-                (stack, world, entity, seed) -> ShieldSpecialization.resolve(stack).model));
+                (stack, world, entity, seed) -> ShieldColors.model(stack)));
     }
 
     @Override public SpriteSourceType type() { return type; }

@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 
-/** Declaration order is the stable priority for command-made stacks. Never rewrite their components. */
+/** Model numbers also identify the ordered specializations on a fused stack. */
 public enum ShieldSpecialization {
     IMPACT("impact", Enchantments.PUNCH, 1, 0xFFDF36, 0x853B06, 0xFFAA00, 0xFFDF28, 0xFFFAC4),
     TIDE("tide", Enchantments.RIPTIDE, 2, 0x24F99A, 0x003D42, 0x00A579, 0x19F19B, 0xACFFDB),
@@ -38,11 +38,50 @@ public enum ShieldSpecialization {
         this.highlight = highlight;
     }
 
-    public static ShieldSpecialization resolve(ItemStack stack) {
-        for (var type : ORDER) {
-            if (type != NORMAL && ShieldStats.level(stack, type.key) > 0) return type;
+    public int level(ItemStack stack) {
+        return this == NORMAL ? 0 : ShieldStats.level(stack, key);
+    }
+
+    // Six 3-bit model numbers, leftmost first in the low bits. Single shields keep their old ID.
+    public static final String ORDER_TAG = "energy_shield_order";
+
+    public static boolean contains(int order, ShieldSpecialization type) {
+        for (; order > 0; order >>>= 3) if ((order & 7) == type.model) return true;
+        return false;
+    }
+
+    public static int size(int order) {
+        return (34 - Integer.numberOfLeadingZeros(order)) / 3;
+    }
+
+    static int append(int left, int right) {
+        for (; right > 0; right >>>= 3) {
+            var type = fromModel(right & 7);
+            if (type != NORMAL && !contains(left, type)) left |= type.model << (3 * size(left));
         }
-        return NORMAL;
+        return left;
+    }
+
+    /** Enchantments are authoritative. Ignore stale tags and append command-added types deterministically. */
+    public static int order(ItemStack stack) {
+        int available = 0;
+        for (var type : ORDER) if (type.level(stack) > 0) available = append(available, type.model);
+        if (available < 8) return available;
+        int result = 0;
+        for (int saved = ShieldData.tag(stack).getInt(ORDER_TAG); saved > 0; saved >>>= 3) {
+            var type = fromModel(saved & 7);
+            if (contains(available, type)) result = append(result, type.model);
+        }
+        return append(result, available);
+    }
+
+    public static ShieldSpecialization resolve(ItemStack stack) {
+        return fromModel(order(stack) & 7);
+    }
+
+    public static String subtype(ItemStack stack) {
+        int order = order(stack);
+        return order < 8 ? fromModel(order).id : "fusion_" + order;
     }
 
     public static boolean special(Holder<Enchantment> enchantment) {

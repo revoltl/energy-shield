@@ -19,10 +19,10 @@ public final class ShieldJei implements IModPlugin {
     @Override public void registerItemSubtypes(ISubtypeRegistration registry) {
         registry.registerSubtypeInterpreter(EnergyShieldMod.SHIELD.get(), new ISubtypeInterpreter<ItemStack>() {
             @Override public Object getSubtypeData(ItemStack stack, UidContext context) {
-                return ShieldSpecialization.resolve(stack).id;
+                return ShieldSpecialization.subtype(stack);
             }
             @Override public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
-                return ShieldSpecialization.resolve(stack).id;
+                return ShieldSpecialization.subtype(stack);
             }
         });
     }

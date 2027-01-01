@@ -56,6 +56,10 @@ public final class ShieldConfig {
     public static final ModConfigSpec.BooleanValue THORNS_ENERGY_COST_ENABLED;
 
     // 机动能力
+    public static final ModConfigSpec.BooleanValue FUSION_ENABLED;
+    public static final ModConfigSpec.IntValue FUSION_LIMIT;
+    public static final ModConfigSpec.BooleanValue PREFER_TIDE;
+
     public static final ModConfigSpec.IntValue IMPACT_DASH_COOLDOWN_TICKS;
     public static final ModConfigSpec.IntValue IMPACT_GLIDE_COOLDOWN_TICKS;
     public static final ModConfigSpec.IntValue TIDE_SURGE_COOLDOWN_TICKS;
@@ -149,6 +153,15 @@ public final class ShieldConfig {
         TIDE_SURGE_COOLDOWN_TICKS = cooldown("tideSurgeCooldownTicks", 10, "洋流护盾雨中激流");
         TIDE_GLIDE_COOLDOWN_TICKS = cooldown("tideGlideCooldownTicks", 10, "洋流护盾鞘翅加速");
         STORM_GLIDE_COOLDOWN_TICKS = cooldown("stormGlideCooldownTicks", 5, "风暴护盾鞘翅加速");
+        B.pop();
+
+        B.translation("energy_shield.configuration.fusion").push("fusion");
+        FUSION_ENABLED = B.comment("允许在铁砧上融合两面特化护盾。")
+                .translation("energy_shield.configuration.fusionEnabled").define("fusionEnabled", true);
+        FUSION_LIMIT = B.comment("限制新融合的不同特化数量，不影响已有附魔。")
+                .translation("energy_shield.configuration.fusionLimit").defineInRange("fusionLimit", 2, 1, 6);
+        PREFER_TIDE = B.comment("同时拥有冲击和激流时，露天雨中双击优先激流。")
+                .translation("energy_shield.configuration.preferTide").define("preferTide", true);
         B.pop();
 
         SPEC = B.build();

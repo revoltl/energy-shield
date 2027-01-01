@@ -8,6 +8,10 @@ final class ShieldFxNetClient {
     private ShieldFxNetClient() {}
 
     static void apply(ShieldFxNet.Msg msg) {
+        if (msg.kind() == ShieldFxNet.FUSION_LIMIT) {
+            SyncedRules.applyFusionLimit((int)msg.power());
+            return;
+        }
         ShieldFxClient.handle(msg);
     }
 

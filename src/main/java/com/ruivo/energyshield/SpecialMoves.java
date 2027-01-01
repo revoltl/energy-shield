@@ -75,11 +75,12 @@ public final class SpecialMoves {
         if (m == null || now < m.ready || m.mode != 0) return;
         var stack = ShieldEvents.equipped(p);
         if (!usable(p, stack)) return;
-        var type = ShieldSpecialization.resolve(stack);
-        int tide = type == ShieldSpecialization.TIDE ? ShieldStats.level(stack, type.key) : 0;
+        int tide = ShieldSpecialization.TIDE.level(stack);
+        int impact = ShieldSpecialization.IMPACT.level(stack);
         if (tide > 0 && p.isInWater() && p.isSwimming()) return;
-        boolean rain = tide > 0 && p.level().isRainingAt(p.blockPosition().above());
-        int level = rain ? tide : type == ShieldSpecialization.IMPACT ? ShieldStats.level(stack, type.key) : 0;
+        boolean rain = tide > 0 && (impact == 0 || ShieldConfig.PREFER_TIDE.get())
+                && p.level().isRainingAt(p.blockPosition().above());
+        int level = rain ? tide : impact;
         if (level == 0) return;
         Vec3 ahead = Vec3.directionFromRotation(rain || p.isFallFlying() ? p.getXRot() : 0, p.getYRot());
         Vec3 side = Vec3.directionFromRotation(0, p.getYRot() - 90);
@@ -124,7 +125,7 @@ public final class SpecialMoves {
         if (m == null || m.jumpsLeft <= 0 || m.world != p.level().dimension() || p.onGround()
                 || p.isInWater() || p.isInLava() || p.onClimbable() || p.isSwimming()) return;
         var stack = ShieldEvents.equipped(p);
-        if (!usable(p, stack) || ShieldSpecialization.resolve(stack) != ShieldSpecialization.STORM) return;
+        if (!usable(p, stack)) return;
         int level = ShieldStats.level(stack, ShieldSpecialization.STORM.key);
         boolean glide = p.isFallFlying();
         long now = p.level().getGameTime();
@@ -192,11 +193,9 @@ public final class SpecialMoves {
             }
             return;
         }
-        var type = ShieldSpecialization.resolve(stack);
-        int level = type == ShieldSpecialization.NORMAL ? 0 : ShieldStats.level(stack, type.key);
-        int dash = type == ShieldSpecialization.IMPACT ? level : 0;
-        int tide = type == ShieldSpecialization.TIDE ? level : 0;
-        int storm = type == ShieldSpecialization.STORM ? level : 0;
+        int dash = ShieldSpecialization.IMPACT.level(stack);
+        int tide = ShieldSpecialization.TIDE.level(stack);
+        int storm = ShieldSpecialization.STORM.level(stack);
         if (dash + tide + storm == 0) {
             stop(p);
             return;
@@ -230,15 +229,18 @@ public final class SpecialMoves {
             finish(p);
         }
         if (storm > 0 && p.isFallFlying() && !p.isInWater() && !p.isInLava()) {
-            glideStomp(p, storm, now, delta);
-            return;
-        }
-        lastGlideTarget = -1;
-        if (storm > 0 && !p.isFallFlying() && now >= nextBounce && delta.y < 0 && !p.isInWater()
-                && Math.max(p.fallDistance, fall - delta.y) > 1.5 && stomp(p, storm, now, delta)) {
-            mode = 0;
-            swimming = false;
-            return;
+            // A simultaneous dash must still expire, but do not strike a stomp victim twice.
+            if (glideStomp(p, storm, now, delta)) {
+                finish(p);
+                return;
+            }
+        } else {
+            lastGlideTarget = -1;
+            if (storm > 0 && !p.isFallFlying() && now >= nextBounce && delta.y < 0 && !p.isInWater()
+                    && Math.max(p.fallDistance, fall - delta.y) > 1.5 && stomp(p, storm, now, delta)) {
+                finish(p);
+                return;
+            }
         }
         if (mode != 0 && delta.lengthSqr() > .001) strike(p, now, delta, dash);
         if (mode != 0 && (p.isFallFlying() || glideBoost)) {
@@ -289,18 +291,18 @@ public final class SpecialMoves {
                 e.knockback(.3 * (1 + dash), -direction.x, -direction.z);
                 if (!refunded) { ready -= 10; refunded = true; }
                 ShieldFxNet.send(p, ShieldFxNet.COLLISION, e.getBoundingBox().getCenter().subtract(p.position()), 1);
-                ShieldFxNet.send(p, ShieldFxNet.HIT, direction, 1);
+                ShieldFxNet.send(p, ShieldFxNet.RAM, direction, 1);
             }
         }
     }
 
-    private void glideStomp(ServerPlayer p, int level, long now, Vec3 delta) {
+    private boolean glideStomp(ServerPlayer p, int level, long now, Vec3 delta) {
         AABB box = p.getBoundingBox();
         if (lastGlideTarget != -1) {
             var previous = p.level().getEntity(lastGlideTarget);
             if (previous == null || !box.intersects(previous.getBoundingBox())) lastGlideTarget = -1;
         }
-        if (now < nextBounce) return;
+        if (now < nextBounce) return false;
         // Sweep the full player box, not just a ray, and resolve the first contact.
         Vec3 end = box.getCenter(), start = end.subtract(delta);
         LivingEntity victim = null;
@@ -319,10 +321,11 @@ public final class SpecialMoves {
             contact = point;
             victim = e;
         }
-        if (victim == null) return;
+        if (victim == null) return false;
         lastGlideTarget = victim.getId();
         double damage = (1.0 + level) * (2 + 2*delta.length());
         bounce(p,level,now,victim,contact,damage,true);
+        return true;
     }
 
     private boolean stomp(ServerPlayer p, int level, long now, Vec3 delta) {

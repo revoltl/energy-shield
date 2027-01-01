@@ -16,6 +16,7 @@ public final class ShieldClient {
 
     public static void init(IEventBus modBus, ModContainer container) {
         modBus.addListener(ShieldSprites::register);
+        modBus.addListener(ShieldColors::register);
         modBus.addListener(ShieldSprites::properties);
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) ->
                 new ConfigurationScreen(mod, parent, (screen, type, config, title) ->

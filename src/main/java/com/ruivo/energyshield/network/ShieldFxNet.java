@@ -1,6 +1,7 @@
 package com.ruivo.energyshield.network;
 
 import com.ruivo.energyshield.EnergyShieldMod;
+import com.ruivo.energyshield.SyncedRules;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +45,7 @@ public final class ShieldFxNet {
 
     public static final byte SURGE = 9, DASH = 10, STOMP = 11, JUMP_VELOCITY = 12, COLLISION = 13, SAVE = 14,
             METER = 15, NOVA = 16, ARC = 17, CHILL = 18, DASH_VELOCITY = 19, ELECTRIC_NOVA = 20, SNAPSHOT = 21,
-            STORM_BOOST = 22;
+            STORM_BOOST = 22, RAM = 23, FUSION_LIMIT = 24;
 
     public static void arc(net.minecraft.world.entity.LivingEntity from, net.minecraft.world.entity.LivingEntity to) {
         var d = to.getBoundingBox().getCenter().subtract(from.getBoundingBox().getCenter());
@@ -109,6 +110,7 @@ public final class ShieldFxNet {
     public static void sendRules(ServerPlayer player, double capacity, double unbreakingExponent) {
         if (rulesType == null) return;
         PacketDistributor.sendToPlayer(player, new Rules(capacity, unbreakingExponent));
+        PacketDistributor.sendToPlayer(player, new Msg(player.getId(), FUSION_LIMIT, 0, 0, 0, SyncedRules.fusionLimit(false)));
     }
 
     public record Msg(int entityId, byte kind, float x, float y, float z, float power) implements CustomPacketPayload {
