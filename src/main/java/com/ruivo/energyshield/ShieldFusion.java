@@ -29,31 +29,57 @@ final class ShieldFusion {
         if (!(right.getItem() instanceof ShieldItem)) return;
         int second = ShieldSpecialization.order(right);
         int order = ShieldSpecialization.append(first, second);
-        int limit = SyncedRules.fusionLimit(event.getPlayer().level().isClientSide());
-        // Do not consume the right shield if it adds no new specialization.
-        if (first == 0 || order == first || ShieldSpecialization.size(order) > limit) {
+        // Moving an existing set to a plain shield never creates a new combination.
+        if (first != 0 && order != first
+                && ShieldSpecialization.size(order) > SyncedRules.fusionLimit(event.getPlayer().level().isClientSide())) {
             reject(event);
             return;
         }
         var result = left.copy();
         var merged = new ItemEnchantments.Mutable(left.getEnchantments());
+        boolean changed = false;
+        // Vanilla rejects pairs of non-damageable items. Apply its enchantment rules here.
         for (var entry : right.getEnchantments().entrySet()) {
             var added = entry.getKey();
+            boolean special = ShieldSpecialization.special(added);
+            if (!special && !event.getPlayer().getAbilities().instabuild && !left.supportsEnchantment(added)) continue;
+            boolean compatible = true;
             for (var known : merged.keySet()) {
-                if (known.equals(added) || ShieldSpecialization.special(known) && ShieldSpecialization.special(added)) continue;
-                if (!Enchantment.areCompatible(known, added)) {
-                    reject(event);
-                    return;
+                if (known.equals(added) || special && ShieldSpecialization.special(known)) continue;
+                if (!Enchantment.areCompatible(added, known)) {
+                    compatible = false;
+                    break;
                 }
             }
-            merged.upgrade(added, entry.getIntValue());
+            // Keep the left enchantment on conflicts. Never silently discard an ability.
+            if (!compatible) {
+                if (!special) continue;
+                reject(event);
+                return;
+            }
+            int previous = merged.getLevel(added);
+            int incoming = entry.getIntValue();
+            int level = Math.max(previous, incoming);
+            if (!special) {
+                level = Math.min(added.value().getMaxLevel(), previous == incoming ? incoming + 1 : level);
+            }
+            if (level > previous) {
+                merged.set(added, level);
+                changed = true;
+            }
+        }
+        if (!changed) {
+            reject(event);
+            return;
         }
         EnchantmentHelper.setEnchantments(result, merged.toImmutable());
         // Keep the left shield's energy, cooldown and custom name. Never recharge by fusing.
-        CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> tag.putInt(ShieldSpecialization.ORDER_TAG, order));
+        if (order >= 8) {
+            CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> tag.putInt(ShieldSpecialization.ORDER_TAG, order));
+        }
         event.setOutput(result);
         event.setMaterialCost(1);
-        event.setCost(ShieldSpecialization.size(order));
+        event.setCost(Math.max(1, ShieldSpecialization.size(order)));
     }
 
     private static void reject(AnvilUpdateEvent event) {
