@@ -4,6 +4,7 @@
     "layer0": "energy_shield:item/energy_shield_border",
     "layer1": "energy_shield:item/specialization/frost",
     "layer2": "energy_shield:item/energy_shield_sweep",
-    "layer3": "energy_shield:item/energy_shield_sparks"
+    "layer3": "energy_shield:item/energy_shield_sparks",
+    "layer4": "energy_shield:item/fused_core"
   }
 }
