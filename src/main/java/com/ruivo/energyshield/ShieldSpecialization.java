@@ -14,6 +14,7 @@ public enum ShieldSpecialization {
     FROST("frost", Enchantments.FROST_WALKER, 6, 0xDAFAFF, 0x3098C6, 0x96ECFF, 0xD9FAFF, 0xFFFFFF),
     NORMAL("energy_shield", null, 0, 0xFF9E3D, 0, 0, 0, 0);
 
+    public static final int ENERGY_COLOR = 0x33D6FF;
     private static final ShieldSpecialization[] ORDER = values();
     public final String id;
     public final Enchantment key;

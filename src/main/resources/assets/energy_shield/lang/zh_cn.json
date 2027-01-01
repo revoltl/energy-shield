@@ -124,6 +124,7 @@
   "energy_shield.configuration.regenMode.flat": "按固定点数",
   "energy_shield.configuration.reflectCostMode.flat": "固定点数",
   "energy_shield.configuration.reflectCostMode.percent": "上限百分比",
+  "prefix.energy_shield.energy": "能量",
   "suffix.energy_shield.shield": "护盾",
   "prefix.energy_shield.impact": "冲击",
   "prefix.energy_shield.tide": "洋流",
