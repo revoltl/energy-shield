@@ -55,6 +55,13 @@ public final class ShieldConfig {
     public static final ModConfigSpec.DoubleValue THORNS_REFLECT_PER_LEVEL;
     public static final ModConfigSpec.BooleanValue THORNS_ENERGY_COST_ENABLED;
 
+    // 机动能力
+    public static final ModConfigSpec.IntValue IMPACT_DASH_COOLDOWN_TICKS;
+    public static final ModConfigSpec.IntValue IMPACT_GLIDE_COOLDOWN_TICKS;
+    public static final ModConfigSpec.IntValue TIDE_SURGE_COOLDOWN_TICKS;
+    public static final ModConfigSpec.IntValue TIDE_GLIDE_COOLDOWN_TICKS;
+    public static final ModConfigSpec.IntValue STORM_GLIDE_COOLDOWN_TICKS;
+
     public static final ModConfigSpec SPEC;
 
     static {
@@ -136,7 +143,21 @@ public final class ShieldConfig {
                 .define("thornsEnergyCostEnabled", false);
         B.pop();
 
+        B.translation("energy_shield.configuration.mobility").push("mobility");
+        IMPACT_DASH_COOLDOWN_TICKS = cooldown("impactDashCooldownTicks", 20, "冲击护盾冲刺");
+        IMPACT_GLIDE_COOLDOWN_TICKS = cooldown("impactGlideCooldownTicks", 20, "冲击护盾鞘翅加速");
+        TIDE_SURGE_COOLDOWN_TICKS = cooldown("tideSurgeCooldownTicks", 12, "洋流护盾雨中激流");
+        TIDE_GLIDE_COOLDOWN_TICKS = cooldown("tideGlideCooldownTicks", 12, "洋流护盾鞘翅加速");
+        STORM_GLIDE_COOLDOWN_TICKS = cooldown("stormGlideCooldownTicks", 6, "风暴护盾鞘翅加速");
+        B.pop();
+
         SPEC = B.build();
+    }
+
+    private static ModConfigSpec.IntValue cooldown(String key, int ticks, String label) {
+        return B.comment(label + "冷却时间（游戏刻，20 刻为 1 秒）。0 表示无额外冷却。")
+                .translation("energy_shield.configuration." + key)
+                .defineInRange(key, ticks, 0, 72000);
     }
 
     private ShieldConfig() {}

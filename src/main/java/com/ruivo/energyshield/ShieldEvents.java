@@ -1,7 +1,9 @@
 package com.ruivo.energyshield;
 
 import com.ruivo.energyshield.network.ShieldFxNet;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -71,24 +73,37 @@ public final class ShieldEvents {
 
     // ------------------------------------------------------------------ 伤害与弹射物
 
+    // Remember only cancellations made by this mod. A weak key cannot retain the
+    // source if another listener un-cancels the event or the loader cleans it up.
+    private static final Set<DamageContainer> CANCELED = Collections.newSetFromMap(new WeakHashMap<>());
+
+    static void cancelIncoming(LivingIncomingDamageEvent event) {
+        event.setCanceled(true);
+        CANCELED.add(event.getContainer());
+    }
+
+    public static boolean takeCancellation(DamageContainer container) {
+        return CANCELED.remove(container);
+    }
+
     static void incoming(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()
                 || player.isSpectator() || !(event.getAmount() > 0)) return;
         if (event.getSource().is(DamageTypes.GENERIC_KILL)) {
-            if (save(player, equipped(player), player.getHealth())) event.setCanceled(true);
+            if (save(player, equipped(player), player.getHealth())) cancelIncoming(event);
             return;
         }
         if (player.getAbilities().invulnerable) return;
         long now = player.level().getGameTime();
         Long until = INVULNERABLE_UNTIL.get(player.getUUID());
         if (until != null && now < until && !event.getSource().is(DamageTypeTags.BYPASSES_COOLDOWN)) {
-            event.setCanceled(true);
+            cancelIncoming(event);
             return;
         }
         ItemStack stack = equipped(player);
         if (stack.isEmpty()) return;
         if (ElementalShields.immune(player, stack, event.getSource())) {
-            event.setCanceled(true);
+            cancelIncoming(event);
             return;
         }
         double available = ShieldStats.charge(stack);
@@ -96,7 +111,7 @@ public final class ShieldEvents {
         if (!(absorbed > 0)) return;
         DamageSource source = event.getSource();
         Vec3 dir = impactDirection(player, source);
-        if (absorbed >= event.getAmount()) event.setCanceled(true);
+        if (absorbed >= event.getAmount()) cancelIncoming(event);
         else event.setAmount((float) (event.getAmount() - absorbed));
 
         // 保护系：扣盾 = 吸收伤害 × (1 - 适用等级总和 × 系数)，结果为负时转为回复护盾。
@@ -263,6 +278,12 @@ public final class ShieldEvents {
         sendStatus(player, stack, broken);
     }
 
+    private static void stopRecharge(ServerPlayer player, double current) {
+        if (LOOPS.get(player.getUUID()) != Loop.RECHARGE) return;
+        if (current > 0) setLoop(player, Loop.IDLE);
+        else clearFx(player, ShieldFxNet.OFF, Vec3.ZERO);
+    }
+
     static void recharge(ServerPlayer player, ItemStack stack) {
         long now = player.level().getGameTime();
         if (now % 10 != 0 || !player.isAlive()) return;
@@ -280,7 +301,10 @@ public final class ShieldEvents {
                 ? max * ShieldConfig.REGEN_PERCENT_PER_SECOND.get() / 100.0
                 : ShieldConfig.REGEN_FLAT_PER_SECOND.get();
         perSecond *= ShieldStats.efficiencyMultiplier(stack);
-        if (perSecond <= 0) return;
+        if (perSecond <= 0) {
+            stopRecharge(player, current);
+            return;
+        }
 
         long start = REGEN_START.computeIfAbsent(player.getUUID(), k -> now);
         double factor = 1.0;
@@ -292,6 +316,11 @@ public final class ShieldEvents {
             factor = Math.max(0.0, speedPercent / 100.0);
         }
         double updated = Math.min(max, current + perSecond * factor / 2.0);
+        // Preserve the ramp clock even when its first step is zero.
+        if (!(updated > current)) {
+            stopRecharge(player, current);
+            return;
+        }
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.remove(ShieldData.READY);
             if (updated >= max) tag.remove(ShieldData.ENERGY);
@@ -397,6 +426,7 @@ public final class ShieldEvents {
     static void serverStopped(ServerStoppedEvent event) {
         WORN.clear();
         PENDING.clear();
+        CANCELED.clear();
         BEFORE_DEATH.clear();
         SpecialMoves.clear();
         ElementalShields.clear();

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,7 +59,9 @@ public final class ElementalShields {
 
     private static final class Chill {
         int amount;
-        long decayAt, frozenUntil;
+        long decayAt, frozenUntil, nextDamage, damageUntil;
+        UUID owner;
+        int level;
     }
 
     private static Meter meter(ServerPlayer p, ItemStack stack, ShieldSpecialization type) {
@@ -170,14 +173,19 @@ public final class ElementalShields {
                 }
                 m.set(p, broken ? 0 : total);
             } else if (type == ShieldSpecialization.FROST) {
-                if (direct) chill(attacker, level);
+                boolean hitByBurst = false;
                 if (broken) {
                     int radius = 3+level;
                     ShieldFxNet.send(p, ShieldFxNet.NOVA, Vec3.ZERO, -radius);
                     p.level().playSound(null,p.blockPosition(),SoundEvents.GLASS_BREAK,SoundSource.PLAYERS,1,.7f);
                     for (var e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
-                            e -> nearby(p,e,p,radius))) chill(e, level);
+                            e -> nearby(p,e,p,radius))) {
+                        e.hurt(p.damageSources().thorns(p),1f + level);
+                        chill(p,e,level);
+                        hitByBurst |= e == attacker;
+                    }
                 }
+                if (direct && !hitByBurst) chill(p,attacker,level);
             } else {
                 electrify(p,m,attacker,reflection ? 6 : amount,level);
             }
@@ -261,18 +269,24 @@ public final class ElementalShields {
         }
     }
 
-    private static void chill(LivingEntity e, int level) {
-        if (!e.canFreeze()) return;
+    private static void chill(ServerPlayer p, LivingEntity e, int level) {
+        if (!e.isAlive() || !e.canFreeze()) return;
         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,Math.min(3,level-1)));
-        if (!(e instanceof Mob mob) || e.getType().is(Tags.EntityTypes.BOSSES)) return;
         long now = e.level().getGameTime();
         var c = CHILL.computeIfAbsent(e,k -> new Chill());
+        // Refresh the duration, never postpone the next tick by repeatedly hitting.
+        if (now > c.damageUntil || c.nextDamage == 0) c.nextDamage = now + 20;
+        c.damageUntil = Math.max(now + 40, c.frozenUntil);
+        c.owner = p.getUUID();
+        c.level = level;
+        if (!(e instanceof Mob mob) || e.getType().is(Tags.EntityTypes.BOSSES)) return;
         if (now < c.frozenUntil) return;
         c.amount = Math.min(100,c.amount+30+10*level);
         c.decayAt = now+80;
         if (c.amount >= 100) {
             c.amount = 0;
             c.frozenUntil = now + 60 + 30L*level;
+            c.damageUntil = c.frozenUntil;
             mob.getNavigation().stop();
             e.level().playSound(null,e.blockPosition(),SoundEvents.GLASS_PLACE,SoundSource.HOSTILE,1,.65f);
         }
@@ -281,8 +295,25 @@ public final class ElementalShields {
 
     private static void syncChill(LivingEntity e, Chill c, long now) {
         int amount = now < c.frozenUntil ? 100 : c.amount;
-        if (amount > 0) e.setTicksFrozen(Math.max(e.getTicksFrozen(), e.getTicksRequiredToFreeze()*amount/100));
+        if (amount > 0) {
+            // Leave the final tick to natural powder snow. Shield damage has its own clock.
+            int required = e.getTicksRequiredToFreeze();
+            e.setTicksFrozen(Math.max(e.getTicksFrozen(), Math.min(required-1, required*amount/100)));
+        }
         ShieldFxNet.frost(e, amount, (int)Math.max(0,c.frozenUntil-now));
+    }
+
+    private static void tickFrostDamage(LivingEntity e, Chill c, long now) {
+        if (now < c.nextDamage || now > c.damageUntil) return;
+        c.nextDamage = now + 20;
+        if (!e.canFreeze() || !(e.level().getPlayerByUUID(c.owner) instanceof ServerPlayer p)
+                || !valid(p,e)) return;
+        retaliationDepth++;
+        try {
+            e.hurt(new DamageSource(p.registryAccess().holderOrThrow(DamageTypes.FREEZE), p), .5f*c.level);
+        } finally {
+            retaliationDepth--;
+        }
     }
 
     public static boolean frozen(LivingEntity e) {
@@ -292,10 +323,16 @@ public final class ElementalShields {
     }
 
     static void tickChill(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide() || CHILL.isEmpty()) return;
-        var c = CHILL.get(mob);
+        if (!(event.getEntity() instanceof LivingEntity e) || e.level().isClientSide() || CHILL.isEmpty()) return;
+        var c = CHILL.get(e);
         if (c == null) return;
-        long now = mob.level().getGameTime();
+        long now = e.level().getGameTime();
+        if (e.isAlive()) tickFrostDamage(e,c,now);
+        if (!e.isAlive() || (now >= c.damageUntil && c.amount == 0 && now >= c.frozenUntil)) {
+            CHILL.remove(e);
+            return;
+        }
+        if (!(e instanceof Mob mob)) return;
         if (now < c.frozenUntil) {
             mob.setXxa(0); mob.setYya(0); mob.setZza(0);
             mob.setJumping(false);
@@ -307,10 +344,10 @@ public final class ElementalShields {
                 if (c.amount == 0) syncChill(mob,c,now);
             }
             if (c.amount > 0 && now%10==0) syncChill(mob,c,now);
-        } else CHILL.remove(mob);
+        }
     }
 
     static void preventAttack(LivingIncomingDamageEvent event) {
-        if (event.getSource().getDirectEntity() instanceof Mob mob && frozen(mob)) event.setCanceled(true);
+        if (event.getSource().getDirectEntity() instanceof Mob mob && frozen(mob)) ShieldEvents.cancelIncoming(event);
     }
 }

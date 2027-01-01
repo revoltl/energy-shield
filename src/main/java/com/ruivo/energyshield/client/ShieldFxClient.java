@@ -28,8 +28,9 @@ public final class ShieldFxClient {
         int style = -1;
         float meter;
         byte move;
-        double until, burstAt = -1000, burstRadius;
+        double until, dashAt = Double.NEGATIVE_INFINITY, burstAt = -1000, burstRadius, dischargeUntil;
         net.minecraft.world.phys.Vec3 axis = net.minecraft.world.phys.Vec3.ZERO;
+        net.minecraft.world.phys.Vec3 burstAxis = net.minecraft.world.phys.Vec3.ZERO;
         net.minecraft.world.phys.Vec3 origin = net.minecraft.world.phys.Vec3.ZERO;
         State state = State.NONE;
         double stateStart;
@@ -56,8 +57,8 @@ public final class ShieldFxClient {
 
     static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
 
-    record Burst(net.minecraft.world.phys.Vec3 center, float radius, double start, boolean electric) {}
-    record Arc(net.minecraft.world.phys.Vec3 start, net.minecraft.world.phys.Vec3 end, double time) {}
+    record Burst(int owner, net.minecraft.world.phys.Vec3 center, float radius, double start, boolean electric) {}
+    record Arc(int owner, net.minecraft.world.phys.Vec3 start, net.minecraft.world.phys.Vec3 end, double time) {}
     record Frost(float amount, double until) {}
     static final List<Burst> BURSTS = new ArrayList<>();
     static final List<Arc> ARCS = new ArrayList<>();
@@ -65,12 +66,20 @@ public final class ShieldFxClient {
 
     private ShieldFxClient() {}
 
-    /** 服务端消息已切到客户端主线程，可以直接修改记录。 */
-    static boolean hidden(Minecraft mc, int entityId) {
-        return ClientConfig.HIDE_FIRST_PERSON.get() && mc.options.getCameraType().isFirstPerson()
-                && mc.player != null && entityId == mc.player.getId();
+    static boolean ownFirstPerson(Minecraft mc, int entityId) {
+        return mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
     }
 
+    static boolean hidden(Minecraft mc, int entityId) {
+        return ownFirstPerson(mc, entityId) && ClientConfig.HIDE_FIRST_PERSON.get();
+    }
+
+    static float effectOpacity(Minecraft mc, int entityId) {
+        if (!ownFirstPerson(mc, entityId)) return 1f;
+        return ClientConfig.HIDE_FIRST_PERSON.get() ? 0f : (float)(ClientConfig.FIRST_PERSON_EFFECT_OPACITY.get() * .01);
+    }
+
+    /** 服务端消息已切到客户端主线程，可以直接修改记录。 */
     public static void handle(ShieldFxNet.Msg msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -89,8 +98,14 @@ public final class ShieldFxClient {
                 var e = mc.level.getEntity(id);
                 if (e == null || hidden(mc,id) || !ClientConfig.SHOW_EFFECTS.get()) return;
                 var center = e.getBoundingBox().getCenter();
-                if (msg.kind() != ShieldFxNet.ARC) BURSTS.add(new Burst(center,msg.power(),now,msg.kind()==ShieldFxNet.ELECTRIC_NOVA));
-                else ARCS.add(new Arc(center,center.add(msg.x(),msg.y(),msg.z()),now));
+                if (msg.kind() == ShieldFxNet.ARC) {
+                    ARCS.add(new Arc(id, center, center.add(msg.x(),msg.y(),msg.z()), now));
+                } else {
+                    boolean electric = msg.kind() == ShieldFxNet.ELECTRIC_NOVA;
+                    BURSTS.add(new Burst(id, center, msg.power(), now, electric));
+                    Instance inst = INSTANCES.get(id);
+                    if (electric && inst != null) inst.dischargeUntil = now + 8;
+                }
             }
             case ShieldFxNet.SAVE -> {
                 Entity wearer = mc.level.getEntity(id);
@@ -105,7 +120,8 @@ public final class ShieldFxClient {
                 if (wearer == null || !ClientConfig.SHOW_EFFECTS.get() || hidden(mc, id)) return;
                 var center = wearer.position().add(msg.x(), msg.y(), msg.z());
                 var random = mc.level.random;
-                for (int i = 0; i < 16; i++) {
+                int particles = Math.round(16 * effectOpacity(mc, id));
+                for (int i = 0; i < particles; i++) {
                     mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.CRIT, center.x, center.y, center.z,
                             random.nextGaussian()*.22, random.nextGaussian()*.22, random.nextGaussian()*.22);
                 }
@@ -122,7 +138,7 @@ public final class ShieldFxClient {
                     mc.player.resetFallDistance();
                 }
             }
-            case ShieldFxNet.SURGE, ShieldFxNet.DASH, ShieldFxNet.STOMP -> {
+            case ShieldFxNet.SURGE, ShieldFxNet.DASH, ShieldFxNet.STOMP, ShieldFxNet.STORM_BOOST -> {
                 if (msg.power() <= 0) {
                     Instance current = INSTANCES.get(id);
                     if (current != null) current.until = 0;
@@ -131,15 +147,19 @@ public final class ShieldFxClient {
                 if (!INSTANCES.containsKey(id)) enterLoop(mc, id, State.IDLE, now);
                 Instance inst = INSTANCES.get(id);
                 var v = new net.minecraft.world.phys.Vec3(msg.x(), msg.y(), msg.z());
-                if (msg.kind() == ShieldFxNet.STOMP) {
+                boolean boost = msg.kind() == ShieldFxNet.STORM_BOOST;
+                if (boost || msg.kind() == ShieldFxNet.STOMP) {
                     Entity e = mc.level.getEntity(id);
                     if (e == null) return;
-                    inst.origin = e.position().add(v);
+                    inst.burstAxis = boost ? v.normalize() : net.minecraft.world.phys.Vec3.ZERO;
+                    inst.origin = boost ? e.getBoundingBox().getCenter().subtract(inst.burstAxis.scale(.8))
+                            : e.position().add(v);
                     inst.burstAt = now;
                     inst.burstRadius = msg.power();
                     inst.until = 0;
                 } else {
                     inst.move = msg.kind();
+                    if (inst.move == ShieldFxNet.DASH) inst.dashAt = now;
                     inst.axis = v;
                     inst.until = now + msg.power();
                 }
