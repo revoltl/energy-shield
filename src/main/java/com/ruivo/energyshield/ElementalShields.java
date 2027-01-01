@@ -35,6 +35,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** Server-thread state. No charge components are written to the stack or the save. */
 public final class ElementalShields {
+    private static final int HEAT_CAPACITY = 12;
     private static final Map<ServerPlayer, Meter> METERS = new WeakHashMap<>();
     private static final Map<LivingEntity, Chill> CHILL = new WeakHashMap<>();
     private static int retaliationDepth;
@@ -60,7 +61,7 @@ public final class ElementalShields {
         }
 
         void sync(ServerPlayer p) {
-            ShieldFxNet.send(p, ShieldFxNet.METER, new Vec3(heat / 16, 0, 0), (float)(charge / 12));
+            ShieldFxNet.send(p, ShieldFxNet.METER, new Vec3(heat / HEAT_CAPACITY, 0, 0), (float)(charge / 12));
         }
     }
 
@@ -84,7 +85,7 @@ public final class ElementalShields {
     static ShieldFxNet.Msg meterSnapshot(ServerPlayer target) {
         var m = METERS.get(target);
         if (m == null || m.stack != ShieldEvents.equipped(target)) return null;
-        return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.METER, (float)(m.heat / 16), 0, 0, (float)(m.charge / 12));
+        return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.METER, (float)(m.heat / HEAT_CAPACITY), 0, 0, (float)(m.charge / 12));
     }
 
     static void clear() { METERS.clear(); CHILL.clear(); }
@@ -178,9 +179,9 @@ public final class ElementalShields {
                 if (direct) attacker.igniteForSeconds(2 + 2*level);
                 if (amount > 0) m.lastHit = p.level().getGameTime();
                 double total = m.heat + amount*(fire ? 2 : 1);
-                if (total >= 16 || broken && total > 0) {
-                    erupt(p, level, Math.min(1, total/16));
-                    total = Math.clamp(total-16, 0, 15);
+                if (total >= HEAT_CAPACITY || broken && total > 0) {
+                    erupt(p, level, Math.min(1, total / HEAT_CAPACITY));
+                    total = Math.clamp(total - HEAT_CAPACITY, 0, HEAT_CAPACITY - 1);
                 }
                 m.setHeat(p, broken ? 0 : total);
             }
@@ -216,7 +217,7 @@ public final class ElementalShields {
         var fire = new DamageSource(p.registryAccess().holderOrThrow(DamageTypes.ON_FIRE), p);
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                 e -> nearby(p,e,p,radius))) {
-            e.hurt(fire, (float)((4+3*level)*fraction));
+            e.hurt(fire, (float)((8 + 6 * level) * fraction));
             e.igniteForSeconds((float)((2+2*level)*fraction));
         }
     }
