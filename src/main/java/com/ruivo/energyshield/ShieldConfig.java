@@ -63,6 +63,65 @@ public final class ShieldConfig {
     public static final ForgeConfigSpec.IntValue TIDE_GLIDE_COOLDOWN_TICKS;
     public static final ForgeConfigSpec.IntValue STORM_GLIDE_COOLDOWN_TICKS;
 
+
+    public static final Growth IMPACT_DISTANCE;
+    public static final Growth IMPACT_DAMAGE;
+    public static final Growth IMPACT_KNOCKBACK;
+    public static final ForgeConfigSpec.DoubleValue IMPACT_GLIDE_FACTOR;
+    public static final ForgeConfigSpec.IntValue IMPACT_REFUND;
+
+    public static final Growth TIDE_DISTANCE;
+    public static final Growth TIDE_SPEED;
+    public static final Growth TIDE_DAMAGE;
+    public static final ForgeConfigSpec.IntValue TIDE_INTERVAL;
+    public static final ForgeConfigSpec.DoubleValue TIDE_GLIDE_FACTOR;
+
+    public static final Count STORM_JUMPS;
+    public static final Growth STORM_LIFT;
+    public static final Growth STORM_BOOST;
+    public static final ForgeConfigSpec.DoubleValue STORM_DROP;
+    public static final Growth STORM_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue STORM_FALL_FACTOR;
+    public static final ForgeConfigSpec.DoubleValue STORM_GLIDE_FACTOR;
+    public static final Growth STORM_DAMAGE_CAP;
+    public static final ForgeConfigSpec.DoubleValue STORM_BOUNCE;
+    public static final Growth STORM_RADIUS;
+    public static final Growth STORM_KNOCKBACK;
+    public static final ForgeConfigSpec.IntValue STORM_INTERVAL;
+
+    public static final ForgeConfigSpec.IntValue FLAME_CAPACITY;
+    public static final ForgeConfigSpec.DoubleValue FLAME_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue FLAME_DELAY;
+    public static final ForgeConfigSpec.IntValue FLAME_INTERVAL;
+    public static final ForgeConfigSpec.DoubleValue FLAME_DECAY;
+    public static final Count FLAME_BURN;
+    public static final Growth FLAME_DAMAGE;
+    public static final Growth FLAME_RADIUS;
+
+    public static final ForgeConfigSpec.IntValue LIGHTNING_CAPACITY;
+    public static final Growth LIGHTNING_DAMAGE;
+    public static final Growth LIGHTNING_BURST;
+    public static final Growth LIGHTNING_RADIUS;
+    public static final ForgeConfigSpec.IntValue LIGHTNING_HOPS;
+    public static final ForgeConfigSpec.IntValue LIGHTNING_INTERVAL;
+    public static final ForgeConfigSpec.DoubleValue LIGHTNING_GAIN;
+    public static final ForgeConfigSpec.DoubleValue LIGHTNING_REFLECT;
+
+    public static final Count FROST_GAIN;
+    public static final ForgeConfigSpec.IntValue FROST_DELAY;
+    public static final ForgeConfigSpec.IntValue FROST_DECAY;
+    public static final Count FROST_SLOW;
+    public static final ForgeConfigSpec.IntValue FROST_SLOW_CAP;
+    public static final ForgeConfigSpec.IntValue FROST_DURATION;
+    public static final Count FROST_FREEZE;
+    public static final Growth FROST_DAMAGE;
+    public static final ForgeConfigSpec.IntValue FROST_INTERVAL;
+    public static final ForgeConfigSpec.IntValue FROST_DAMAGE_TIME;
+    public static final Growth FROST_BURST;
+    public static final Growth FROST_RADIUS;
+
+    public static final java.util.List<String> SPECIALIZATIONS = java.util.List.of(
+            "impact", "tide", "storm", "flame", "lightning", "frost");
     public static final ForgeConfigSpec SPEC;
 
     static {
@@ -150,6 +209,87 @@ public final class ShieldConfig {
         TIDE_SURGE_COOLDOWN_TICKS = cooldown("tideSurgeCooldownTicks", 10, "洋流护盾雨中激流");
         TIDE_GLIDE_COOLDOWN_TICKS = cooldown("tideGlideCooldownTicks", 10, "洋流护盾鞘翅加速");
         STORM_GLIDE_COOLDOWN_TICKS = cooldown("stormGlideCooldownTicks", 5, "风暴护盾鞘翅加速");
+
+        IMPACT_DISTANCE = new Growth(decimal("impactDistanceBase", 2.0, 0, 128, "基础冲刺距离（格）"),
+                decimal("impactDistancePerLevel", 2.0, 0, 128, "每级冲刺距离（格）"), 128);
+        IMPACT_DAMAGE = new Growth(decimal("impactDamageBase", 1.0, 0, 10000, "基础冲撞伤害"),
+                decimal("impactDamagePerLevel", 3.0, 0, 10000, "每级冲撞伤害"), 10000);
+        IMPACT_KNOCKBACK = new Growth(decimal("impactKnockbackBase", 0.3, 0, 8, "基础冲撞击退"),
+                decimal("impactKnockbackPerLevel", 0.3, 0, 8, "每级冲撞击退"), 8);
+        IMPACT_GLIDE_FACTOR = decimal("impactGlideFactor", 0.75, 0, 8, "鞘翅加速倍率");
+        IMPACT_REFUND = whole("impactRefund", 10, 0, 72000, "首次命中返还冷却（刻）");
+
+        TIDE_DISTANCE = new Growth(decimal("tideDistanceBase", 4.0, 0, 128, "基础雨中激流距离（格）"),
+                decimal("tideDistancePerLevel", 4.0, 0, 128, "每级雨中激流距离（格）"), 128);
+        TIDE_SPEED = new Growth(decimal("tideSpeedBase", 0.3, 0, 8, "基础游泳速度（格每刻）"),
+                decimal("tideSpeedPerLevel", 0.3, 0, 8, "每级游泳速度（格每刻）"), 8);
+        TIDE_DAMAGE = new Growth(decimal("tideDamageBase", 6.0, 0, 10000, "基础激流碰撞伤害"),
+                decimal("tideDamagePerLevel", 0.0, 0, 10000, "每级激流碰撞伤害"), 10000);
+        TIDE_INTERVAL = whole("tideInterval", 12, 1, 1200, "游泳重复命中间隔（刻）");
+        TIDE_GLIDE_FACTOR = decimal("tideGlideFactor", 0.75, 0, 8, "鞘翅加速倍率");
+
+        STORM_JUMPS = new Count(whole("stormJumpsBase", 0, 0, 256, "基础额外跳跃次数"),
+                whole("stormJumpsPerLevel", 1, 0, 256, "每级额外跳跃次数"), 256);
+        STORM_LIFT = new Growth(decimal("stormLiftBase", 0.45, 0, 8, "基础跳跃力度"),
+                decimal("stormLiftPerLevel", 0.06, 0, 8, "每级跳跃力度"), 8);
+        STORM_BOOST = new Growth(decimal("stormBoostBase", 0.6, 0, 8, "基础鞘翅加速力度"),
+                decimal("stormBoostPerLevel", 0.2, 0, 8, "每级鞘翅加速力度"), 8);
+        STORM_DROP = decimal("stormDrop", 1.5, 0, 256, "踩踏触发高度（格）");
+        STORM_DAMAGE = new Growth(decimal("stormDamageBase", 2.0, 0, 10000, "基础踩踏起始伤害"),
+                decimal("stormDamagePerLevel", 2.0, 0, 10000, "每级踩踏起始伤害"), 10000);
+        STORM_FALL_FACTOR = decimal("stormFallFactor", 0.25, 0, 100, "摔落伤害系数");
+        STORM_GLIDE_FACTOR = decimal("stormGlideFactor", 2.0, 0, 100, "滑翔撞击伤害系数");
+        STORM_DAMAGE_CAP = new Growth(decimal("stormDamageCapBase", 8.0, 0, 10000, "基础踩踏伤害上限"),
+                decimal("stormDamageCapPerLevel", 8.0, 0, 10000, "每级踩踏伤害上限"), 10000);
+        STORM_BOUNCE = decimal("stormBounce", 1.0, 0, 16, "弹起高度倍率");
+        STORM_RADIUS = new Growth(decimal("stormRadiusBase", 2.0, 0, 24, "基础击退半径（格）"),
+                decimal("stormRadiusPerLevel", 1.0, 0, 24, "每级击退半径（格）"), 24);
+        STORM_KNOCKBACK = new Growth(decimal("stormKnockbackBase", 0.7, 0, 8, "基础范围击退力度"),
+                decimal("stormKnockbackPerLevel", 0.2, 0, 8, "每级范围击退力度"), 8);
+        STORM_INTERVAL = whole("stormInterval", 7, 0, 1200, "踩踏冷却（刻）");
+
+        FLAME_CAPACITY = whole("flameCapacity", 12, 1, 100000, "蓄能需求");
+        FLAME_MULTIPLIER = decimal("flameMultiplier", 2.0, 0, 100, "火焰伤害蓄能倍率");
+        FLAME_DELAY = whole("flameDelay", 100, 0, 72000, "热量衰减延迟（刻）");
+        FLAME_INTERVAL = whole("flameInterval", 10, 1, 72000, "热量衰减间隔（刻）");
+        FLAME_DECAY = decimal("flameDecay", 1.0, 0, 100000, "每次衰减热量");
+        FLAME_BURN = new Count(whole("flameBurnBase", 40, 0, 72000, "基础点燃时间（刻）"),
+                whole("flameBurnPerLevel", 40, 0, 72000, "每级点燃时间（刻）"), 72000);
+        FLAME_DAMAGE = new Growth(decimal("flameDamageBase", 8.0, 0, 10000, "基础爆发伤害"),
+                decimal("flameDamagePerLevel", 6.0, 0, 10000, "每级爆发伤害"), 10000);
+        FLAME_RADIUS = new Growth(decimal("flameRadiusBase", 3.0, 0, 24, "基础爆发半径（格）"),
+                decimal("flameRadiusPerLevel", 1.0, 0, 24, "每级爆发半径（格）"), 24);
+
+        LIGHTNING_CAPACITY = whole("lightningCapacity", 12, 1, 100000, "蓄能需求");
+        LIGHTNING_DAMAGE = new Growth(decimal("lightningDamageBase", 3.0, 0, 10000, "基础雷击反击伤害"),
+                decimal("lightningDamagePerLevel", 2.0, 0, 10000, "每级雷击反击伤害"), 10000);
+        LIGHTNING_BURST = new Growth(decimal("lightningBurstBase", 4.0, 0, 10000, "基础光环伤害"),
+                decimal("lightningBurstPerLevel", 2.0, 0, 10000, "每级光环伤害"), 10000);
+        LIGHTNING_RADIUS = new Growth(decimal("lightningRadiusBase", 4.0, 0, 24, "基础光环及传递半径（格）"),
+                decimal("lightningRadiusPerLevel", 1.0, 0, 24, "每级光环及传递半径（格）"), 24);
+        LIGHTNING_HOPS = whole("lightningHops", 3, 1, 8, "连锁次数（含首次）");
+        LIGHTNING_INTERVAL = whole("lightningInterval", 10, 1, 72000, "雷雨蓄能间隔（刻）");
+        LIGHTNING_GAIN = decimal("lightningGain", 1.0, 0, 100000, "雷雨每次蓄能");
+        LIGHTNING_REFLECT = decimal("lightningReflect", 6.0, 0, 100000, "弹射物反弹蓄能");
+
+        FROST_GAIN = new Count(whole("frostGainBase", 30, 0, 100, "基础寒意积累"),
+                whole("frostGainPerLevel", 10, 0, 100, "每级寒意积累"), 100);
+        FROST_DELAY = whole("frostDelay", 80, 0, 72000, "寒意衰减延迟（刻）");
+        FROST_DECAY = whole("frostDecay", 1, 1, 100, "每刻衰减寒意");
+        FROST_SLOW = new Count(whole("frostSlowBase", 0, 0, 16, "基础缓慢等级"),
+                whole("frostSlowPerLevel", 1, 0, 16, "每级缓慢等级"), 16);
+        FROST_SLOW_CAP = whole("frostSlowCap", 4, 0, 16, "缓慢等级上限");
+        FROST_DURATION = whole("frostDuration", 40, 0, 72000, "缓慢持续时间（刻）");
+        FROST_FREEZE = new Count(whole("frostFreezeBase", 60, 0, 72000, "基础冰封时间（刻）"),
+                whole("frostFreezePerLevel", 30, 0, 72000, "每级冰封时间（刻）"), 72000);
+        FROST_DAMAGE = new Growth(decimal("frostDamageBase", 0.0, 0, 10000, "基础每次霜冻伤害"),
+                decimal("frostDamagePerLevel", 0.5, 0, 10000, "每级每次霜冻伤害"), 10000);
+        FROST_INTERVAL = whole("frostInterval", 20, 1, 72000, "霜冻伤害间隔（刻）");
+        FROST_DAMAGE_TIME = whole("frostDamageTime", 40, 0, 72000, "霜冻伤害持续时间（刻）");
+        FROST_BURST = new Growth(decimal("frostBurstBase", 1.0, 0, 10000, "基础破盾伤害"),
+                decimal("frostBurstPerLevel", 1.0, 0, 10000, "每级破盾伤害"), 10000);
+        FROST_RADIUS = new Growth(decimal("frostRadiusBase", 3.0, 0, 24, "基础破盾半径（格）"),
+                decimal("frostRadiusPerLevel", 1.0, 0, 24, "每级破盾半径（格）"), 24);
         B.pop();
 
         B.translation("energy_shield.configuration.fusion").push("fusion");
@@ -168,6 +308,27 @@ public final class ShieldConfig {
         return B.comment(label + "冷却时间（游戏刻，20 刻为 1 秒）。0 表示无额外冷却。")
                 .translation("energy_shield.configuration." + key)
                 .defineInRange(key, ticks, 0, 72000);
+    }
+
+    /** Growth uses the actual enchantment level. Cap the result as well as each input. */
+    public record Growth(ForgeConfigSpec.DoubleValue base, ForgeConfigSpec.DoubleValue perLevel, double cap) {
+        public double at(int level) {
+            return Math.min(cap, base.get() + perLevel.get() * level);
+        }
+    }
+
+    public record Count(ForgeConfigSpec.IntValue base, ForgeConfigSpec.IntValue perLevel, int cap) {
+        public int at(int level) {
+            return (int)Math.min(cap, base.get() + (long)perLevel.get() * level);
+        }
+    }
+
+    private static ForgeConfigSpec.IntValue whole(String key, int value, int min, int max, String comment) {
+        return B.comment(comment).translation("energy_shield.configuration." + key).defineInRange(key, value, min, max);
+    }
+
+    private static ForgeConfigSpec.DoubleValue decimal(String key, double value, double min, double max, String comment) {
+        return B.comment(comment).translation("energy_shield.configuration." + key).defineInRange(key, value, min, max);
     }
 
     private ShieldConfig() {}

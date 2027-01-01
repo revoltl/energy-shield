@@ -1,5 +1,7 @@
 package com.ruivo.energyshield;
 
+import static com.ruivo.energyshield.ShieldConfig.*;
+
 import com.ruivo.energyshield.network.ShieldFxNet;
 import java.util.List;
 import java.util.HashSet;
@@ -32,7 +34,6 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent;
 
 /** Server-thread state. No charge components are written to the stack or the save. */
 public final class ElementalShields {
-    private static final int HEAT_CAPACITY = 12;
     private static final Map<ServerPlayer, Meter> METERS = new WeakHashMap<>();
     private static final Map<LivingEntity, Chill> CHILL = new WeakHashMap<>();
     private static int retaliationDepth;
@@ -58,7 +59,7 @@ public final class ElementalShields {
         }
 
         void sync(ServerPlayer p) {
-            ShieldFxNet.send(p, ShieldFxNet.METER, new Vec3(heat / HEAT_CAPACITY, 0, 0), (float)(charge / 12));
+            ShieldFxNet.send(p, ShieldFxNet.METER, new Vec3(heat / FLAME_CAPACITY.get(), 0, 0), (float)(charge / LIGHTNING_CAPACITY.get()));
         }
     }
 
@@ -82,7 +83,7 @@ public final class ElementalShields {
     static ShieldFxNet.Msg meterSnapshot(ServerPlayer target) {
         var m = METERS.get(target);
         if (m == null || m.stack != ShieldEvents.equipped(target)) return null;
-        return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.METER, (float)(m.heat / HEAT_CAPACITY), 0, 0, (float)(m.charge / 12));
+        return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.METER, (float)(m.heat / FLAME_CAPACITY.get()), 0, 0, (float)(m.charge / LIGHTNING_CAPACITY.get()));
     }
 
     static void clear() { METERS.clear(); CHILL.clear(); }
@@ -101,14 +102,19 @@ public final class ElementalShields {
         long now = p.level().getGameTime();
         if (frost > 0) walk(p, m);
         else m.lastStep = null;
+        // A live rules reload can lower the capacity while a shield is already charged.
         if (flame == 0) m.setHeat(p, 0);
+        else if (m.heat >= FLAME_CAPACITY.get()) m.setHeat(p, FLAME_CAPACITY.get() - 1);
         if (lightning == 0) m.setCharge(p, 0);
-        if (now % 10 == 0) {
-            if (now - m.lastHit >= 100) m.setHeat(p, Math.max(0, m.heat - 1));
-            if (lightning > 0 && p.level().isThundering()
-                    && p.level().isRainingAt(p.blockPosition().above())) electrify(p, m, null, 1, lightning);
-            if (now % 60 == 0 && (m.heat > 0 || m.charge > 0)) m.sync(p);
+        else if (m.charge >= LIGHTNING_CAPACITY.get()) m.setCharge(p, LIGHTNING_CAPACITY.get() - 1);
+        if (m.heat > 0 && now % FLAME_INTERVAL.get() == 0 && now - m.lastHit >= FLAME_DELAY.get()) {
+            m.setHeat(p, Math.max(0, m.heat - FLAME_DECAY.get()));
         }
+        if (lightning > 0 && now % LIGHTNING_INTERVAL.get() == 0 && LIGHTNING_GAIN.get() > 0
+                && p.level().isThundering() && p.level().isRainingAt(p.blockPosition().above())) {
+            electrify(p, m, null, LIGHTNING_GAIN.get(), lightning);
+        }
+        if (now % 60 == 0 && (m.heat > 0 || m.charge > 0)) m.sync(p);
     }
 
     private static void walk(ServerPlayer p, Meter m) {
@@ -166,12 +172,13 @@ public final class ElementalShields {
         try {
             if (flame > 0) {
                 int level = flame;
-                if (direct) attacker.setSecondsOnFire(2 + 2*level);
+                if (direct) ignite(attacker, FLAME_BURN.at(level));
                 if (amount > 0) m.lastHit = p.level().getGameTime();
-                double total = m.heat + amount*(fire ? 2 : 1);
-                if (total >= HEAT_CAPACITY || broken && total > 0) {
-                    erupt(p, level, Math.min(1, total / HEAT_CAPACITY));
-                    total = net.minecraft.util.Mth.clamp(total - HEAT_CAPACITY, 0, HEAT_CAPACITY - 1);
+                int capacity = FLAME_CAPACITY.get();
+                double total = m.heat + amount * (fire ? FLAME_MULTIPLIER.get() : 1);
+                if (total >= capacity || broken && total > 0) {
+                    erupt(p, level, Math.min(1, total / capacity));
+                    total = net.minecraft.util.Mth.clamp(total - capacity, 0, capacity - 1);
                 }
                 m.setHeat(p, broken ? 0 : total);
             }
@@ -179,12 +186,12 @@ public final class ElementalShields {
                 int level = frost;
                 boolean hitByBurst = false;
                 if (broken) {
-                    int radius = 3+level;
-                    ShieldFxNet.send(p, ShieldFxNet.NOVA, Vec3.ZERO, -radius);
+                    double radius = FROST_RADIUS.at(level);
+                    ShieldFxNet.send(p, ShieldFxNet.NOVA, Vec3.ZERO, (float)-radius);
                     p.level().playSound(null,p.blockPosition(),SoundEvents.GLASS_BREAK,SoundSource.PLAYERS,1,.7f);
                     for (var e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                             e -> nearby(p,e,p,radius))) {
-                        e.hurt(p.damageSources().thorns(p),1f + level);
+                        if (FROST_BURST.at(level) > 0) e.hurt(p.damageSources().thorns(p), (float)FROST_BURST.at(level));
                         chill(p,e,level);
                         hitByBurst |= e == attacker;
                     }
@@ -192,7 +199,7 @@ public final class ElementalShields {
                 if (direct && !hitByBurst) chill(p,attacker,level);
             }
             if (lightning > 0) {
-                electrify(p, m, attacker, reflection ? 6 : amount, lightning);
+                electrify(p, m, attacker, reflection ? LIGHTNING_REFLECT.get() : amount, lightning);
             }
         } finally {
             retaliationDepth--;
@@ -200,22 +207,30 @@ public final class ElementalShields {
         }
     }
 
+    private static void ignite(LivingEntity target, int ticks) {
+        if (ticks > target.getRemainingFireTicks() && ticks > 0) {
+            int duration = net.minecraft.world.item.enchantment.ProtectionEnchantment.getFireAfterDampener(target, ticks);
+            if (duration > target.getRemainingFireTicks()) target.setRemainingFireTicks(duration);
+        }
+    }
+
     private static void erupt(ServerPlayer p, int level, double fraction) {
-        int radius = 3 + level;
-        ShieldFxNet.send(p, ShieldFxNet.NOVA, Vec3.ZERO, radius);
+        double radius = FLAME_RADIUS.at(level);
+        ShieldFxNet.send(p, ShieldFxNet.NOVA, Vec3.ZERO, (float)radius);
         p.level().playSound(null, p.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1, .72f);
         var fire = new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ON_FIRE), p);
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                 e -> nearby(p,e,p,radius))) {
-            e.hurt(fire, (float)((8 + 6 * level) * fraction));
-            e.setSecondsOnFire((int)Math.ceil((2+2*level)*fraction));
+            if (FLAME_DAMAGE.at(level) > 0) e.hurt(fire, (float)(FLAME_DAMAGE.at(level) * fraction));
+            ignite(e, (int)Math.ceil(FLAME_BURN.at(level) * fraction));
         }
     }
 
     private static void electrify(ServerPlayer p, Meter m, LivingEntity attacker, double gain, int level) {
         double charge = m.charge + gain;
-        boolean full = charge >= 12;
-        m.setCharge(p, full ? Math.min(11,charge-12) : charge);
+        int capacity = LIGHTNING_CAPACITY.get();
+        boolean full = charge >= capacity;
+        m.setCharge(p, full ? Math.min(capacity - 1, charge - capacity) : charge);
         boolean strike = attacker != null && valid(p,attacker);
         if (!strike && !full) return;
         var shock = new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.LIGHTNING_BOLT), p);
@@ -223,6 +238,7 @@ public final class ElementalShields {
         // Also guard discharges triggered by weather outside react().
         retaliationDepth++;
         try {
+            float direct = (float)LIGHTNING_DAMAGE.at(level);
             if (strike) {
                 var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(world);
                 if (bolt != null) {
@@ -233,26 +249,29 @@ public final class ElementalShields {
             }
             Set<LivingEntity> seen = new HashSet<>();
             if (full) {
-                int radius = 4+level;
-                ShieldFxNet.send(p, ShieldFxNet.ELECTRIC_NOVA, Vec3.ZERO, radius);
+                double radius = LIGHTNING_RADIUS.at(level);
+                ShieldFxNet.send(p, ShieldFxNet.ELECTRIC_NOVA, Vec3.ZERO, (float)radius);
                 world.playSound(null,p.blockPosition(),SoundEvents.TRIDENT_THUNDER,SoundSource.PLAYERS,.65f,1.45f);
                 var roots = world.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
                         e -> nearby(p,e,p,radius));
                 // Reserve every primary target before any chain can consume a neighbour.
                 seen.addAll(roots);
-                // Two more hops can reach at most three radii from the wearer.
+                int hops = LIGHTNING_HOPS.get();
+                double reach = Math.min(72, hops * radius);
+                float burst = (float)LIGHTNING_BURST.at(level);
                 // Share one shrinking pool instead of searching world sections for every root.
-                var pool = roots.isEmpty() ? List.<LivingEntity>of() :
-                        world.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(3.0*radius),
-                                e -> !seen.contains(e) && valid(p,e) && (e instanceof Enemy
+                var pool = hops == 1 || roots.isEmpty() ? List.<LivingEntity>of() :
+                        world.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(reach),
+                                e -> !seen.contains(e) && e.distanceToSqr(p) <= reach * reach && valid(p,e) && (e instanceof Enemy
                                         || e instanceof Mob mob && mob.getTarget()==p || e instanceof Player));
                 for (var root : roots) {
                     LivingEntity from = p, target = root;
-                    for (int hop=0; hop<3; hop++) {
+                    for (int hop=0; hop<hops; hop++) {
                         ShieldFxNet.arc(from,target);
                         // Combine direct and area damage to respect vanilla hurt immunity.
-                        target.hurt(shock, 4+2*level + (target==attacker ? 3+2*level : 0));
-                        if (hop==2 || pool.isEmpty()) break;
+                        float damage = burst + (target == attacker ? direct : 0);
+                        if (damage > 0) target.hurt(shock, damage);
+                        if (hop + 1 == hops || pool.isEmpty()) break;
                         from = target;
                         target = null;
                         double best = (double)radius*radius;
@@ -268,7 +287,7 @@ public final class ElementalShields {
                     }
                 }
             }
-            if (strike && !seen.contains(attacker)) attacker.hurt(shock,3+2*level);
+            if (strike && direct > 0 && !seen.contains(attacker)) attacker.hurt(shock, direct);
         } finally {
             retaliationDepth--;
         }
@@ -276,22 +295,30 @@ public final class ElementalShields {
 
     private static void chill(ServerPlayer p, LivingEntity e, int level) {
         if (!e.isAlive() || !e.canFreeze()) return;
-        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,Math.min(3,level-1)));
+        int slow = Math.min(FROST_SLOW_CAP.get(), FROST_SLOW.at(level));
+        if (slow > 0 && FROST_DURATION.get() > 0) {
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FROST_DURATION.get(), slow - 1));
+        }
         long now = e.level().getGameTime();
         var c = CHILL.computeIfAbsent(e,k -> new Chill());
         // Refresh the duration, never postpone the next tick by repeatedly hitting.
-        if (now > c.damageUntil || c.nextDamage == 0) c.nextDamage = now + 20;
-        c.damageUntil = Math.max(now + 40, c.frozenUntil);
+        if (now > c.damageUntil || c.nextDamage == 0) c.nextDamage = now + FROST_INTERVAL.get();
+        c.damageUntil = Math.max(now + FROST_DAMAGE_TIME.get(), c.frozenUntil);
         c.owner = p.getUUID();
         c.level = level;
         if (!(e instanceof Mob mob) || e.getType().is(Tags.EntityTypes.BOSSES)) return;
         if (now < c.frozenUntil) return;
-        c.amount = Math.min(100,c.amount+30+10*level);
-        c.decayAt = now+80;
+        c.amount = Math.min(100,c.amount + FROST_GAIN.at(level));
+        c.decayAt = now + FROST_DELAY.get();
         if (c.amount >= 100) {
             c.amount = 0;
-            c.frozenUntil = now + 60 + 30L*level;
-            c.damageUntil = c.frozenUntil;
+            int duration = FROST_FREEZE.at(level);
+            if (duration == 0) {
+                syncChill(e, c, now);
+                return;
+            }
+            c.frozenUntil = now + duration;
+            c.damageUntil = Math.max(c.damageUntil, c.frozenUntil);
             mob.getNavigation().stop();
             e.level().playSound(null,e.blockPosition(),SoundEvents.GLASS_PLACE,SoundSource.HOSTILE,1,.65f);
         }
@@ -309,13 +336,13 @@ public final class ElementalShields {
     }
 
     private static void tickFrostDamage(LivingEntity e, Chill c, long now) {
-        if (now < c.nextDamage || now > c.damageUntil) return;
-        c.nextDamage = now + 20;
+        if (now < c.nextDamage || now > c.damageUntil || FROST_DAMAGE.at(c.level) <= 0) return;
+        c.nextDamage = now + FROST_INTERVAL.get();
         if (!e.canFreeze() || !(e.level().getPlayerByUUID(c.owner) instanceof ServerPlayer p)
                 || !valid(p,e)) return;
         retaliationDepth++;
         try {
-            e.hurt(new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.FREEZE), p), .5f*c.level);
+            e.hurt(new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.FREEZE), p), (float)FROST_DAMAGE.at(c.level));
         } finally {
             retaliationDepth--;
         }
@@ -346,7 +373,7 @@ public final class ElementalShields {
             if (now%10==0) syncChill(mob,c,now);
         } else if (c.amount > 0) {
             if (now >= c.decayAt) {
-                c.amount = Math.max(0,c.amount-1);
+                c.amount = Math.max(0,c.amount - FROST_DECAY.get());
                 if (c.amount == 0) syncChill(mob,c,now);
             }
             if (c.amount > 0 && now%10==0) syncChill(mob,c,now);
