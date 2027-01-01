@@ -1,6 +1,7 @@
 package com.ruivo.energyshield;
 
 import java.util.List;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,8 @@ public final class ShieldItem extends Item implements ICurioItem {
     @Override
     public Component getName(ItemStack stack) {
         int order = ShieldSpecialization.order(stack);
+        if (FMLEnvironment.dist.isClient()) return com.ruivo.energyshield.client.ShieldText.name(order);
+        // Keep server-created chat components translatable for each recipient.
         var orange = TextColor.fromRgb(ShieldSpecialization.NORMAL.nameColor);
         var name = Component.empty();
         if (order == 0) {

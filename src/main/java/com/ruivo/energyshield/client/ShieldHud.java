@@ -107,19 +107,11 @@ final class ShieldHud {
                 style = Style.EMPTY.withColor(deltaColor);
             } else {
                 double t = n <= 1 ? 0.0 : (double) i / (n - 1);
-                style = Style.EMPTY.withColor(TextColor.fromRgb(lerpColor(GRADIENT_START, GRADIENT_END, t)));
+                style = Style.EMPTY.withColor(TextColor.fromRgb(ShieldText.lerpColor(GRADIENT_START, GRADIENT_END, t)));
             }
             result.append(Component.literal(String.valueOf(ch)).withStyle(style));
         }
         return result;
-    }
-
-    private static int lerpColor(int from, int to, double t) {
-        t = Math.clamp(t, 0.0, 1.0);
-        int r = (int) Math.round(((from >> 16) & 255) * (1 - t) + ((to >> 16) & 255) * t);
-        int g = (int) Math.round(((from >> 8) & 255) * (1 - t) + ((to >> 8) & 255) * t);
-        int b = (int) Math.round((from & 255) * (1 - t) + (to & 255) * t);
-        return r << 16 | g << 8 | b;
     }
 
     static void clear() {
