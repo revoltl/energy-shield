@@ -37,9 +37,9 @@ Surge forward as you swim. In the rain, double-tap a movement key to launch into
 
 ### Storm Shield (Wind Burst)
 
-Each level grants one extra midair jump. Fall more than 1.5 blocks onto an enemy to bounce and regain all your jumps. On Forge 1.20.1, use Power up to level III instead of Wind Burst.
+Each level grants one extra midair jump. While gliding with an Elytra, press Jump to spend a jump and boost forward. Hit an enemy while gliding or land on one after falling more than 1.5 blocks to bounce and regain all your jumps. On Forge 1.20.1, use Power up to level III instead of Wind Burst.
 
-![Midair jumps and consecutive stomps](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/storm.gif)
+![Midair jumps, stomping and boosting into an enemy while gliding](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/storm.gif)
 
 ### Lightning Shield (Channeling)
 
@@ -49,9 +49,9 @@ Lightning strikes your attacker. At full charge, a ring of lightning erupts arou
 
 ### Frost Shield (Frost Walker)
 
-Freeze water beneath your feet. Melee attackers are slowed and build up chill with each hit until they freeze solid.
+Freeze water beneath your feet. Melee attackers slow down, take frost damage over time and freeze solid as chill builds up. When the shield breaks, it damages and chills nearby enemies.
 
-![Walking on water and freezing a melee attacker](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/frost.gif)
+![Walking on water, freezing an attacker and releasing a frost burst](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/frost.gif)
 
 ### Flame Shield (Fire Aspect)
 

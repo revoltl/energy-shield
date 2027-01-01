@@ -41,7 +41,7 @@ Surge forward as you swim. In the rain, double-tap a movement key to launch into
 
 Each level grants one extra midair jump. With an Elytra equipped, start gliding first, then press Jump to spend a jump boosting in the direction you look. Land on an enemy after falling more than 1.5 blocks or hit one while gliding to bounce and regain all jumps. Power goes up to level III on shields.
 
-<img src="docs/images/storm-jump.gif" alt="Extra midair jumps" width="49%"> <img src="docs/images/storm.gif" alt="Consecutive stomps" width="49%">
+<img src="docs/images/storm-jump.gif" alt="Extra midair jumps" width="32%"> <img src="docs/images/storm.gif" alt="Consecutive stomps" width="32%"> <img src="docs/images/storm-flight.gif" alt="Elytra boost and midair collision" width="32%">
 
 ### Lightning Shield (Channeling)
 
@@ -53,7 +53,7 @@ Lightning strikes your attacker. At full charge, a ring of lightning erupts arou
 
 Freeze water beneath your feet. Melee attackers slow down, take frost damage over time and freeze solid as chill builds up. When the shield breaks, it damages nearby enemies and chills them.
 
-<img src="docs/images/frost-walk.gif" alt="Freezing water underfoot" width="49%"> <img src="docs/images/frost.gif" alt="Freezing a melee attacker" width="49%">
+<img src="docs/images/frost-walk.gif" alt="Freezing water underfoot" width="32%"> <img src="docs/images/frost.gif" alt="Freezing a melee attacker" width="32%"> <img src="docs/images/frost-break.gif" alt="Frost burst when the shield breaks" width="32%">
 
 ### Flame Shield (Fire Aspect)
 
