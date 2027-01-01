@@ -406,12 +406,15 @@ public final class ShieldEvents {
         return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.SNAPSHOT,
                 (float)(ShieldStats.charge(stack)/ShieldStats.capacity(stack)),
                 LOOPS.get(target.getUUID()) == Loop.RECHARGE ? 1 : 0,
-                ShieldSpecialization.resolve(stack).model, ElementalShields.meterRatio(target,stack));
+                ShieldSpecialization.order(stack), 0);
     }
 
     static void tracking(PlayerEvent.StartTracking event) {
-        if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer target)
+        if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer target) {
             ShieldFxNet.sendToPlayer(viewer, snapshot(target));
+            var meter = ElementalShields.meterSnapshot(target);
+            if (meter != null) ShieldFxNet.sendToPlayer(viewer, meter);
+        }
     }
 
     /** 玩家登录时把规则里物品提示需要的数值发给客户端，多人游戏中提示以服主配置为准。 */

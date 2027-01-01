@@ -20,7 +20,7 @@ final class MoveInput {
     static int style(net.minecraft.world.entity.player.Player p) {
         return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p).resolve()
                 .flatMap(inv -> inv.findFirstCurio(s -> s.is(com.ruivo.energyshield.EnergyShieldMod.SHIELD.get())))
-                .map(slot -> ShieldSpecialization.resolve(slot.stack()).model).orElse(0);
+                .map(slot -> ShieldSpecialization.order(slot.stack())).orElse(0);
     }
 
     static void rotate(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
@@ -49,7 +49,7 @@ final class MoveInput {
         boolean down = mc.options.keyJump.isDown();
         if (down && !jumpHeld && mc.screen == null && mc.isWindowActive()
                 && !mc.player.onGround() && (mc.player.isFallFlying() || !SpecialMoves.hasWings(mc.player))
-                && style(mc.player) == ShieldSpecialization.STORM.model) {
+                && ShieldSpecialization.contains(style(mc.player), ShieldSpecialization.STORM)) {
             ShieldFxNet.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
         }
         jumpHeld = down;
@@ -75,8 +75,9 @@ final class MoveInput {
         }
         held = keys;
         if (trigger) {
-            int model = style(mc.player);
-            if (model == 1 || model == 2) ShieldFxNet.sendToServer(new ShieldFxNet.Dash(keys));
+            int order = style(mc.player);
+            if (ShieldSpecialization.contains(order, ShieldSpecialization.IMPACT)
+                    || ShieldSpecialization.contains(order, ShieldSpecialization.TIDE)) ShieldFxNet.sendToServer(new ShieldFxNet.Dash(keys));
         }
     }
 }

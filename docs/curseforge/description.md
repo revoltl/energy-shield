@@ -2,6 +2,8 @@
 
 Right-click the Energy Shield to equip it, or place it in a Curios slot. It deflects arrows and fireballs and absorbs most damage, including magic, starvation, drowning and even the void. It recharges when you stop taking hits.
 
+Choose to show the shield always, only when hit, or never. In on-hit mode it starts fading 10 seconds after the last hit. Active abilities still show their brief effects.
+
 ![Idle shield, arrow deflection and shield break](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/shield.gif)
 
 ![Recharging, swimming and gliding](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/recharge.gif)
@@ -21,7 +23,7 @@ Protection enchantments follow vanilla compatibility rules. If commands combine 
 
 ## Shield specializations
 
-Choose one specialization per shield. You can pair it with any general enchantment.
+Fuse two specialized shields on an anvil. Lightning on the left and Tide on the right make a Lightning Tide Shield. The default limit is two specializations, configurable up to six.
 
 ### Impact Shield (Punch)
 
@@ -37,7 +39,7 @@ Surge forward as you swim. In the rain, double-tap a movement key to launch into
 
 ### Storm Shield (Wind Burst)
 
-Each level grants one extra midair jump. While gliding with an Elytra, press Jump to spend a jump and boost forward. Hit an enemy while gliding or land on one after falling more than 1.5 blocks to bounce and regain all your jumps. On Forge 1.20.1, use Power up to level III instead of Wind Burst.
+Each level grants one extra midair jump. While gliding with an Elytra, press Jump to spend a jump and boost forward. Hit an enemy while gliding or land on one after falling more than 1.5 blocks to bounce and regain all your jumps. On Forge 1.20.1, use Power up to level V instead of Wind Burst.
 
 ![Midair jumps, stomping and boosting into an enemy while gliding](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/storm.gif)
 
@@ -59,6 +61,6 @@ Set melee attackers on fire. At full heat, release a ring of fire that burns nea
 
 ![Igniting attackers and releasing a ring of fire](https://raw.githubusercontent.com/revoltl/energy-shield/main/docs/curseforge/images/flame.gif)
 
-When commands combine specializations, the shield uses the first match in this order (Impact, Tide, Flame, Storm, Lightning, Frost).
+With both Impact and Tide, double-tapping a movement key triggers Riptide in open rain and a dash otherwise. You can give the dash priority in the settings.
 
 For Minecraft 1.21.1 with NeoForge or Minecraft 1.20.1 with Forge, install Energy Shield and Curios API on both the client and the server.

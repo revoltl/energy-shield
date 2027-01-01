@@ -1,7 +1,6 @@
 package com.ruivo.energyshield.client;
 
 import com.ruivo.energyshield.EnergyShieldMod;
-import com.ruivo.energyshield.ShieldSpecialization;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.ConfigScreenHandler;
@@ -18,6 +17,7 @@ public final class ShieldClient {
         context.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory(ShieldConfigScreen::new));
         bus.addListener(ShieldClient::setup);
+        bus.addListener(ShieldColors::register);
         MinecraftForge.EVENT_BUS.addListener(ShieldClient::onTick);
         MinecraftForge.EVENT_BUS.addListener(ShieldRenderer::onRender);
         MinecraftForge.EVENT_BUS.addListener(MoveInput::rotate);
@@ -40,6 +40,6 @@ public final class ShieldClient {
     private static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> ItemProperties.register(EnergyShieldMod.SHIELD.get(),
                 ResourceLocation.fromNamespaceAndPath(EnergyShieldMod.MOD_ID, "specialization"),
-                (stack, world, entity, seed) -> ShieldSpecialization.resolve(stack).model));
+                (stack, world, entity, seed) -> ShieldColors.model(stack)));
     }
 }

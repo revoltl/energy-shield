@@ -25,8 +25,6 @@ abstract class EnchantingMixin {
             if (ShieldSpecialization.special(entry.enchantment)) {
                 if (taken) continue;
                 taken = true;
-                int cap = ShieldSpecialization.maxLevel(entry.enchantment);
-                if (entry.level > cap) entry = new EnchantmentInstance(entry.enchantment, cap);
             }
             result.add(entry);
         }

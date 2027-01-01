@@ -38,19 +38,26 @@ public final class ElementalShields {
 
     private static final class Meter {
         final ItemStack stack;
-        final ShieldSpecialization type;
-        double value;
+        double heat, charge;
         long lastHit;
         BlockPos lastStep;
-        Meter(ItemStack stack, ShieldSpecialization type) { this.stack = stack; this.type = type; }
-        void set(ServerPlayer p, double amount) {
-            if (value == amount) return;
-            value = amount;
+
+        Meter(ItemStack stack) { this.stack = stack; }
+
+        void setHeat(ServerPlayer p, double amount) {
+            if (heat == amount) return;
+            heat = amount;
             sync(p);
         }
+
+        void setCharge(ServerPlayer p, double amount) {
+            if (charge == amount) return;
+            charge = amount;
+            sync(p);
+        }
+
         void sync(ServerPlayer p) {
-            ShieldFxNet.send(p, ShieldFxNet.METER, Vec3.ZERO,
-                    (float)(value / (type == ShieldSpecialization.FLAME ? 16 : 12)));
+            ShieldFxNet.send(p, ShieldFxNet.METER, new Vec3(heat / 16, 0, 0), (float)(charge / 12));
         }
     }
 
@@ -61,19 +68,20 @@ public final class ElementalShields {
         int level;
     }
 
-    private static Meter meter(ServerPlayer p, ItemStack stack, ShieldSpecialization type) {
+    private static Meter meter(ServerPlayer p, ItemStack stack) {
         Meter m = METERS.get(p);
-        if (m == null || m.type != type || m.stack != stack) {
-            m = new Meter(stack, type);
+        if (m == null || m.stack != stack) {
+            m = new Meter(stack);
             METERS.put(p, m);
             m.sync(p);
         }
         return m;
     }
 
-    static float meterRatio(ServerPlayer player, ItemStack stack) {
-        var m = METERS.get(player);
-        return m == null || m.stack != stack ? 0 : (float)(m.value / (m.type == ShieldSpecialization.FLAME ? 16 : 12));
+    static ShieldFxNet.Msg meterSnapshot(ServerPlayer target) {
+        var m = METERS.get(target);
+        if (m == null || m.stack != ShieldEvents.equipped(target)) return null;
+        return new ShieldFxNet.Msg(target.getId(), ShieldFxNet.METER, (float)(m.heat / 16), 0, 0, (float)(m.charge / 12));
     }
 
     static void clear() { METERS.clear(); CHILL.clear(); }
@@ -81,22 +89,24 @@ public final class ElementalShields {
     static boolean reacting() { return retaliationDepth > 0; }
 
     static void tick(ServerPlayer p, ItemStack stack) {
-        var type = ShieldSpecialization.resolve(stack);
-        if (!p.isAlive() || p.isSpectator() || ShieldStats.charge(stack) <= 0
-                || (type != ShieldSpecialization.FLAME && type != ShieldSpecialization.LIGHTNING
-                    && type != ShieldSpecialization.FROST)) {
+        int frost = ShieldSpecialization.FROST.level(stack);
+        int flame = ShieldSpecialization.FLAME.level(stack);
+        int lightning = ShieldSpecialization.LIGHTNING.level(stack);
+        if ((frost | flame | lightning) == 0 || !p.isAlive() || p.isSpectator() || ShieldStats.charge(stack) <= 0) {
             remove(p);
             return;
         }
-        var m = meter(p, stack, type);
+        var m = meter(p, stack);
         long now = p.level().getGameTime();
-        if (type == ShieldSpecialization.FROST) {
-            walk(p, m);
-        } else if (now % 10 == 0) {
-            if (type == ShieldSpecialization.FLAME && now - m.lastHit >= 100) m.set(p, Math.max(0, m.value - 1));
-            if (type == ShieldSpecialization.LIGHTNING && p.level().isThundering()
-                    && p.level().isRainingAt(p.blockPosition().above())) electrify(p,m,null,1,ShieldStats.level(stack,type.key));
-            if (now % 60 == 0 && m.value > 0) m.sync(p);
+        if (frost > 0) walk(p, m);
+        else m.lastStep = null;
+        if (flame == 0) m.setHeat(p, 0);
+        if (lightning == 0) m.setCharge(p, 0);
+        if (now % 10 == 0) {
+            if (now - m.lastHit >= 100) m.setHeat(p, Math.max(0, m.heat - 1));
+            if (lightning > 0 && p.level().isThundering()
+                    && p.level().isRainingAt(p.blockPosition().above())) electrify(p, m, null, 1, lightning);
+            if (now % 60 == 0 && (m.heat > 0 || m.charge > 0)) m.sync(p);
         }
     }
 
@@ -115,7 +125,7 @@ public final class ElementalShields {
     }
 
     static boolean immune(ServerPlayer p, ItemStack stack, DamageSource source) {
-        return source.is(DamageTypes.HOT_FLOOR) && ShieldSpecialization.resolve(stack) == ShieldSpecialization.FROST
+        return source.is(DamageTypes.HOT_FLOOR) && ShieldSpecialization.FROST.level(stack) > 0
                 && ShieldStats.charge(stack) > 0;
     }
 
@@ -144,25 +154,28 @@ public final class ElementalShields {
 
     private static void react(ServerPlayer p, ItemStack stack, LivingEntity attacker, boolean melee,
                               double amount, boolean fire, boolean reflection) {
-        var type = ShieldSpecialization.resolve(stack);
-        if (type != ShieldSpecialization.FLAME && type != ShieldSpecialization.FROST
-                && type != ShieldSpecialization.LIGHTNING) return;
-        var m = meter(p, stack, type);
+        int flame = ShieldSpecialization.FLAME.level(stack);
+        int frost = ShieldSpecialization.FROST.level(stack);
+        int lightning = ShieldSpecialization.LIGHTNING.level(stack);
+        if ((flame | frost | lightning) == 0) return;
+        var m = meter(p, stack);
         boolean broken = ShieldStats.charge(stack) <= 0;
-        int level = ShieldStats.level(stack, type.key);
         boolean direct = melee && valid(p, attacker);
         retaliationDepth++;
         try {
-            if (type == ShieldSpecialization.FLAME) {
+            if (flame > 0) {
+                int level = flame;
                 if (direct) attacker.setSecondsOnFire(2 + 2*level);
                 if (amount > 0) m.lastHit = p.level().getGameTime();
-                double total = m.value + amount*(fire ? 2 : 1);
+                double total = m.heat + amount*(fire ? 2 : 1);
                 if (total >= 16 || broken && total > 0) {
                     erupt(p, level, Math.min(1, total/16));
                     total = net.minecraft.util.Mth.clamp(total-16, 0, 15);
                 }
-                m.set(p, broken ? 0 : total);
-            } else if (type == ShieldSpecialization.FROST) {
+                m.setHeat(p, broken ? 0 : total);
+            }
+            if (frost > 0) {
+                int level = frost;
                 boolean hitByBurst = false;
                 if (broken) {
                     int radius = 3+level;
@@ -176,8 +189,9 @@ public final class ElementalShields {
                     }
                 }
                 if (direct && !hitByBurst) chill(p,attacker,level);
-            } else {
-                electrify(p,m,attacker,reflection ? 6 : amount,level);
+            }
+            if (lightning > 0) {
+                electrify(p, m, attacker, reflection ? 6 : amount, lightning);
             }
         } finally {
             retaliationDepth--;
@@ -198,9 +212,9 @@ public final class ElementalShields {
     }
 
     private static void electrify(ServerPlayer p, Meter m, LivingEntity attacker, double gain, int level) {
-        double charge = m.value + gain;
+        double charge = m.charge + gain;
         boolean full = charge >= 12;
-        m.set(p, full ? Math.min(11,charge-12) : charge);
+        m.setCharge(p, full ? Math.min(11,charge-12) : charge);
         boolean strike = attacker != null && valid(p,attacker);
         if (!strike && !full) return;
         var shock = new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.LIGHTNING_BOLT), p);

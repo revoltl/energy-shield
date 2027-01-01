@@ -57,7 +57,7 @@ final class ShieldConfigScreen extends Screen {
         }
         // COMMON edits only change the local file. Never present them as remote server controls.
         if (minecraft.getCurrentServer() == null) {
-            for (String group : List.of("basic", "recovery", "projectile", "enchant", "mobility")) {
+            for (String group : List.of("basic", "recovery", "projectile", "enchant", "mobility", "fusion")) {
                 addPages(group, ShieldConfig.SPEC, ShieldConfig.SPEC.getValues().<UnmodifiableConfig>get(group), count);
             }
         }
@@ -141,6 +141,7 @@ final class ShieldConfigScreen extends Screen {
 
     private Component display(Object value) {
         if (value instanceof Boolean flag) return flag ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
+        if (value instanceof ClientConfig.DisplayMode mode) return mode.getTranslatedName();
         if (value instanceof ShieldConfig.RegenMode mode) return mode.getTranslatedName();
         return ((ShieldConfig.ReflectCostMode) value).getTranslatedName();
     }

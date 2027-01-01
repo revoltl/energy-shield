@@ -26,10 +26,32 @@ public final class ShieldFxClient {
     static final class Instance {
         final int entityId;
         int style = -1;
-        float meter;
+        float heat, charge;
+        double lastHit = Double.NEGATIVE_INFINITY;
+        boolean shattered;
+
+        float visibility(double now) {
+            return switch (ClientConfig.DISPLAY_MODE.get()) {
+                case ALWAYS -> 1f;
+                case HIDDEN -> 0f;
+                case ON_HIT -> {
+                    if (breaking && shattered) yield 1f;
+                    double age = now - lastHit - ClientConfig.HIT_DURATION.get();
+                    if (age < 0) yield 1f;
+                    int fade = ClientConfig.FADE_DURATION.get();
+                    yield fade == 0 ? 0f : (float)Math.max(0, 1 - age / fade);
+                }
+            };
+        }
+
+        boolean moving(double now) {
+            return now < until || now - dashAt < 7 || now - burstAt < 14;
+        }
+
         byte move;
         double until, dashAt = Double.NEGATIVE_INFINITY, burstAt = -1000, burstRadius, dischargeUntil;
         net.minecraft.world.phys.Vec3 axis = net.minecraft.world.phys.Vec3.ZERO;
+        net.minecraft.world.phys.Vec3 dashAxis = net.minecraft.world.phys.Vec3.ZERO;
         net.minecraft.world.phys.Vec3 burstAxis = net.minecraft.world.phys.Vec3.ZERO;
         net.minecraft.world.phys.Vec3 origin = net.minecraft.world.phys.Vec3.ZERO;
         State state = State.NONE;
@@ -71,12 +93,14 @@ public final class ShieldFxClient {
     }
 
     static boolean hidden(Minecraft mc, int entityId) {
-        return ownFirstPerson(mc, entityId) && ClientConfig.HIDE_FIRST_PERSON.get();
+        return ClientConfig.DISPLAY_MODE.get() == ClientConfig.DisplayMode.HIDDEN
+                || ownFirstPerson(mc, entityId) && ClientConfig.HIDE_FIRST_PERSON.get();
     }
 
     static float effectOpacity(Minecraft mc, int entityId) {
-        if (!ownFirstPerson(mc, entityId)) return 1f;
-        return ClientConfig.HIDE_FIRST_PERSON.get() ? 0f : (float)(ClientConfig.FIRST_PERSON_EFFECT_OPACITY.get() * .01);
+        if (hidden(mc, entityId)) return 0f;
+        float opacity = (float)(ClientConfig.EFFECT_OPACITY.get() * .01);
+        return ownFirstPerson(mc, entityId) ? opacity * (float)(ClientConfig.FIRST_PERSON_EFFECT_OPACITY.get() * .01) : opacity;
     }
 
     /** 服务端消息已切到客户端主线程，可以直接修改记录。 */
@@ -88,7 +112,10 @@ public final class ShieldFxClient {
         switch (msg.kind()) {
             case ShieldFxNet.METER -> {
                 var inst = INSTANCES.get(id);
-                if (inst != null) inst.meter = msg.power();
+                if (inst != null) {
+                    inst.heat = msg.x();
+                    inst.charge = msg.power();
+                }
             }
             case ShieldFxNet.CHILL -> {
                 if (msg.power() <= 0) FROST.remove(id);
@@ -157,10 +184,12 @@ public final class ShieldFxClient {
                             : e.position().add(v);
                     inst.burstAt = now;
                     inst.burstRadius = msg.power();
-                    inst.until = 0;
                 } else {
                     inst.move = msg.kind();
-                    if (inst.move == ShieldFxNet.DASH) inst.dashAt = now;
+                    if (inst.move == ShieldFxNet.DASH) {
+                        inst.dashAt = now;
+                        inst.dashAxis = v;
+                    }
                     inst.axis = v;
                     inst.until = now + msg.power();
                 }
@@ -171,7 +200,6 @@ public final class ShieldFxClient {
                 var inst = INSTANCES.get(id);
                 inst.chargeRatio = msg.x();
                 inst.style = (int)msg.z();
-                inst.meter = msg.power();
             }
             case ShieldFxNet.STATUS -> {
                 Instance tracked = INSTANCES.get(id);
@@ -196,9 +224,10 @@ public final class ShieldFxClient {
                 enterLoop(mc, id, State.RECHARGE, now);
                 if (!alreadyRecharging) ShieldSounds.rechargeStart(id);
             }
-            case ShieldFxNet.HIT, ShieldFxNet.HEAL -> {
+            case ShieldFxNet.HIT, ShieldFxNet.HEAL, ShieldFxNet.RAM -> {
                 Instance inst = INSTANCES.get(id);
                 if (inst == null || inst.breaking || inst.state == State.NONE) return;
+                if (msg.kind() != ShieldFxNet.RAM) inst.lastHit = now;
                 inst.hits.removeIf(h -> now - h.start > HIT_SECONDS * 20.0 + 2.0);
                 float power = Math.max(0.1f, msg.power());
                 if (inst.hits.size() < 4) {
@@ -243,6 +272,7 @@ public final class ShieldFxClient {
         }
         inst.state = State.NONE;
         inst.breaking = true;
+        inst.shattered = msg.kind() == ShieldFxNet.BREAK;
         inst.breakStart = now;
         inst.hits.clear();
         float len = (float) Math.sqrt(msg.x() * msg.x() + msg.y() * msg.y() + msg.z() * msg.z());
