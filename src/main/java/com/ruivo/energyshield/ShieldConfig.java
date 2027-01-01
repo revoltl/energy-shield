@@ -258,8 +258,8 @@ public final class ShieldConfig {
         FLAME_DECAY = decimal("flameDecay", 1.0, 0, 100000, "每次衰减热量");
         FLAME_BURN = new Count(whole("flameBurnBase", 40, 0, 72000, "基础点燃时间（刻）"),
                 whole("flameBurnPerLevel", 40, 0, 72000, "每级点燃时间（刻）"), 72000);
-        FLAME_DAMAGE = new Growth(decimal("flameDamageBase", 8.0, 0, 10000, "基础爆发伤害"),
-                decimal("flameDamagePerLevel", 6.0, 0, 10000, "每级爆发伤害"), 10000);
+        FLAME_DAMAGE = new Growth(decimal("flameDamageBase", 6.0, 0, 10000, "基础爆发伤害"),
+                decimal("flameDamagePerLevel", 3.0, 0, 10000, "每级爆发伤害"), 10000);
         FLAME_RADIUS = new Growth(decimal("flameRadiusBase", 3.0, 0, 24, "基础爆发半径（格）"),
                 decimal("flameRadiusPerLevel", 1.0, 0, 24, "每级爆发半径（格）"), 24);
 

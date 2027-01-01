@@ -22,10 +22,11 @@ public final class ShieldItem extends Item implements ICurioItem {
     public Component getName(ItemStack stack) {
         int order = ShieldSpecialization.order(stack);
         var orange = TextColor.fromRgb(ShieldSpecialization.NORMAL.nameColor);
-        if (order == 0) {
-            return Component.translatable("item.energy_shield.energy_shield").withStyle(style -> style.withColor(orange));
-        }
         var name = Component.empty();
+        if (order == 0) {
+            name.append(Component.translatable("prefix.energy_shield.energy")
+                    .withStyle(style -> style.withColor(TextColor.fromRgb(ShieldSpecialization.ENERGY_COLOR))));
+        }
         for (; order != 0; order >>>= 3) {
             var type = ShieldSpecialization.fromModel(order & 7);
             name.append(Component.translatable("prefix.energy_shield." + type.id)

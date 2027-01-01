@@ -122,6 +122,7 @@
   "energy_shield.configuration.regenMode.flat": "Flat points",
   "energy_shield.configuration.reflectCostMode.flat": "Flat points",
   "energy_shield.configuration.reflectCostMode.percent": "Percent of capacity",
+  "prefix.energy_shield.energy": "Energy ",
   "suffix.energy_shield.shield": "Shield",
   "prefix.energy_shield.impact": "Impact ",
   "prefix.energy_shield.tide": "Tide ",

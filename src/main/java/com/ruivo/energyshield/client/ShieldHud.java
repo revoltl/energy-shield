@@ -1,6 +1,7 @@
 package com.ruivo.energyshield.client;
 
 import com.ruivo.energyshield.ClientConfig;
+import com.ruivo.energyshield.ShieldSpecialization;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -16,8 +17,8 @@ import net.minecraft.network.chat.TextColor;
 final class ShieldHud {
     private static final int HOLD_TICKS = 8;
     private static final int MOVE_TICKS = 8;
-    private static final int GRADIENT_START = 0x33D6FF;
-    private static final int GRADIENT_END = 0xFF9E3D;
+    private static final int GRADIENT_START = ShieldSpecialization.ENERGY_COLOR;
+    private static final int GRADIENT_END = ShieldSpecialization.NORMAL.nameColor;
 
     private static boolean initialized;
     private static double shown;
