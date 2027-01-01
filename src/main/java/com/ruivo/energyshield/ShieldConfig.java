@@ -153,10 +153,10 @@ public final class ShieldConfig {
         B.pop();
 
         B.translation("energy_shield.configuration.fusion").push("fusion");
-        FUSION_ENABLED = B.comment("允许在铁砧上融合两面特化护盾。")
-                .translation("energy_shield.configuration.fusionEnabled").define("fusionEnabled", true);
+        FUSION_ENABLED = B.comment("允许在铁砧上组合不同特化，不影响普通护盾合并附魔。")
+                .translation("energy_shield.configuration.fusionEnabled").define("fusionEnabled", false);
         FUSION_LIMIT = B.comment("限制新融合的不同特化数量，不影响已有附魔。")
-                .translation("energy_shield.configuration.fusionLimit").defineInRange("fusionLimit", 2, 1, 6);
+                .translation("energy_shield.configuration.fusionLimit").defineInRange("fusionLimit", 6, 1, 6);
         PREFER_TIDE = B.comment("同时拥有冲击和激流时，露天雨中双击优先激流。")
                 .translation("energy_shield.configuration.preferTide").define("preferTide", true);
         B.pop();

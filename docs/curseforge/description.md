@@ -23,7 +23,7 @@ Protection enchantments follow vanilla compatibility rules. If commands combine 
 
 ## Shield specializations
 
-Fuse two specialized shields on an anvil. Lightning on the left and Tide on the right make a Lightning Tide Shield. The default limit is two specializations, configurable up to six.
+Combine a plain Energy Shield with any shield on an anvil to merge enchantments. Shield fusion is off by default. Enable it to combine up to six specializations. Lightning on the left and Tide on the right make a Lightning Tide Shield.
 
 ### Impact Shield (Punch)
 
