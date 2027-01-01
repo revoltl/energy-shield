@@ -41,7 +41,7 @@
 
 每级增加一次空中跳跃。穿戴鞘翅时，先展开鞘翅，再按跳跃键消耗次数，沿视线方向加速。下落超过 1.5 格踩中敌人，或滑翔时撞到敌人，都会弹起并补满次数。
 
-<img src="docs/images/storm-jump.gif" alt="空中多段跳" width="49%"> <img src="docs/images/storm.gif" alt="连续踩踏反弹" width="49%">
+<img src="docs/images/storm-jump.gif" alt="空中多段跳" width="32%"> <img src="docs/images/storm.gif" alt="连续踩踏反弹" width="32%"> <img src="docs/images/storm-flight.gif" alt="滑翔加速与撞击弹起" width="32%">
 
 ### 雷电护盾（引雷）
 
@@ -53,7 +53,7 @@
 
 脚下的水会凝结成霜冰。近战攻击者会减速并积攒寒意，持续受到霜冻伤害。寒意叠满后，敌人会被冰封。破盾时，对周围敌人造成范围伤害并施加寒意。
 
-<img src="docs/images/frost-walk.gif" alt="踏水结冰" width="49%"> <img src="docs/images/frost.gif" alt="冰封近战攻击者" width="49%">
+<img src="docs/images/frost-walk.gif" alt="踏水结冰" width="32%"> <img src="docs/images/frost.gif" alt="冰封近战攻击者" width="32%"> <img src="docs/images/frost-break.gif" alt="破盾时释放寒气" width="32%">
 
 ### 火焰护盾（火焰附加）
 
