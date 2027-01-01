@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.ForgeConfigSpec.ConfigValue;
 import net.minecraftforge.common.ForgeConfigSpec.ValueSpec;
+import net.minecraftforge.fml.config.ConfigTracker;
 
 /** Use the same schema for TOML validation and the client editor. */
 final class ShieldConfigScreen extends Screen {
@@ -38,6 +39,10 @@ final class ShieldConfigScreen extends Screen {
         for (var value : group.valueMap().values()) {
             if (value instanceof ConfigValue<?> entry) entries.add(entry);
         }
+        addPages(name, spec, entries, count);
+    }
+
+    private void addPages(String name, ForgeConfigSpec spec, List<ConfigValue<?>> entries, int count) {
         for (int i = 0; i < entries.size(); i += count) {
             pages.add(new Page(name, spec, entries.subList(i, Math.min(entries.size(), i + count))));
         }
@@ -47,11 +52,13 @@ final class ShieldConfigScreen extends Screen {
         pages.clear();
         rows.clear();
         int count = Math.max(1, (height - 84) / 24);
-        addPages("section.energy.shield.client.toml.title", ClientConfig.SPEC, ClientConfig.SPEC.getValues(), count);
+        for (var section : ClientConfig.SECTIONS) {
+            addPages(section.title(), ClientConfig.SPEC, section.values(), count);
+        }
         // COMMON edits only change the local file. Never present them as remote server controls.
         if (minecraft.getCurrentServer() == null) {
-            for (String group : List.of("basic", "recovery", "projectile", "enchant")) {
-                addPages(group, ShieldConfig.SPEC, ShieldConfig.SPEC.getValues().get(group), count);
+            for (String group : List.of("basic", "recovery", "projectile", "enchant", "mobility")) {
+                addPages(group, ShieldConfig.SPEC, ShieldConfig.SPEC.getValues().<UnmodifiableConfig>get(group), count);
             }
         }
         page = Math.min(page, pages.size() - 1);
@@ -141,15 +148,30 @@ final class ShieldConfigScreen extends Screen {
     @SuppressWarnings("unchecked")
     private void save() {
         if (!invalid.isEmpty()) return;
-        Set<ForgeConfigSpec> changed = new HashSet<>();
+        Map<String, Object> client = new LinkedHashMap<>();
+        boolean commonChanged = false;
         for (var group : pages) for (var entry : group.entries()) {
-            if (draft.containsKey(entry) && !Objects.equals(entry.get(), draft.get(entry))) {
+            if (!draft.containsKey(entry) || Objects.equals(entry.get(), draft.get(entry))) continue;
+            if (group.spec() == ClientConfig.SPEC) {
+                client.put(entry.getPath().get(0), draft.get(entry));
+            } else {
                 ((ConfigValue<Object>) entry).set(draft.get(entry));
-                changed.add(group.spec());
+                commonChanged = true;
             }
         }
-        changed.forEach(ForgeConfigSpec::save);
-        if (changed.contains(ShieldConfig.SPEC)) com.ruivo.energyshield.ShieldEvents.syncRules();
+        if (!client.isEmpty()) {
+            // Forge auto-saves every set. Apply the flat client keys in a single write
+            // so the file watcher cannot reload a half-applied group of settings.
+            var config = ConfigTracker.INSTANCE.fileMap().values().stream()
+                    .filter(c -> c.<ForgeConfigSpec>getSpec() == ClientConfig.SPEC)
+                    .findFirst().orElseThrow();
+            config.getConfigData().valueMap().putAll(client);
+            ClientConfig.SPEC.afterReload();
+        }
+        if (commonChanged) {
+            ShieldConfig.SPEC.save();
+            com.ruivo.energyshield.ShieldEvents.syncRules();
+        }
         onClose();
     }
 
@@ -158,7 +180,7 @@ final class ShieldConfigScreen extends Screen {
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         renderBackground(g);
         var heading = Component.translatable(KEY + pages.get(page).title())
-                .append("  " + (page + 1) + "/" + pages.size());
+                .append(Component.translatable(KEY + "pageNumber", page + 1, pages.size()));
         g.drawCenteredString(font, heading, width / 2, 18, 0xffdd99);
         for (var row : rows) {
             g.drawString(font, font.substrByWidth(row.label(), 166).getString(), width / 2 - 148, row.y() + 6, 0xffffff);

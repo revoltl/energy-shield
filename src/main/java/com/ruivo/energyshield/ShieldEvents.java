@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,31 +67,25 @@ public final class ShieldEvents {
 
     // ------------------------------------------------------------------ 伤害与弹射物
 
-    // Cancel fully shielded hits before vanilla applies hurt animation, knockback and cooldown.
-    static void attack(LivingAttackEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()
-                || player.isSpectator() || !(event.getAmount() > 0)) return;
-        if (event.getSource().is(DamageTypes.GENERIC_KILL)) {
-            if (save(player, equipped(player), player.getHealth())) event.setCanceled(true);
-            return;
-        }
-        if (player.getAbilities().invulnerable) return;
-        long now = player.level().getGameTime();
+    // At this point vanilla has applied difficulty and rejected immune hits.
+    // Leave overflow to LivingHurtEvent so ordinary blocking and hurt cooldown still apply.
+    public static boolean blockHit(ServerPlayer player, DamageSource source, float amount) {
+        if (!player.isAlive() || player.isSpectator() || !(amount > 0)) return false;
+        if (source.is(DamageTypes.GENERIC_KILL)) return save(player, equipped(player), player.getHealth());
+        if (player.getAbilities().invulnerable) return false;
         Long until = INVULNERABLE_UNTIL.get(player.getUUID());
-        if (until != null && now < until && !event.getSource().is(DamageTypeTags.BYPASSES_COOLDOWN)) {
-            event.setCanceled(true);
-            return;
-        }
+        if (until != null && player.level().getGameTime() < until && !source.is(DamageTypeTags.BYPASSES_COOLDOWN))
+            return true;
         ItemStack stack = equipped(player);
-        if (stack.isEmpty()) return;
-        if (ElementalShields.immune(player, stack, event.getSource())) {
-            event.setCanceled(true);
-            return;
-        }
-        if (ShieldStats.charge(stack) >= event.getAmount() && ShieldConfig.ABSORPTION_PERCENT.get() >= 100) {
-            event.setCanceled(true);
-            absorb(player, stack, event.getSource(), event.getAmount(), false);
-        }
+        if (stack.isEmpty()) return false;
+        if (ElementalShields.immune(player, stack, source)) return true;
+        if (absorbedAmount(stack, amount) < amount) return false;
+        absorb(player, stack, source, amount, false);
+        return true;
+    }
+
+    private static double absorbedAmount(ItemStack stack, float amount) {
+        return Math.min(ShieldStats.charge(stack), amount * ShieldConfig.ABSORPTION_PERCENT.get() / 100.0);
     }
 
     static void incoming(LivingHurtEvent event) {
@@ -100,8 +93,7 @@ public final class ShieldEvents {
                 || player.getAbilities().invulnerable || event.getSource().is(DamageTypes.GENERIC_KILL)) return;
         ItemStack stack = equipped(player);
         if (stack.isEmpty()) return;
-        double available = ShieldStats.charge(stack);
-        double absorbed = Math.min(available, event.getAmount() * ShieldConfig.ABSORPTION_PERCENT.get() / 100.0);
+        double absorbed = absorbedAmount(stack, event.getAmount());
         if (!(absorbed > 0)) return;
         DamageSource source = event.getSource();
         if (absorbed >= event.getAmount()) event.setCanceled(true);
@@ -294,6 +286,12 @@ public final class ShieldEvents {
         sendStatus(player, stack, broken);
     }
 
+    private static void stopRecharge(ServerPlayer player, double current) {
+        if (LOOPS.get(player.getUUID()) != Loop.RECHARGE) return;
+        if (current > 0) setLoop(player, Loop.IDLE);
+        else clearFx(player, ShieldFxNet.OFF, Vec3.ZERO);
+    }
+
     static void recharge(ServerPlayer player, ItemStack stack) {
         long now = player.level().getGameTime();
         if (now % 10 != 0 || !player.isAlive()) return;
@@ -311,7 +309,10 @@ public final class ShieldEvents {
                 ? max * ShieldConfig.REGEN_PERCENT_PER_SECOND.get() / 100.0
                 : ShieldConfig.REGEN_FLAT_PER_SECOND.get();
         perSecond *= ShieldStats.efficiencyMultiplier(stack);
-        if (perSecond <= 0) return;
+        if (perSecond <= 0) {
+            stopRecharge(player, current);
+            return;
+        }
 
         long start = REGEN_START.computeIfAbsent(player.getUUID(), k -> now);
         double factor = 1.0;
@@ -323,6 +324,11 @@ public final class ShieldEvents {
             factor = Math.max(0.0, speedPercent / 100.0);
         }
         double updated = Math.min(max, current + perSecond * factor / 2.0);
+        // Preserve the ramp clock even when its first step is zero.
+        if (!(updated > current)) {
+            stopRecharge(player, current);
+            return;
+        }
         ShieldData.update(stack, tag -> {
             tag.remove(ShieldData.READY);
             if (updated >= max) tag.remove(ShieldData.ENERGY);

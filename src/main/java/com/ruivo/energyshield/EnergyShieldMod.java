@@ -27,7 +27,6 @@ public final class EnergyShieldMod {
         ITEMS.register(bus);
         ShieldFxNet.register();
         bus.addListener(ShieldEvents::configReload);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, ShieldEvents::attack);
         MinecraftForge.EVENT_BUS.addListener(SpecialMoves::tick);
         MinecraftForge.EVENT_BUS.addListener(ElementalShields::tickChill);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ElementalShields::preventAttack);

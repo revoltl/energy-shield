@@ -4,6 +4,6 @@
   "package": "com.ruivo.energyshield.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "energy_shield.refmap.json",
-  "mixins": ["AnvilMixin", "EnchantingMixin", "FrozenMobMixin", "HealthMixin"],
+  "mixins": ["AnvilMixin", "EnchantingMixin", "FrozenMobMixin", "HealthMixin", "ShieldDamageMixin"],
   "injectors": { "defaultRequire": 1 }
 }

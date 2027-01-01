@@ -1,5 +1,6 @@
 package com.ruivo.energyshield.client;
 
+import com.ruivo.energyshield.SpecialMoves;
 import com.ruivo.energyshield.network.ShieldFxNet;
 import net.minecraft.client.Minecraft;
 import com.ruivo.energyshield.ShieldSpecialization;
@@ -47,7 +48,7 @@ final class MoveInput {
         if (event.getEntity() != mc.player || mc.player == null) return;
         boolean down = mc.options.keyJump.isDown();
         if (down && !jumpHeld && mc.screen == null && mc.isWindowActive()
-                && !mc.player.onGround() && !mc.player.isFallFlying()
+                && !mc.player.onGround() && (mc.player.isFallFlying() || !SpecialMoves.hasWings(mc.player))
                 && style(mc.player) == ShieldSpecialization.STORM.model) {
             ShieldFxNet.sendToServer(new ShieldFxNet.Dash(ShieldFxNet.AIR_JUMP));
         }
