@@ -1,5 +1,7 @@
 package com.ruivo.energyshield;
 
+import static com.ruivo.energyshield.ShieldConfig.*;
+
 import com.ruivo.energyshield.network.ShieldFxNet;
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -85,7 +87,10 @@ public final class SpecialMoves {
         Vec3 ahead = Vec3.directionFromRotation(rain || p.isFallFlying() ? p.getXRot() : 0, p.getYRot());
         Vec3 side = Vec3.directionFromRotation(0, p.getYRot() - 90);
         m.direction = ahead.scale(forward).add(side.scale(left)).normalize();
-        m.remaining = (rain ? 4 : 2) * (level + 1);
+        m.remaining = (rain ? TIDE_DISTANCE : IMPACT_DISTANCE).at(level);
+        if (m.remaining <= 0) return;
+        double glideFactor = (rain ? TIDE_GLIDE_FACTOR : IMPACT_GLIDE_FACTOR).get();
+        if (p.isFallFlying() && glideFactor == 0) return;
         m.speed = Math.min(3.8, m.remaining / (rain ? 7 : 5));
         m.expires = now + 4 + (long)Math.ceil(m.remaining / m.speed);
         boolean gliding = p.isFallFlying();
@@ -101,7 +106,7 @@ public final class SpecialMoves {
         if (gliding) {
             // One impulse, then leave steering, drag and collision response to Elytra physics.
             m.glideBoost = true;
-            m.glideImpulse(p, m.direction, scaledSpeed(m.speed * .75));
+            m.glideImpulse(p, m.direction, scaledSpeed(m.speed * glideFactor));
         } else m.push(p);
     }
 
@@ -130,11 +135,15 @@ public final class SpecialMoves {
         boolean glide = p.isFallFlying();
         long now = p.level().getGameTime();
         if (level <= 0 || (glide ? now < m.nextBoost : hasWings(p))) return;
-        m.jumpsLeft = Math.min(m.jumpsLeft, level) - 1;
+        int available = Math.min(m.jumpsLeft, STORM_JUMPS.at(level));
+        if (available == 0) return;
+        double impulse = (glide ? STORM_BOOST : STORM_LIFT).at(level);
+        if (impulse <= 0) return;
+        m.jumpsLeft = available - 1;
         if (glide) {
             m.nextBoost = now + ShieldConfig.STORM_GLIDE_COOLDOWN_TICKS.get();
             Vec3 axis = p.getLookAngle();
-            m.glideImpulse(p, axis, scaledSpeed(.6 + .2*level));
+            m.glideImpulse(p, axis, scaledSpeed(impulse));
             ShieldFxNet.send(p, ShieldFxNet.STORM_BOOST, axis, 1.5f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_THROW, SoundSource.PLAYERS, .7f, 1.3f);
             return;
@@ -143,7 +152,7 @@ public final class SpecialMoves {
         m.last = p.position();
         p.resetFallDistance();
         var v = p.getDeltaMovement();
-        double y = Math.max(v.y, scaledSpeed(.45 + .06 * level));
+        double y = Math.max(v.y, scaledSpeed(impulse));
         p.setDeltaMovement(v.x, y, v.z);
         // Player motion is simulated locally. A full velocity packet would erase sprint momentum.
         ShieldFxNet.jumpVelocity(p, y);
@@ -207,8 +216,8 @@ public final class SpecialMoves {
         m.lastTick = now;
         if (m.last == null) m.last = p.position();
         if (storm == 0) m.jumpsLeft = 0;
-        else if (p.onGround() && !p.isInWater() && !p.isInLava()) m.jumpsLeft = storm;
-        else m.jumpsLeft = Math.min(m.jumpsLeft, storm);
+        else if (p.onGround() && !p.isInWater() && !p.isInLava()) m.jumpsLeft = STORM_JUMPS.at(storm);
+        else m.jumpsLeft = Math.min(m.jumpsLeft, STORM_JUMPS.at(storm));
         m.movement = p.position().subtract(m.last);
         m.update(p, now, dash, tide, storm);
         m.last = p.position();
@@ -224,7 +233,7 @@ public final class SpecialMoves {
 
     private void update(ServerPlayer p, long now, int dash, int tide, int storm) {
         Vec3 delta = p.position().subtract(last);
-        boolean water = !p.isFallFlying() && tide > 0 && p.isInWater() && p.isSwimming();
+        boolean water = !p.isFallFlying() && tide > 0 && p.isInWater() && p.isSwimming() && TIDE_SPEED.at(tide) > 0;
         if ((mode == ShieldFxNet.DASH && dash == 0) || (mode == ShieldFxNet.SURGE && tide == 0)) {
             finish(p);
         }
@@ -237,12 +246,12 @@ public final class SpecialMoves {
         } else {
             lastGlideTarget = -1;
             if (storm > 0 && !p.isFallFlying() && now >= nextBounce && delta.y < 0 && !p.isInWater()
-                    && Math.max(p.fallDistance, fall - delta.y) > 1.5 && stomp(p, storm, now, delta)) {
+                    && Math.max(p.fallDistance, fall - delta.y) > STORM_DROP.get() && stomp(p, storm, now, delta)) {
                 finish(p);
                 return;
             }
         }
-        if (mode != 0 && delta.lengthSqr() > .001) strike(p, now, delta, dash);
+        if (mode != 0 && delta.lengthSqr() > .001) strike(p, now, delta, dash, tide);
         if (mode != 0 && (p.isFallFlying() || glideBoost)) {
             remaining -= delta.length();
             if (!glideBoost || !p.isFallFlying() || now >= expires || remaining < .12 || p.horizontalCollision) finish(p);
@@ -254,7 +263,7 @@ public final class SpecialMoves {
         }
         if (water) {
             direction = p.getLookAngle();
-            remaining = speed = scaledSpeed(.3 * (1 + tide));
+            remaining = speed = scaledSpeed(TIDE_SPEED.at(tide));
             if (!swimming || mode != ShieldFxNet.SURGE) {
                 swimming = true;
                 begin(p, ShieldFxNet.SURGE);
@@ -277,19 +286,21 @@ public final class SpecialMoves {
         return e instanceof Enemy || e instanceof Mob mob && mob.getTarget() == p;
     }
 
-    private void strike(ServerPlayer p, long now, Vec3 delta, int dash) {
+    private void strike(ServerPlayer p, long now, Vec3 delta, int dash, int tide) {
         var box = p.getBoundingBox().expandTowards(delta.reverse()).inflate(.25);
         hits.values().removeIf(t -> t <= now);
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class, box, x -> target(p, x))) {
             AABB expanded = e.getBoundingBox().inflate(.55, p.getBbHeight() / 2 + .2, .55);
             Vec3 end = p.getBoundingBox().getCenter(), start = end.subtract(delta);
             if (!expanded.contains(start) && expanded.clip(start, end).isEmpty()) continue;
-            if (hits.putIfAbsent(e.getId(), swimming ? now + 12 : expires + 1) != null) continue;
+            if (hits.putIfAbsent(e.getId(), swimming ? now + TIDE_INTERVAL.get() : expires + 1) != null) continue;
             boolean impact = mode == ShieldFxNet.DASH;
-            if (!e.hurt(p.damageSources().playerAttack(p), impact ? 1 + 3 * dash : 6)) continue;
+            float damage = (float)(impact ? IMPACT_DAMAGE.at(dash) : TIDE_DAMAGE.at(tide));
+            if (damage > 0 && !e.hurt(p.damageSources().playerAttack(p), damage)) continue;
             if (impact) {
-                e.knockback(.3 * (1 + dash), -direction.x, -direction.z);
-                if (!refunded) { ready -= 10; refunded = true; }
+                double knockback = IMPACT_KNOCKBACK.at(dash);
+                if (knockback > 0) e.knockback(knockback, -direction.x, -direction.z);
+                if (!refunded) { ready -= IMPACT_REFUND.get(); refunded = true; }
                 ShieldFxNet.send(p, ShieldFxNet.COLLISION, e.getBoundingBox().getCenter().subtract(p.position()), 1);
                 ShieldFxNet.send(p, ShieldFxNet.RAM, direction, 1);
             }
@@ -323,7 +334,7 @@ public final class SpecialMoves {
         }
         if (victim == null) return false;
         lastGlideTarget = victim.getId();
-        double damage = (1.0 + level) * (2 + 2*delta.length());
+        double damage = STORM_DAMAGE.at(level) + STORM_GLIDE_FACTOR.get() * (1 + level) * delta.length();
         bounce(p,level,now,victim,contact,damage,true);
         return true;
     }
@@ -341,27 +352,29 @@ public final class SpecialMoves {
         if (victim == null) return false;
         double drop = Math.max(p.fallDistance, fall - delta.y);
         Vec3 center = new Vec3(p.getX(), top, p.getZ());
-        bounce(p,level,now,victim,center,2 + 2*level + drop*(1+level)/4,false);
+        bounce(p,level,now,victim,center,STORM_DAMAGE.at(level) + drop * (1 + level) * STORM_FALL_FACTOR.get(),false);
         return true;
     }
 
     private void bounce(ServerPlayer p, int level, long now, LivingEntity victim, Vec3 center,
                         double damage, boolean gliding) {
-        victim.hurt(p.damageSources().playerAttack(p), (float)Math.min(8.0 + 8.0*level, damage));
-        double radius = 2 + level;
+        damage = Math.min(STORM_DAMAGE_CAP.at(level), damage);
+        if (damage > 0) victim.hurt(p.damageSources().playerAttack(p), (float)damage);
+        double radius = STORM_RADIUS.at(level);
+        double knockback = STORM_KNOCKBACK.at(level);
         Vec3 origin = gliding ? center : p.position();
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(origin,origin).inflate(radius),
                 x -> (x == victim || x.distanceToSqr(origin) <= radius*radius) && target(p, x))) {
-            e.knockback(.7 + .2*level, origin.x-e.getX(), origin.z-e.getZ());
+            if (knockback > 0) e.knockback(knockback, origin.x-e.getX(), origin.z-e.getZ());
         }
-        jumpsLeft = level;
+        jumpsLeft = STORM_JUMPS.at(level);
         if (gliding) nextBoost = now;
-        nextBounce = now + 7;
+        nextBounce = now + STORM_INTERVAL.get();
         p.resetFallDistance();
-        if (gliding || !p.isShiftKeyDown()) {
-            double height = (level+1)*(level+2)*.5 + 2;
+        if ((gliding || !p.isShiftKeyDown()) && STORM_BOUNCE.get() > 0) {
+            double height = ((level+1)*(level+2)*.5 + 2) * STORM_BOUNCE.get();
             Vec3 v = p.getDeltaMovement();
-            double y = scaledSpeed(Math.sqrt(.16*height) + .014*height - .04);
+            double y = scaledSpeed(Math.max(0, Math.sqrt(.16*height) + .014*height - .04));
             p.setDeltaMovement(v.x, y, v.z);
             // A boost requested immediately after contact must carry the rebound, not the dive.
             if (gliding) movement = new Vec3(movement.x, y, movement.z);

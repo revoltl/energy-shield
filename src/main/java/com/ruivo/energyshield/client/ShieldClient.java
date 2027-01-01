@@ -20,9 +20,7 @@ public final class ShieldClient {
         modBus.addListener(ShieldSprites::properties);
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) ->
                 new ConfigurationScreen(mod, parent, (screen, type, config, title) ->
-                        config.getSpec() == com.ruivo.energyshield.ClientConfig.SPEC
-                                ? new ShieldConfigScreen(screen, type, config, title)
-                                : new ConfigurationScreen.ConfigurationSectionScreen(screen, type, config, title)));
+                        new ShieldConfigScreen(screen, type, config, title)));
         NeoForge.EVENT_BUS.addListener(ShieldClient::onTick);
         NeoForge.EVENT_BUS.addListener(ShieldRenderer::onRender);
         NeoForge.EVENT_BUS.addListener(MoveInput::rotate);
